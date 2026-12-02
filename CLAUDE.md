@@ -22,6 +22,7 @@ and all sound and music is synthesised with Web Audio. Real CC0 assets are being
 | `src/data.js` | the fixed map: `ll(lat, lon)` turns real coordinates into game metres; `ROADS`, `AREAS`, `COPS`, `BUS_ROUTES`, `PARKED`, `RACE`, `LOCKED`, `SPAWN` |
 | `src/kit.js` | materials `M`, textures `T`, the `Kit` geometry builder (merges by material), `signMesh`, `lean()` (packs and frees geometry after upload) |
 | `src/world.js` | ground, river, roads, filler buildings, trees, street lamps (`POLES`) |
+| `src/trees.js` | trees by species (rain tree, krishnachura, radhachura, banyan, debdaru, coconut palm): one geometry each, one canvas atlas, instanced per 350 m square in a `LOD` (desktop swaps to the phone version past 300 m); species is picked from the spot's position, so it never changes. Leaf clumps get ragged edges in the shader and sway in the wind (`TREE_T`). `world.js` replays the old trees' `R()` draws before calling it |
 | `src/landmarks.js`, `src/landmarks2.js` | every landmark; `site(name, bengali, [x,z], rot, radius, (k, c) => …)` places one; `onRoad(...)` + `row(...)` line shops along a road |
 | `src/human.js` | procedural people (`makeFigure`, `bake` for static poses, `animate`) |
 | `src/horse.js` | racehorse and jockey |

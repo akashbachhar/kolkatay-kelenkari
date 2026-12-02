@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { lean, M, T, R, rr, pick, PI, surface, TINT } from './kit.js';
+import { lean, M, T, R, rr, pick, PI, surface, TINT, isLite } from './kit.js';
+import { plantTrees, TREE_T } from './trees.js';
 import { TILE } from './assets.js';
 import { BANK, RIVER_W, WATER_Y, bankX, ROADS, MAIDAN, TRAM, X0, X1, Z0, Z1, LAT0, LON0, DAK } from './data.js';
 import { addBox, addCirc } from './collide.js';
-import { buildLandmarks, clears, trees } from './landmarks.js';
+import { buildLandmarks, clears, trees, anims } from './landmarks.js';
 
 export const POLES = { list: [], im: null }; // lamp posts, which a car can knock down
 export const SEG = [];
@@ -154,16 +155,12 @@ export function buildWorld(scene) {
       else if (r.w >= 14 && R() < .5 && !inClear(x, z, 0)) trees.push([x, z, rr(.7, 1)]);
     }
   }
-  const leaf = ['#3f6b2e', '#4a7a35', '#2f5a2a', '#5a8438', '#3b6a3a', '#6b8f3a', '#44702f'].map(c => new THREE.Color(c)), flame = new THREE.Color('#c8452a');
-  const ico = new THREE.IcosahedronGeometry(1, 1); ico.deleteAttribute('normal'); ico.deleteAttribute('uv');
-  const can = mergeVertices(ico), cp = can.attributes.position;
-  for (let i = 0; i < cp.count; i++) { const x = cp.getX(i), y = cp.getY(i), z = cp.getZ(i), k = 1 + .2 * Math.sin(x * 5.1) * Math.sin(y * 4.3 + 1) * Math.sin(z * 6.7 + 2) + .08 * Math.sin(x * 11 + y * 9); cp.setXYZ(i, x * k, y * k, z * k); }
-  can.computeVertexNormals();
-  { const cc = new Float32Array(cp.count * 3); for (let i = 0; i < cp.count; i++) { const v = .5 + .58 * Math.min(1, Math.max(0, cp.getY(i) * .55 + .55)); cc[i * 3] = v * .96; cc[i * 3 + 1] = v; cc[i * 3 + 2] = v * .9; } can.setAttribute('color', new THREE.BufferAttribute(cc, 3)); } // darker, cooler underside: the canopy shades itself
-  instC(new THREE.CylinderGeometry(.2, .36, 5, 6).translate(0, 2.5, 0), M.wood, trees, e => { dm.position.set(e[0], 0, e[1]); dm.rotation.set(0, R() * 6, 0); dm.scale.set(e[2], e[2], e[2]); addCirc(e[0], e[1], .4 * e[2], 5); }, e => [e[0], e[1]]);
-  const blobs = []; for (const e of trees) { blobs.push([e[0], 5.6 * e[2], e[1], e[2] * 3.6, 0]); for (let j = 0; j < 2; j++) { const a = j * 3.1 + R() * 1.2, d = rr(1.3, 2.2) * e[2]; blobs.push([e[0] + Math.cos(a) * d, rr(4.2, 5.4) * e[2], e[1] + Math.sin(a) * d, e[2] * rr(2, 2.7), 1]); } }
-  let tc = leaf[0];
-  instC(can, new THREE.MeshStandardMaterial({ roughness: .88, vertexColors: true }), blobs, (e, i, im) => { dm.position.set(e[0], e[1], e[2]); dm.rotation.set(0, R() * 6, 0); dm.scale.set(e[3], e[3] * .78, e[3]); if (!e[4]) tc = R() < .06 ? flame : pick(leaf); im.setColorAt(i, tc); }, e => e[4] ? null : [e[0], e[2]]);
+  // trees by species (trees.js). The old three-blob trees drew random numbers from the city's seeded sequence:
+  // draw exactly as many here (per tree: trunk turn, 2 × 4 for the side blobs, then 3 blob turns and a colour test that
+  // picks a green only when the tree was not a flame tree), so everything built after this stays where it was.
+  for (let i = 0; i < trees.length * 9; i++) R();
+  for (let i = 0; i < trees.length; i++) { R(); if (R() >= .06) R(); R(); R(); }
+  plantTrees(scene, trees, isLite()); anims.push(t => { TREE_T.value = t; });
   const lg = mergeGeometries([new THREE.CylinderGeometry(.09, .13, 7.5, 6).translate(0, 3.75, 0), new THREE.BoxGeometry(2.2, .12, .12).translate(1, 7.4, 0), new THREE.BoxGeometry(.9, .16, .36).translate(2.1, 7.3, 0)]);
   POLES.list = lamps.map(l => ({ x: l[0], z: l[1], down: false }));
   POLES.im = inst(lg, M.tin, lamps, e => { dm.position.set(e[0], 0, e[1]); dm.rotation.set(0, e[2], 0); dm.scale.setScalar(1); }, false);

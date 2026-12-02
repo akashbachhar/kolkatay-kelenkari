@@ -267,6 +267,7 @@ export const M = {}, T = {};
 // green Maidan, warm stone and paving, and dark asphalt
 export const TINT = { grass: '#93c45e', asphalt: '#8d8a86', paving: '#efe2cc', ground: '#f4e6cc', ghat: '#f0d9b4' };
 let LITE = false; // phones and tablets: half-size building textures, to spare their memory
+export const isLite = () => LITE;
 export function initMats(lite = false, S = null) { // S: the real ground textures (assets.js loadSurfaces), or null to paint them
   LITE = lite;
   Object.assign(M, {
