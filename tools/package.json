@@ -1,0 +1,14 @@
+{
+  "name": "kk-asset-tools",
+  "private": true,
+  "type": "module",
+  "description": "Downloads CC0 assets (Poly Haven, ambientCG) and converts them into public/assets. Not part of the game build.",
+  "scripts": {
+    "assets": "node assets.mjs"
+  },
+  "dependencies": {
+    "@gltf-transform/cli": "^4.1.0",
+    "ktx2-encoder": "^0.6.0",
+    "sharp": "^0.33.5"
+  }
+}

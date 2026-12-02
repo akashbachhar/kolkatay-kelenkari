@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { initMats } from './kit.js';
 import { buildWorld } from './world.js';
 import { Traffic } from './traffic.js';
@@ -24,11 +25,17 @@ const TOUCH = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoin
 const renderer = new THREE.WebGLRenderer({ antialias: !TOUCH, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.25 : 1.5)); renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = !TOUCH; renderer.shadowMap.type = THREE.PCFSoftShadowMap; // phones: no sun shadows (half the drawing work)
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .82;
+// tone mapping: ACES keeps the warm, saturated evening; AgX (?tm=agx, exposure matched) was tried and looked grey and flat
+const TM = Q.get('tm') === 'agx' ? [THREE.AgXToneMapping, .86] : [THREE.ACESFilmicToneMapping, .82];
+renderer.toneMapping = TM[0]; renderer.toneMappingExposure = TM[1];
+const HDR_SUN_U = .6, ENV_I = 1; // where the sun is in the evening sky picture (tools/assets.mjs prints it); how strongly it lights
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, .3, 12000);
 
+const ASSETS = import.meta.env.BASE_URL + 'assets/';
 async function start() {
+  // a real evening sky (Poly Haven, CC0) for reflections and ambient light: fetched while the fonts load; phones get the half-size file
+  const hdrP = new RGBELoader().loadAsync(ASSETS + `hdri/evening_${TOUCH ? '512' : '1k'}.hdr`).catch(e => { console.warn('evening sky not loaded, using the painted one', e); return null; });
   try { await Promise.race([Promise.all([document.fonts.load('700 36px "Baloo Da 2"', 'কলকাতা'), document.fonts.load('700 36px "Baloo Da 2"', 'Kolkata')]), new Promise(r => setTimeout(r, 2500))]); } catch { }
   // the loading bar: each stage of building the city reports in, and PLAY only appears once everything is ready and the first frames have been drawn
   const prog = async (p, txt) => { $('load').firstElementChild.textContent = `${txt} ${p}%`; $('load').lastElementChild.firstElementChild.style.width = p + '%'; await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); };
@@ -42,8 +49,12 @@ async function start() {
   const mkSky = () => { const s = new Sky(); s.userData.noAO = true; s.scale.setScalar(10000); const u = s.material.uniforms; u.turbidity.value = 14; u.rayleigh.value = 2.8; u.mieCoefficient.value = .018; u.mieDirectionalG.value = .93; u.sunPosition.value.copy(sunDir);
     s.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('gl_FragColor = vec4( retColor, 1.0 );', 'gl_FragColor = vec4( min( retColor, vec3( 1.25 ) ), 1.0 );'); }; return s; }; // the sky's own sun is capped: no blinding flare
   scene.add(mkSky());
-  const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(); es.add(mkSky());
-  scene.environment = pm.fromScene(es, 0, .1, 20000).texture; scene.environmentIntensity = 1.05;
+  const pm = new THREE.PMREMGenerator(renderer), hdr = await hdrP;
+  if (hdr) { // the photographed sky lights and reflects; our painted sky stays the one you see. Turned so its sun (at u = .6 in the picture) sits where ours is
+    scene.environment = pm.fromEquirectangular(hdr).texture; hdr.dispose();
+    scene.environmentRotation.y = (HDR_SUN_U - .5) * 2 * Math.PI - Math.atan2(sunDir.z, sunDir.x); scene.environmentIntensity = ENV_I;
+  } else { const es = new THREE.Scene(); es.add(mkSky()); scene.environment = pm.fromScene(es, 0, .1, 20000).texture; scene.environmentIntensity = 1.05; }
+  pm.dispose();
   scene.fog = new THREE.FogExp2(0xd9b596, .00105); // dusty evening haze
   scene.add(new THREE.HemisphereLight(0xdfe4f2, 0x9a7c62, 1.75));
   const sun = new THREE.DirectionalLight(0xffc49a, 2.5); sun.castShadow = true; sun.shadow.mapSize.set(TOUCH ? 1024 : 2048, TOUCH ? 1024 : 2048);

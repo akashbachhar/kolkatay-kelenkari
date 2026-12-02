@@ -7,12 +7,14 @@ https://kolkatay-kelenkari.vercel.app about a minute later.
 ## Run
 - `npm install`, then `npm run dev` (http://localhost:5173); `npm run build` → `dist/`
 - URL flags: `?auto=1` skips the title, `?gfx=0|1|2` forces graphics quality (Low/Medium/High),
-  `?zone=dak` starts at Dakshineswar, `?rec=1` freezes the clock so a script can step frames with `kk.step(dt)`.
+  `?zone=dak` starts at Dakshineswar, `?rec=1` freezes the clock so a script can step frames with `kk.step(dt)`,
+  `?tm=agx` swaps the ACES tone mapping for AgX (tried; ACES kept).
 - `window.kk` exposes the game for debugging: `player, scene, camera, renderer, traffic, police, puja, race, ferry, sound, fx, LM, ROADS, step()`.
 
 ## How it is built
-Everything so far is procedural: geometry is built in code, textures are painted on canvases,
-and all sound and music is synthesised with Web Audio. There are no asset files yet.
+Mostly procedural: geometry is built in code, textures are painted on canvases,
+and all sound and music is synthesised with Web Audio. Real CC0 assets are being added in stages
+(see "Adding real assets"): so far the evening sky HDRI that lights and reflects the scene.
 
 | File | What it does |
 |---|---|
@@ -52,6 +54,11 @@ and all sound and music is synthesised with Web Audio. There are no asset files 
 - Models: glTF/GLB via `GLTFLoader`, ideally compressed with Draco or Meshopt (`gltf-transform optimize`); textures as KTX2/Basis (`KTX2Loader`) to save GPU memory on phones.
 - Load everything inside the existing loading bar (`prog()` in `main.js`) so PLAY still appears only when all is ready.
 - Use only assets you have the rights to (CC0 sources: Poly Haven, ambientCG, Kenney, Quaternius). Keep the total download reasonable for mobile data.
+- `tools/assets.mjs` downloads and converts everything (`cd tools && npm install && node assets.mjs [job]`); it has its own
+  `package.json` so the game build stays lean. Each file is listed in `public/assets/CREDITS.md`. Desktop gets 1k files, phones 512.
+- Sky: `public/assets/hdri/evening_*.hdr` (Poly Haven "Venice Sunset", sun capped because the game has its own sun light) becomes
+  `scene.environment` through PMREM, turned by `environmentRotation` so its sun lines up with `sunDir`. The painted `Sky` stays the
+  visible background. If the file fails to load, the painted sky is used for the environment too.
 
 ## Workflow
 - Push to `main` to deploy. Commit messages describe the change in plain words.
