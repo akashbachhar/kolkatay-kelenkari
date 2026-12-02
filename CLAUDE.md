@@ -1,0 +1,58 @@
+# Kolkatay Kelenkari (কলকাতায় কেলেঙ্কারি)
+
+A GTA-style third-person open-world browser game set in north and central Kolkata.
+Three.js r170 + Vite 5, deployed on Vercel: every push to `main` goes live at
+https://kolkatay-kelenkari.vercel.app about a minute later.
+
+## Run
+- `npm install`, then `npm run dev` (http://localhost:5173); `npm run build` → `dist/`
+- URL flags: `?auto=1` skips the title, `?gfx=0|1|2` forces graphics quality (Low/Medium/High),
+  `?zone=dak` starts at Dakshineswar, `?rec=1` freezes the clock so a script can step frames with `kk.step(dt)`.
+- `window.kk` exposes the game for debugging: `player, scene, camera, renderer, traffic, police, puja, race, ferry, sound, fx, LM, ROADS, step()`.
+
+## How it is built
+Everything so far is procedural: geometry is built in code, textures are painted on canvases,
+and all sound and music is synthesised with Web Audio. There are no asset files yet.
+
+| File | What it does |
+|---|---|
+| `src/main.js` | start-up with the loading bar, renderer and sky, the game loop `frame()`, keys, intro pages |
+| `src/data.js` | the fixed map: `ll(lat, lon)` turns real coordinates into game metres; `ROADS`, `AREAS`, `COPS`, `BUS_ROUTES`, `PARKED`, `RACE`, `LOCKED`, `SPAWN` |
+| `src/kit.js` | materials `M`, textures `T`, the `Kit` geometry builder (merges by material), `signMesh`, `lean()` (packs and frees geometry after upload) |
+| `src/world.js` | ground, river, roads, filler buildings, trees, street lamps (`POLES`) |
+| `src/landmarks.js`, `src/landmarks2.js` | every landmark; `site(name, bengali, [x,z], rot, radius, (k, c) => …)` places one; `onRoad(...)` + `row(...)` line shops along a road |
+| `src/human.js` | procedural people (`makeFigure`, `bake` for static poses, `animate`) |
+| `src/horse.js` | racehorse and jockey |
+| `src/traffic.js` | vehicles on a road graph (taxi, bus, double-decker, tram, rickshaw, bike, police car); only vehicles within 380 m are drawn |
+| `src/drive.js` | driving any vehicle, first-person cockpit, crashes |
+| `src/player.js`, `src/people.js` | the boy; pedestrians and roaming crowd |
+| `src/police.js`, `src/pcars.js` | wanted level and arrests; police cars that chase at 3+ cases |
+| `src/puja.js`, `src/ferry.js` | the Dakshineswar puja cut-scene; the Babughat ferry |
+| `src/score.js`, `src/hud.js` | points and discovered places (reset every visit); minimap, M map, P places list |
+| `src/audio.js`, `src/musicgen.js` | sound effects; the soundtrack, composed in a Web Worker (explore / chase / temple loops) |
+| `src/fx.js` | post-processing: bloom, colour grade, ambient occlusion and SMAA, three quality tiers (G key) |
+| `src/collide.js` | 2D colliders in a spatial hash: `addBox`, `addCirc`, `resolve`, `solid` |
+
+## Game rules (keep these)
+- Cases: an offence counts only if police are within 50 m. Hidden rules: with 1–2 cases, getting 500 m from the first offence clears them; with 3 cases the chase lasts 5 minutes. Never show timers or distances.
+- 3 cases → one police car chases; each case beyond that adds one more car (up to 5). Officers get out when the player is stopped or boxed in. Cleared cases send the cars back to Lalbazar.
+- The Dakshineswar puja clears all cases and gives +1000. The ferry does not clear cases.
+- Taking an empty parked vehicle is never an offence; pulling a driver out is, if police see it.
+- Points: arrest −500; the full table is on the first intro page in `index.html`.
+- No pop-ups except the lock message (`#lock`) and the arrest screen (`#busted`).
+
+## Performance budget (phones crashed before; keep within this)
+- Phones (`TOUCH` in `main.js`) run plain rendering with no sun shadows, half-size textures and mono music.
+- At load, every mesh and texture is uploaded to the GPU, then CPU copies are freed. Keep that pass for anything new.
+- Static crowds, trees and shops are merged or instanced and chunked by area so far ones are culled. Do the same for new repeated things.
+- Check new work with `kk.renderer.info.render` (calls, triangles) and texture memory; aim for under about 1 M triangles drawn and under about 100 MB of texture on phones.
+
+## Adding real assets (the next step)
+- Put files in `public/assets/…` and load them by URL (`/assets/...`), or import them from `src/` to get hashed file names.
+- Models: glTF/GLB via `GLTFLoader`, ideally compressed with Draco or Meshopt (`gltf-transform optimize`); textures as KTX2/Basis (`KTX2Loader`) to save GPU memory on phones.
+- Load everything inside the existing loading bar (`prog()` in `main.js`) so PLAY still appears only when all is ready.
+- Use only assets you have the rights to (CC0 sources: Poly Haven, ambientCG, Kenney, Quaternius). Keep the total download reasonable for mobile data.
+
+## Workflow
+- Push to `main` to deploy. Commit messages describe the change in plain words.
+- Test on a phone-sized viewport too, since phones crash first.
