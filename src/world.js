@@ -101,12 +101,15 @@ export function buildWorld(scene) {
     o.u.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1);
     for (let i = 0; i < 6; i++) { o.n.push(nx, 0, nz); o.c.push(col[0], col[1], col[2]); }
   };
+  // neighbours along a street overlap, and walls or roofs on the very same plane flicker (z-fighting): every building is set back
+  // and raised by a small step in turn, so no two share a plane (a counter, not R(), so nothing else in the city moves)
+  let nb = 0;
   const fill = (x0, x1, z0, z1, far) => { for (let gx = x0 + 16; gx < x1 - 10; gx += 27) for (let gz = z0 + 16; gz < z1 - 10; gz += 27) {
     let x = gx + rr(-5, 5), z = gz + rr(-5, 5);
-    const w = rr(15, 24), d = rr(13, 22), nr = nearestRoad(x, z);
+    const w = rr(15, 24), d = rr(13, 22), nr = nearestRoad(x, z), stag = nb++ % 3;
     let rot = 0;
-    if (nr.d < d / 2 + 34) { // line the street: front 4.5 from the kerb
-      const cx = nr.qx - x, cz = nr.qz - z, cl = Math.hypot(cx, cz) || 1, sh = nr.d - (d / 2 + 4.5);
+    if (nr.d < d / 2 + 34) { // line the street: front 4.5 from the kerb (and the stagger)
+      const cx = nr.qx - x, cz = nr.qz - z, cl = Math.hypot(cx, cz) || 1, sh = nr.d - (d / 2 + 4.5 + stag * .45);
       x += cx / cl * sh; z += cz / cl * sh; rot = nr.s.ang;
       if (nearestRoad(x, z).d < d / 2 + 3.5) continue;
     }
@@ -117,7 +120,7 @@ export function buildWorld(scene) {
     const lat = LAT0 - z / 49770, lon = LON0 + x / 46260, old = far || west || lon > 88.3605 || (lat > 22.5745 && lon > 88.352) || lat > 22.583;
     let f = old ? 2 + (R() * 4 | 0) : 3 + (R() * 6 | 0), st = old ? pick([0, 1, 4, 5, 0, 1]) : pick([2, 2, 5, 0, 1, 4, 3]);
     if (!old && R() < .07) { f = 12 + (R() * 12 | 0); st = pick([3, 3, 2]); } else if (st === 3) f += 3;
-    const h = f * 3.3, cs = Math.cos(rot), sn = Math.sin(rot);
+    const h = f * 3.3 + stag * .25, cs = Math.cos(rot), sn = Math.sin(rot);
     const C = [[-w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2], [w / 2, -d / 2]].map(([lx, lz]) => [x + lx * cs + lz * sn, z - lx * sn + lz * cs]);
     const t = rr(.7, 1.04), col = [t * rr(.95, 1.04), t, t * rr(.92, 1.02)];
     for (let i = 0; i < 4; i++) {

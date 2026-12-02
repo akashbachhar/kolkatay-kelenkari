@@ -80,27 +80,48 @@ function facade(i) {
 }
 
 const SHOPS = ['মিষ্টান্ন ভাণ্ডার', 'চা', 'বইঘর', 'দাস ফার্মেসি', 'কেবিন', 'স্টুডিও', 'বস্ত্রালয়', 'জুয়েলার্স', 'ভাতের হোটেল', 'টেলার্স', 'স্টোর্স', 'রোল সেন্টার', 'ঘড়ি ঘর', 'মা তারা', 'TEA STALL', 'SWEETS', 'BOOKS', 'MEDICAL', 'ROLLS', 'CABIN', 'STORES', 'TAILORS', 'MOBILE', 'XEROX'];
+// a second, private random sequence for decoration, so new detail never moves the city (which follows R)
+export const rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+// Ground-floor shops, eight to a strip. Open ones are lit rooms seen through the shutter opening: back wall with shelves of goods,
+// side walls, a tube light, a counter and the shopkeeper; a few have the shutter down. The calls to R() are exactly those of the
+// first version (same names, colours and order), so the rest of the city is unchanged; the new detail uses its own sequence.
 function shops() {
-  const [c, g] = canvas(2048, 256), open = [];
+  const [c, g] = canvas(2048, 256), [ec, eg] = canvas(2048, 256), open = [], Q = rng(77), qr = (a, b) => a + Q() * (b - a), qp = a => a[(Q() * a.length) | 0];
+  eg.fillStyle = '#000'; eg.fillRect(0, 0, 2048, 256);
+  const poly = (G, col, ...p) => { G.fillStyle = col; G.beginPath(); G.moveTo(p[0], p[1]); for (let k = 2; k < p.length; k += 2) G.lineTo(p[k], p[k + 1]); G.closePath(); G.fill(); };
   for (let i = 0; i < 8; i++) {
     const x = i * 256;
-    g.fillStyle = pick(['#24211f', '#2d2a2c', '#1f262b']); g.fillRect(x, 0, 256, 256);
-    const shut = R() < .35;
-    if (shut) { g.fillStyle = pick(['#8d9499', '#6f7d86', '#9c8f7a']); g.fillRect(x + 14, 64, 228, 192); g.fillStyle = 'rgba(0,0,0,.3)'; for (let k = 0; k < 24; k++) g.fillRect(x + 14, 66 + k * 8, 228, 2); }
+    pick(['#24211f', '#2d2a2c', '#1f262b']); const shut0 = R() < .35;
+    if (shut0) pick(['#8d9499', '#6f7d86', '#9c8f7a']); else for (let k = 0; k < 80; k++) R();
+    const bg = pick(['#b3261e', '#1f4e8c', '#f2c118', '#1d6b46', '#f4f1e8', '#5a2d82', '#d9541e']), name = pick(SHOPS), stripes = R() < .4, sc = []; if (stripes) for (let k = 0; k < 6; k++) sc.push(pick(['#b3261e', '#1f4e8c', '#1d6b46']));
+    const shut = shut0 && Q() < .45; // at dusk most of the bazaar is open
+    g.fillStyle = '#2a2622'; g.fillRect(x, 0, 256, 256);
+    if (shut) { g.fillStyle = qp(['#8d9499', '#6f7d86', '#9c8f7a']); g.fillRect(x + 14, 64, 228, 192); g.fillStyle = 'rgba(0,0,0,.3)'; for (let k = 0; k < 24; k++) g.fillRect(x + 14, 66 + k * 8, 228, 2);
+      g.fillStyle = 'rgba(60,40,20,.25)'; g.fillRect(x + 14, 236, 228, 20); g.fillStyle = '#2b2b2b'; g.fillRect(x + 122, 238, 12, 14); } // grime at the foot, a padlock
     else {
-      for (let k = 0; k < 16; k++) { g.fillStyle = `hsl(${R() * 360},55%,${35 + R() * 30}%)`; g.fillRect(x + 20 + R() * 196, 84 + R() * 100, 14 + R() * 26, 14 + R() * 30); }
-      g.fillStyle = '#5a4030'; g.fillRect(x + 14, 204, 228, 52); g.fillStyle = 'rgba(255,220,150,.10)'; g.fillRect(x + 14, 64, 228, 140);
+      const wall = qp(['#f1dfb4', '#e3ecd6', '#f4e6d0', '#d9e6ef', '#f0d8c8', '#efe9d4']), side = '#' + new THREE.Color(wall).multiplyScalar(.72).getHexString();
+      const L = x + 14, Rt = x + 242, bl = x + 46, br = x + 210, bt = 94, bb = 206, top = 80, bot = 240;
+      poly(g, side, L, top, bl, bt, bl, bb, L, bot); poly(g, side, Rt, top, br, bt, br, bb, Rt, bot); // side walls
+      poly(g, '#f6efe0', L, top, Rt, top, br, bt, bl, bt); poly(g, '#6f6356', bl, bb, br, bb, Rt, bot, L, bot); // ceiling, floor
+      g.fillStyle = wall; g.fillRect(bl, bt, br - bl, bb - bt); // back wall
+      for (let s = 0; s < 3; s++) { const y = bt + 26 + s * 30; g.fillStyle = '#7a5a3a'; g.fillRect(bl + 4, y, br - bl - 8, 3); // shelves, and what is on them
+        for (let gx = bl + 6; gx < br - 12;) { const w = qr(5, 13), h = qr(9, 22), hue = Q() * 360; g.fillStyle = `hsl(${hue},${qr(40, 75)}%,${qr(35, 62)}%)`; g.fillRect(gx, y - h, w, h); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(gx + 1, y - h + 1, 2, h - 2); gx += w + qr(1, 4); } }
+      if (Q() < .8) { const kx = qr(bl + 30, br - 40); g.fillStyle = qp(['#7a4a2e', '#8d5a3b', '#6e4329', '#9a6846']); g.beginPath(); g.ellipse(kx, 176, 9, 11, 0, 0, 7); g.fill(); g.fillStyle = '#17110d'; g.beginPath(); g.ellipse(kx, 170, 9, 6, 0, PI, 7); g.fill(); g.fillStyle = qp(['#e9e4d8', '#b9c7d6', '#d6b24a', '#5d7a4a', '#f0f0f0']); g.fillRect(kx - 16, 187, 32, 30); } // the shopkeeper behind the counter
+      g.fillStyle = '#fffbe8'; g.fillRect(x + 80, top + 4, 96, 5); // tube light
+      const cw = qp(['#6b4a2e', '#5a4030', '#7d5a3a']); g.fillStyle = cw; g.fillRect(x + 26, 214, 204, 42); g.fillStyle = 'rgba(200,225,235,.55)'; g.fillRect(x + 32, 218, 192, 16); // counter with a glass top
+      for (let k = 0; k < 14; k++) { g.fillStyle = `hsl(${Q() * 360},60%,${qr(45, 70)}%)`; g.fillRect(x + 36 + k * 13.5, 224, 10, 9); }
+      g.fillStyle = '#8a8f93'; g.fillRect(L, 64, 228, 16); g.fillStyle = 'rgba(0,0,0,.35)'; for (let k = 0; k < 4; k++) g.fillRect(L, 67 + k * 4, 228, 1.5); // the rolled-up shutter
+      // what glows: the lit room and the tube light (the counter and the shopkeeper stay in front of it)
+      eg.drawImage(c, L, top, 228, bot - top, L, top, 228, bot - top); eg.fillStyle = 'rgba(0,0,0,.45)'; eg.fillRect(x + 26, 187, 204, 69); eg.fillStyle = '#ffffff'; eg.fillRect(x + 80, top + 4, 96, 5);
     }
     g.fillStyle = '#b9b09c'; g.fillRect(x, 0, 14, 256); g.fillRect(x + 242, 0, 14, 256);
-    const bg = pick(['#b3261e', '#1f4e8c', '#f2c118', '#1d6b46', '#f4f1e8', '#5a2d82', '#d9541e']);
     g.fillStyle = bg; g.fillRect(x + 6, 4, 244, 58);
     g.fillStyle = (bg === '#f2c118' || bg === '#f4f1e8') ? '#161616' : '#fff'; g.font = `700 36px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(pick(SHOPS), x + 128, 35, 228);
-    if (R() < .4) { for (let k = 0; k < 12; k++) { g.fillStyle = k % 2 ? '#e8e2d4' : pick(['#b3261e', '#1f4e8c', '#1d6b46']); g.fillRect(x + 8 + k * 20, 62, 20, 20); } }
+    g.fillText(name, x + 128, 35, 228);
+    if (stripes) for (let k = 0; k < 12; k++) { g.fillStyle = k % 2 ? '#e8e2d4' : sc[k >> 1]; g.fillRect(x + 8 + k * 20, 62, 20, 20); }
+    eg.globalAlpha = .3; eg.drawImage(c, x + 6, 4, 244, 58, x + 6, 4, 244, 58); eg.globalAlpha = 1; // the signboard, faintly
     open.push(!shut);
   }
-  const [ec, eg] = canvas(2048, 256); eg.fillStyle = '#000'; eg.fillRect(0, 0, 2048, 256); // what glows at dusk: the open shop fronts, and (faintly) every signboard
-  open.forEach((on, i) => { const x = i * 256; eg.globalAlpha = .3; eg.drawImage(c, x + 6, 4, 244, 58, x + 6, 4, 244, 58); if (on) { eg.globalAlpha = .75; eg.drawImage(c, x + 14, 84, 228, 120, x + 14, 84, 228, 120); eg.globalAlpha = .35; eg.fillStyle = '#ffd596'; eg.fillRect(x + 14, 64, 228, 140); } });
   return LITE ? { map: tex(c) } : { map: tex(c), emissiveMap: tex(ec) };
 }
 function road() { // worn asphalt: tar patches, cracks, polished wheel tracks; one tile is the road's width by 12 m
