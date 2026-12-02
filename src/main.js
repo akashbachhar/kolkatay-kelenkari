@@ -18,6 +18,7 @@ import { Police } from './police.js';
 import { Score, PTS } from './score.js';
 import { makeFx } from './fx.js';
 import { nearestRoad } from './world.js';
+import * as collide from './collide.js';
 import { RACE, LOCKED, ROADS, BRIDGE, DAK, COPS } from './data.js';
 
 const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search);
@@ -121,7 +122,7 @@ async function start() {
   if (/[?&]rec=1/.test(location.search)) window.kkManual = true; // recorder mode: frames only advance on kk.step
   const frame = (dt, skip) => {
     t += dt;
-    sound.listen(player.pos, player.yaw); traffic.update(dt, player.pos, playing ? sound : null); people.update(dt, player.pos);
+    sound.listen(player.pos, player.yaw); traffic.update(dt, player.pos, playing ? sound : null); people.update(dt, player.pos, traffic);
     if (playing && (oc -= dt) < 0) { oc = 1; open = !!player.zone || player.ride || nearestRoad(player.pos.x, player.pos.z).d > 45; }
     if (playing) sound.tick(dt, open, !!player.zone && !player.ride);
     music.mood(police.busted ? 'none' : (puja.t >= 0 || player.zone) && !player.ride ? 'temple' : police.wanted ? 'chase' : 'explore');
@@ -146,7 +147,7 @@ async function start() {
   renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); const l = $('load'); ov.classList.remove('hide', 'pages'); $('play').style.display = 'none'; l.style.display = 'block'; l.textContent = 'The graphics ran out of memory. Close other tabs and reload.'; });
   renderer.setAnimationLoop(() => { const raw = clock.getDelta(), dt = Math.min(.05, raw); if (window.kkManual) return; frame(dt);
     if (playing && fx.auto && fx.tier > 0 && document.visibilityState === 'visible' && raw < .5) { if ((warm += raw) > 1.5) { ft += raw; fn++; if (ft > 2.5) { if (fn / ft < 32) { fx.set(fx.tier - 1); gfxNote(); warm = 0; } ft = fn = 0; } } } });
-  Object.assign(window.kk, { fx, step: (dt, skip) => frame(dt, skip), LM, ROADS, BRIDGE, DAK, COPS, go: () => go() });
+  Object.assign(window.kk, { fx, collide, step: (dt, skip) => frame(dt, skip), LM, ROADS, BRIDGE, DAK, COPS, go: () => go() });
   await prog(84, 'Warming up…');
   try { await renderer.compileAsync(scene, camera); } catch (e) { }
   // send every building, vehicle, person and texture to the graphics card now, behind the loading bar, instead of

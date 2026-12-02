@@ -306,7 +306,13 @@ export function initMats(lite = false, S = null) { // S: the real ground texture
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
 // Kit: build a model from primitives, merged into one mesh per material.
 export class Kit {
-  constructor() { this.parts = new Map(); this.extras = []; }
+  constructor() { this.parts = new Map(); this.extras = []; this.cl = null; }
+  // when this.cl is an array, solid parts a person could walk into are noted as colliders: [box?, x, z, w|r, d, ry, y0, top, nf]
+  note(mat, box, x, z, a, b, ry, y0, top) {
+    if (!this.cl || y0 > 2 || top < .2 || mat.transparent || mat.userData.order || mat === M.grass || mat === M.gravel || mat === M.water) return;
+    if (box ? Math.max(a, b) < .1 : a < .04) return;
+    this.cl.push([box, x, z, a, b, ry, Math.max(0, y0), top, mat === M.pond]);
+  }
   add(mat, geo, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0) {
     geo.applyMatrix4(_m.compose(_v.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz, 'YXZ')), _s));
     const g = geo.index ? geo.toNonIndexed() : geo;
@@ -314,10 +320,10 @@ export class Kit {
     if (!this.parts.has(mat)) this.parts.set(mat, []);
     this.parts.get(mat).push(g); return this;
   }
-  box(mat, w, h, d, x, y, z, ry = 0) { return this.add(mat, new THREE.BoxGeometry(w, h, d), x, y + h / 2, z, ry); }
-  cyl(mat, rt, rb, h, x, y, z, seg = 14) { return this.add(mat, new THREE.CylinderGeometry(rt, rb, h, seg), x, y + h / 2, z); }
-  dome(mat, r, x, y, z, sy = 1, seg = 18) { const g = new THREE.SphereGeometry(r, seg, Math.max(6, seg >> 1), 0, PI * 2, 0, PI / 2); g.scale(1, sy, 1); return this.add(mat, g, x, y, z); }
-  cone(mat, r, h, x, y, z, seg = 12, ry = 0) { return this.add(mat, new THREE.ConeGeometry(r, h, seg), x, y + h / 2, z, ry); }
+  box(mat, w, h, d, x, y, z, ry = 0) { this.note(mat, true, x, z, w, d, ry, y, y + h); return this.add(mat, new THREE.BoxGeometry(w, h, d), x, y + h / 2, z, ry); }
+  cyl(mat, rt, rb, h, x, y, z, seg = 14) { this.note(mat, false, x, z, Math.max(rt, rb), 0, 0, y, y + h); return this.add(mat, new THREE.CylinderGeometry(rt, rb, h, seg), x, y + h / 2, z); }
+  dome(mat, r, x, y, z, sy = 1, seg = 18) { this.note(mat, false, x, z, r * .9, 0, 0, y, y + r * sy); const g = new THREE.SphereGeometry(r, seg, Math.max(6, seg >> 1), 0, PI * 2, 0, PI / 2); g.scale(1, sy, 1); return this.add(mat, g, x, y, z); }
+  cone(mat, r, h, x, y, z, seg = 12, ry = 0) { this.note(mat, false, x, z, r * .65, 0, 0, y, y + h); return this.add(mat, new THREE.ConeGeometry(r, h, seg), x, y + h / 2, z, ry); }
   pyr(mat, s, h, x, y, z) { return this.cone(mat, s * .7072, h, x, y, z, 4, PI / 4); }
   // pitched roof: a square bar turned 45 degrees, lower half hidden in the building
   prism(mat, len, s, x, y, z, alongX = true) { return alongX ? this.add(mat, new THREE.BoxGeometry(len, s, s), x, y, z, 0, PI / 4) : this.add(mat, new THREE.BoxGeometry(s, s, len), x, y, z, 0, 0, PI / 4); }

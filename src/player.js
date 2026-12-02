@@ -1,9 +1,17 @@
 import * as THREE from 'three';
 import { makeFigure, animate, checkTex } from './human.js';
-import { resolve, solid } from './collide.js';
+import { resolve, solid, floorAt } from './collide.js';
 import { bankX, BRIDGE as B, SPAWN, X1, Z0, Z1 } from './data.js';
+import { POLES } from './world.js';
 
 const PI = Math.PI, lerpA = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
+// lamp posts still standing (a car can knock them down, so they are not fixed colliders)
+export function poles(p, rad) {
+  for (const l of POLES.list) {
+    if (l.down) continue; const dx = p.x - l.x, dz = p.z - l.z, m = rad + .13; if (Math.abs(dx) > m || Math.abs(dz) > m) continue;
+    const d = Math.hypot(dx, dz); if (d < m && d > 1e-4) { p.x = l.x + dx / d * m; p.z = l.z + dz / d * m; }
+  }
+}
 
 export class Player {
   constructor(scene, camera, dom) {
@@ -29,9 +37,9 @@ export class Player {
   update(dt, traffic, people) {
     const p = this.pos, k = this.keys;
     if (this.down > 0) { // knocked over: flung, lies a while, then gets up
-      this.down -= dt; p.x += this.vel.x * dt; p.z += this.vel.z * dt; this.vel.multiplyScalar(1 - Math.min(1, 3 * dt)); resolve(p, .45); this.vy = 0; p.y = 0;
+      this.down -= dt; p.x += this.vel.x * dt; p.z += this.vel.z * dt; this.vel.multiplyScalar(1 - Math.min(1, 3 * dt)); resolve(p, .45, p.y); this.vy = 0; p.y = floorAt(p.x, p.z, p.y); this.grounded = true;
       const k = this.down <= 0 ? 0 : this.down < 1 ? this.down : Math.min(1, (3.6 - this.down) * 5); this.rig.g.rotation.x = -Math.PI / 2 * k; this.rig.g.position.y = .14 * k;
-    } else if (this.ride || this.car || this.held) { this.vel.set(0, 0, 0); this.vy = 0; this.edge = 0; if (this.car) p.y = 0; }
+    } else if (this.ride || this.car || this.held) { this.vel.set(0, 0, 0); this.vy = 0; this.edge = 0; this.grounded = true; if (this.car) p.y = 0; }
     else {
       const jm = Math.hypot(this.joy.x, this.joy.y), f = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) - this.joy.y, s = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + this.joy.x;
       const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw); let mx = fx * f - fz * s, mz = fz * f + fx * s; const ml = Math.hypot(mx, mz);
@@ -39,9 +47,12 @@ export class Player {
       if (ml > .08) { mx /= ml; mz /= ml; this.heading = lerpA(this.heading, Math.atan2(mx, mz), Math.min(1, dt * 12)); }
       const acc = Math.min(1, dt * (ml > .08 ? 9 : 12)); this.vel.x += (mx * top - this.vel.x) * acc; this.vel.z += (mz * top - this.vel.z) * acc;
       p.x += this.vel.x * dt; p.z += this.vel.z * dt;
-      if (k.Space && p.y === 0) this.vy = 6.4;
-      p.y += this.vy * dt; this.vy -= 19 * dt; if (p.y <= 0) { p.y = 0; this.vy = 0; }
-      resolve(p, .45); traffic.push(p, .45); people?.push(p); this.police?.push(p); resolve(p, .45);
+      if (k.Space && this.grounded) { this.vy = 6.4; this.grounded = false; }
+      resolve(p, .45, p.y); traffic.push(p, .45); people?.push(p); this.police?.push(p); poles(p, .45); resolve(p, .45, p.y);
+      // steps, plinths and kerbs: step up onto anything up to knee height, fall off edges
+      const fl = floorAt(p.x, p.z, p.y);
+      if (this.vy <= 0 && p.y <= fl + .02) { if (fl > p.y + .02 && this.grounded) this.lift = (this.lift || 0) + fl - p.y; p.y = fl; this.vy = 0; this.grounded = true; }
+      else { this.vy -= 19 * dt; p.y = Math.max(fl, p.y + this.vy * dt); this.grounded = p.y <= fl; if (this.grounded) this.vy = 0; }
       this.edge = 0;
       if (this.zone) { const Z = this.zone; if (p.x < Z.x0) p.x = Z.x0; if (p.x > Z.x1) { p.x = Z.x1; this.edge = 1; } if (p.z < Z.z0) { p.z = Z.z0; this.edge = 1; } if (p.z > Z.z1) { p.z = Z.z1; this.edge = 1; } }
       else {
@@ -58,12 +69,13 @@ export class Player {
       }
     }
     this.speed = this.down > 0 ? 0 : Math.hypot(this.vel.x, this.vel.z);
-    this.root.position.copy(p); this.root.rotation.y = this.heading;
+    this.lift = Math.max(0, (this.lift || 0) - dt * 4); // a step up is climbed over a moment, not in one frame
+    this.root.position.copy(p); this.root.position.y -= this.lift; this.root.rotation.y = this.heading;
     animate(this.rig, this.speed, dt);
     if (this.punchT > 0) { this.punchT -= dt; const k = Math.sin(Math.max(0, this.punchT) / .32 * Math.PI); this.rig.armL.rotation.x = -1.65 * k; this.rig.body.rotation.y = .35 * k; } else this.rig.body.rotation.y = 0; // punch with the right hand (armL: the figure faces +z, so its right is -x), right shoulder forward
-    const st = Math.floor(this.rig.ph / PI); if (st !== this.stepN) { this.stepN = st; if (this.speed > .7 && p.y === 0) this.onStep?.(this.speed > 6); }
+    const st = Math.floor(this.rig.ph / PI); if (st !== this.stepN) { this.stepN = st; if (this.speed > .7 && this.grounded) this.onStep?.(this.speed > 6); }
     // orbit camera, pulled in when a wall is in the way
-    const cp = Math.cos(this.pitch), dx = Math.sin(this.yaw) * cp, dy = Math.sin(this.pitch), dz = Math.cos(this.yaw) * cp, tx = p.x, ty = p.y + 1.6, tz = p.z;
+    const cp = Math.cos(this.pitch), dx = Math.sin(this.yaw) * cp, dy = Math.sin(this.pitch), dz = Math.cos(this.yaw) * cp, tx = p.x, ty = p.y - this.lift + 1.6, tz = p.z;
     let d = this.dist;
     for (let t = .5; t <= this.dist; t += .5) if (solid(tx + dx * t, ty + dy * t, tz + dz * t)) { d = Math.max(.7, t - .6); break; }
     this.cd = d < this.cd ? d : this.cd + (d - this.cd) * Math.min(1, dt * 6);

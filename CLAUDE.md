@@ -33,7 +33,7 @@ and all sound and music is synthesised with Web Audio. Real CC0 assets are being
 | `src/score.js`, `src/hud.js` | points and discovered places (reset every visit); minimap, M map, P places list |
 | `src/audio.js`, `src/musicgen.js` | sound effects; the soundtrack, composed in a Web Worker (explore / chase / temple loops) |
 | `src/fx.js` | post-processing: bloom, colour grade, ambient occlusion and SMAA, three quality tiers (G key) |
-| `src/collide.js` | 2D colliders in a spatial hash: `addBox`, `addCirc`, `resolve`, `solid` |
+| `src/collide.js` | colliders in a spatial hash, each with a bottom `y0` and top `h`: `addBox`, `addCirc`, `resolve`, `hits`, `floorAt`, `solid`. Tops within `STEP` (0.55 m) of your feet are floors you step onto; ponds are `nf` (never a floor). Every `Kit` box/cyl/cone/dome built inside `site()` becomes a collider automatically (`Kit.note`); grass, gravel, water and flat decals are skipped |
 
 ## Game rules (keep these)
 - Cases: an offence counts only if police are within 50 m. Hidden rules: with 1–2 cases, getting 500 m from the first offence clears them; with 3 cases the chase lasts 5 minutes. Never show timers or distances.

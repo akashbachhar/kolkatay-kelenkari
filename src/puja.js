@@ -157,7 +157,7 @@ export class Puja {
     if (this.t < 0) {
       const d = Math.hypot(pl.pos.x - mx, pl.pos.z - mz);
       if (this.closed) { if (d > 60) this.closed = false; } // open again once you have wandered off
-      else if (d < 1.3 && pl.zone && !pl.car && !pl.ride && !pl.held && pl.pos.y === 0) this.start();
+      else if (d < 1.3 && pl.zone && !pl.car && !pl.ride && !pl.held && pl.grounded) this.start();
       return;
     }
     const T = (this.t += dt), r = pl.rig, p = pl.pos;

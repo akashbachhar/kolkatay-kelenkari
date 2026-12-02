@@ -25,7 +25,9 @@ export function buildLandmarks(scene) {
       tree: (lx, lz, s = 1) => trees.push([...W(lx, lz), s]),
       person: (lx, lz, r2 = 0, woman, pose, o, y = 0) => { const p = W(lx, lz); folk.push({ x: p[0], z: p[1], y, ry: ry + r2, woman, pose, o }); },
     };
+    k.cl = [];
     fn(k, c);
+    for (const [box, lx, lz, a, b, r2, y0, top, nf] of k.cl) { const p = W(lx, lz); box ? addBox(p[0], p[1], a, b, ry + r2, top, y0, nf) : addCirc(p[0], p[1], a, top, y0, nf); } // every solid part blocks or can be stood on
     const g = k.build(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
     if (n) LM.push({ n, bn, x, z, r });
   }
@@ -64,7 +66,7 @@ export function buildLandmarks(scene) {
   site('Victoria Memorial', 'ভিক্টোরিয়া মেমোরিয়াল', ll(22.5448, 88.3426), PI, 125, (k, c) => {
     c.clear(232, 252, 0, 10);
     k.box(M.grass, 216, .1, 236, 0, 0, 10); k.box(M.gravel, 12, .14, 236, 0, 0, 10); k.box(M.gravel, 216, .14, 9, 0, 0, 50); k.box(M.gravel, 122, .13, 92, 0, 0, 0);
-    for (const s of [-1, 1]) { k.box(M.stone, 60, .25, 64, s * 70, 0, 92); k.box(M.pond, 56, .3, 60, s * 70, 0, 92); c.box(s * 70, 92, 58, 62, 1); }
+    for (const s of [-1, 1]) { k.box(M.stone, 60, .25, 64, s * 70, 0, 92); k.box(M.pond, 56, .3, 60, s * 70, 0, 92); }
     const W = M.marble;
     k.box(W, 98, 2, 68, 0, 0, 0); k.box(W, 30, 1, 10, 0, 0, 37);
     k.box(W, 86, 15, 56, 0, 2, 0); k.box(W, 88, 1.2, 58, 0, 17, 0); k.box(W, 36, 10, 36, 0, 17, 0); k.box(W, 38, 1, 38, 0, 27, 0);
