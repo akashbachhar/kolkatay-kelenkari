@@ -1,0 +1,24 @@
+// Real (CC0) assets from public/assets, made by tools/assets.mjs; see public/assets/CREDITS.md.
+// Everything here is optional: if a file fails to load, the game keeps its painted textures.
+import * as THREE from 'three';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+
+export const ASSETS = import.meta.env.BASE_URL + 'assets/';
+let ktx = null;
+const loader = renderer => ktx || (ktx = new KTX2Loader().setTranscoderPath(ASSETS + 'basis/').detectSupport(renderer));
+
+// ground surfaces: one tile of each is this many metres across (from Poly Haven's measurements)
+export const TILE = { asphalt: 3, paving: 1.83, ground: 2.51, grass: 2, ghat: 2 };
+// desktops: 1k colour, 512 normal map, 1k roughness. Phones: 512 colour only
+export async function loadSurfaces(renderer, lite) {
+  const L = loader(renderer), one = async (n, k, r) => { const t = await L.loadAsync(`${ASSETS}tex/${n}_${k}_${r}.ktx2`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = lite ? 4 : 8; return t; };
+  try {
+    const out = {};
+    await Promise.all(Object.keys(TILE).map(async n => {
+      const [map, normalMap, roughnessMap] = await Promise.all([one(n, 'col', lite ? '512' : '1k'), lite ? null : one(n, 'nrm', '512'), lite ? null : one(n, 'rgh', '1k')]);
+      out[n] = { map, normalMap, roughnessMap };
+    }));
+    return out;
+  } catch (e) { console.warn('ground textures not loaded, using the painted ones', e); return null; }
+}
+export const doneLoading = () => { ktx?.dispose(); ktx = null; }; // frees the decoder's workers once everything is in

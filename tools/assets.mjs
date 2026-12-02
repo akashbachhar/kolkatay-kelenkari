@@ -52,7 +52,46 @@ const half = ({ W, H, px }) => { const w = W >> 1, h = H >> 1, o = new Float32Ar
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let c = 0; c < 3; c++) o[(y * w + x) * 3 + c] = (px[((2 * y) * W + 2 * x) * 3 + c] + px[((2 * y) * W + 2 * x + 1) * 3 + c] + px[((2 * y + 1) * W + 2 * x) * 3 + c] + px[((2 * y + 1) * W + 2 * x + 1) * 3 + c]) / 4;
   return { W: w, H: h, px: o }; };
 
+// ── KTX2 (Basis Universal) textures: colour as ETC1S in sRGB, roughness as ETC1S linear, normal maps as UASTC (sharper) with zstd
+import sharp from 'sharp';
+import { encodeToKTX2 } from 'ktx2-encoder';
+const decode = async b => { const { data, info } = await sharp(b).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { data: new Uint8Array(data), width: info.width, height: info.height }; };
+const KIND = {
+  col: { isUASTC: false, qualityLevel: 160, compressionLevel: 2, isPerceptual: true, isSetKTX2SRGBTransferFunc: true },
+  rgh: { isUASTC: false, qualityLevel: 128, compressionLevel: 2, isPerceptual: false, isSetKTX2SRGBTransferFunc: false },
+  nrm: { isUASTC: true, isNormalMap: true, needSupercompression: true, enableRDO: true, rdoQualityLevel: 1.5, isPerceptual: false, isSetKTX2SRGBTransferFunc: false },
+};
+async function ktx2(src, kind, size) {
+  const png = await sharp(src).resize(size, size, { fit: 'fill' }).png().toBuffer();
+  return Buffer.from(await encodeToKTX2(png, { ...KIND[kind], generateMipmap: true, imageDecoder: decode }));
+}
+// a Poly Haven texture set: 1k colour, normal (OpenGL) and roughness for desktops; 512 colour only for phones
+async function phSet(id, name, note) {
+  const f = await json(`https://api.polyhaven.com/files/${id}`), info = await json(`https://api.polyhaven.com/info/${id}`);
+  const src = { col: f.Diffuse['1k'].jpg.url, nrm: f.nor_gl['1k'].png.url, rgh: f.Rough['1k'].jpg.url }, by = Object.keys(info.authors).join(', '), m = (info.dimensions[0] / 1000).toFixed(2);
+  for (const [k, url] of Object.entries(src)) {
+    const p = await get(url, `tex/${id}_${k}_1k${path.extname(url)}`);
+    const r = k === 'nrm' ? 512 : 1024, rn = r === 512 ? '512' : '1k'; // normal maps at 512: UASTC hardly shrinks with RDO here, and 512 is plenty for ground
+    await put(`tex/${name}_${k}_${rn}.ktx2`, await ktx2(p, k, r)); credit(`tex/${name}_${k}_${rn}.ktx2`, `https://polyhaven.com/a/${id}`, `"${info.name}" by ${by}; ${m} m tile; ${note}`);
+    if (k === 'col') { await put(`tex/${name}_col_512.ktx2`, await ktx2(p, k, 512)); credit(`tex/${name}_col_512.ktx2`, `https://polyhaven.com/a/${id}`, `"${info.name}" by ${by}; ${m} m tile; ${note}; phone size`); }
+  }
+  console.log(`  ${name}: one tile is ${m} m`);
+}
+
 const JOBS = {
+  // the decoder three.js needs to read .ktx2 files, copied from the three package (MIT licence)
+  async basis() {
+    const dir = path.join(HERE, '..', 'node_modules', 'three', 'examples', 'jsm', 'libs', 'basis');
+    for (const f of ['basis_transcoder.js', 'basis_transcoder.wasm']) { await put(`basis/${f}`, await fs.readFile(path.join(dir, f))); credit(`basis/${f}`, 'https://github.com/mrdoob/three.js/tree/r170/examples/jsm/libs/basis', 'KTX2 transcoder shipped with three.js', 'Apache-2.0 (Basis Universal)'); }
+  },
+  // Stage 2: ground surfaces
+  async ground() {
+    await phSet('asphalt_02', 'asphalt', 'roads');
+    await phSet('concrete_tiles_02', 'paving', 'footpaths');
+    await phSet('grass_ground', 'ground', 'open ground and river bank');
+    await phSet('leafy_grass', 'grass', 'the Maidan and lawns');
+    await phSet('stone_pavers', 'ghat', 'ghat steps and the embankment wall');
+  },
   // Stage 1: an evening sky for reflections and ambient light
   async hdri() {
     const id = 'venice_sunset', f = await json(`https://api.polyhaven.com/files/${id}`), url = f.hdri['1k'].hdr.url;
@@ -74,8 +113,9 @@ async function writeCredits() { // merge with what is already listed, so jobs ca
   const p = path.join(OUT, 'CREDITS.md'); let old = ''; try { old = await fs.readFile(p, 'utf8'); } catch { }
   const rows = new Map(); for (const m of old.matchAll(/^\| `([^`]+)` \| (.*?) \| (.*?) \| (.*?) \|$/gm)) rows.set(m[1], [m[2], m[3], m[4]]);
   for (const [f, v] of credits) rows.set(f, v);
+  for (const f of [...rows.keys()]) try { await fs.access(path.join(OUT, f)); } catch { rows.delete(f); } // forget files no longer made
   const body = [...rows].sort().map(([f, [u, l, n]]) => `| \`${f}\` | ${u} | ${l} | ${n} |`).join('\n');
-  await fs.writeFile(p, `# Asset credits\n\nEvery file in this folder comes from a CC0 (public domain) source and was converted by \`tools/assets.mjs\`.\nCC0 needs no attribution; it is listed here so the source of each file is clear.\n\n| File | Source | Licence | Notes |\n|---|---|---|---|\n${body}\n`);
+  await fs.writeFile(p, `# Asset credits\n\nEvery sky, texture and model in this folder comes from a CC0 (public domain) source and was converted by \`tools/assets.mjs\`.\nCC0 needs no attribution; it is listed here so the source of each file is clear. The \`basis/\` decoder is program code\ncopied from three.js (Basis Universal, Apache-2.0).\n\n| File | Source | Licence | Notes |\n|---|---|---|---|\n${body}\n`);
 }
 
 const want = process.argv.slice(2); for (const j of want.length ? want : Object.keys(JOBS)) { console.log(j); await JOBS[j](); }

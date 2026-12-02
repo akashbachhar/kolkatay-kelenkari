@@ -248,7 +248,7 @@ export function buildMore({ site, stall, portico, ringTrees, fence, LM, anims })
       k.cyl(M.gold, .1, .16, 1, x, 9.7, z, 6); k.dome(M.gold, .28, x, 9.75, z, 1.3, 8); k.box(M.stone, 2.6, .55, 1.3, x, 0, z - 4.4); c.box(x, z, 7.6, 7.6, 10);
     };
     // bathing ghat and the chandni (the pillared river pavilion)
-    for (let i = 0; i < 14; i++) k.box(M.stone, 46, .6, 1.5, 0, -.45 * (i + 1) - .2, .6 + i * 1.4);
+    for (let i = 0; i < 14; i++) k.box(M.ghat, 46, .6, 1.5, 0, -.45 * (i + 1) - .2, .6 + i * 1.4);
     for (const s of [-1, 1]) { k.box(C, 3, 3.2, 3, s * 24.5, 0, -1.8); k.chala(Rd, 3.9, 1, s * 24.5, 3.2, -1.8, .4); c.box(s * 24.5, -1.8, 3, 3, 5); }
     for (const z of [-6, -20]) { k.cols(C, -9, z, 9, z, 4, .5, 6, 0); for (let i = 0; i < 4; i++) c.circ(-9 + i * 6, z, .6, 7); }
     k.box(C, 21, .9, 17, 0, 6, -13); k.box(Rd, 21.6, .3, 17.6, 0, 6.9, -13); k.chala(Rd, 22.6, 1.7, 0, 7.15, -13, .9, 18.6); k.chala(C, 22, 1.7, 0, 7.25, -13, .9, 18);
@@ -304,7 +304,7 @@ export function buildMore({ site, stall, portico, ringTrees, fence, LM, anims })
     k.cyl(S, 7, 7.4, 6, 0, 9, -2, 20); k.dome(S, 7, 0, 15, -2, 1.15, 20); k.cone(M.gold, .3, 3, 0, 23, -2);
     for (const s of [-1, 1]) { k.cyl(S, 2.4, 2.5, 3, s * 5, 17, 12, 10); k.dome(S, 2.5, s * 5, 20, 12, 1.2, 10); k.cyl(S, 3, 3.2, 4, s * 26, 9, 0, 12); k.dome(S, 3.1, s * 26, 13, 0, 1.15, 12); k.wins(M.dark, s * 10, 11.05, s * 30, 11.05, 6, 1.6, 4.4, 1.6); }
     k.cyl(S, 1.8, 1.9, 2.6, 0, 17, 12, 10); k.dome(S, 1.9, 0, 19.6, 12, 1.3, 10);
-    for (let i = 0; i < 10; i++) k.box(M.stone, 40, .6, 1.4, 0, -.5 * (i + 1), 30 + i * 1.3);
+    for (let i = 0; i < 10; i++) k.box(M.ghat, 40, .6, 1.4, 0, -.5 * (i + 1), 30 + i * 1.3);
     for (let i = 0; i < 60; i++) c.tree(rr(-460, 380), rr(4, 30), rr(1, 1.5));
   });
   site(null, null, [DAK.bx + 70, DAK.z - 335], PI, 0, (k, c) => {

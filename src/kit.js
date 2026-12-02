@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { TILE } from './assets.js';
+import { WATER_Y } from './data.js';
 
 // Seeded random: the city is identical every time it loads (a fixed map).
 let seed = 20261111;
@@ -115,6 +117,54 @@ function road() { // worn asphalt: tar patches, cracks, polished wheel tracks; o
   for (let k = 0; k < 900; k++) { g.fillStyle = 'rgba(58,58,60,.7)'; g.fillRect(S / 2 - 9 + R() * 18, R() * S * .47, 2 + R() * 3, 2 + R() * 4); } // worn paint
   return LITE ? { map: tex(c) } : { map: tex(c), normalMap: nrmMap(hc, 1.6), orm: data(oc) };
 }
+// what is painted on and spilled over a road, on a clear sheet laid over the real asphalt: u runs across the road, v every 12 m along it
+function roadMarks() {
+  const W = LITE ? 128 : 256, H = W * 4, [c, g] = canvas(W, H), x = f => f * W, y = f => f * H, px = W / 1024;
+  for (const lx of [.2, .38, .62, .8]) { const gr = g.createLinearGradient(x(lx - .06), 0, x(lx + .06), 0); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.5, 'rgba(10,10,12,.12)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x(lx - .06), 0, x(.12), H); } // wheel tracks, darkened by tyres
+  for (let k = 0; k < 4; k++) { const dk = R() < .6; g.fillStyle = dk ? `rgba(14,14,16,${.22 + R() * .15})` : `rgba(120,118,112,${.1 + R() * .08})`; g.fillRect(x(rr(.05, .75)), y(R() * .8), x(rr(.05, .15)), y(rr(.04, .1))); } // tar patches
+  for (let k = 0; k < 10; k++) { g.fillStyle = `rgba(6,6,8,${.12 + R() * .18})`; g.beginPath(); g.ellipse(x(.25 + R() * .5), y(R()), x(.014 + R() * .04), y(.003 + R() * .007), R() * 3, 0, 7); g.fill(); } // oil
+  for (let k = 0; k < 14; k++) { let cx = x(R()), cy = y(R()); g.beginPath(); g.moveTo(cx, cy); for (let j = 0; j < 9; j++) { cx += rr(-34, 34) * px; cy += rr(8, 46) * px * 4; g.lineTo(cx, cy); } g.strokeStyle = 'rgba(8,8,8,.55)'; g.lineWidth = Math.max(1, (1 + R() * 1.6) * px * 2); g.stroke(); } // cracks
+  g.fillStyle = 'rgba(232,232,222,.9)'; g.fillRect(x(.5) - 9 * px, 0, 18 * px, y(.47)); g.fillStyle = 'rgba(228,206,110,.75)'; g.fillRect(30 * px, 0, Math.max(1.5, 9 * px), H); g.fillRect(W - 39 * px, 0, Math.max(1.5, 9 * px), H); // centre dashes, yellow edge lines
+  g.globalCompositeOperation = 'destination-out'; for (let k = 0; k < 700; k++) { g.fillStyle = `rgba(0,0,0,${.4 + R() * .6})`; g.fillRect(x(.5) - 9 * px + R() * 18 * px, R() * y(.47), (2 + R() * 3) * px * 2, (2 + R() * 4) * px * 4); } // worn paint
+  for (let k = 0; k < 300; k++) { g.fillStyle = 'rgba(0,0,0,.7)'; g.fillRect(R() < .5 ? 30 * px : W - 39 * px, R() * H, 9 * px, (2 + R() * 6) * px * 4); }
+  g.globalCompositeOperation = 'source-over'; const t = tex(c); t.anisotropy = LITE ? 4 : 8; return t;
+}
+// A material whose textures are laid on by position in metres instead of the mesh's own UVs, so a tile is always its real size.
+// tri: each face takes the plane it faces (steps, walls); otherwise flat from above (ground, roads). vary: breaks up the repeat
+// with a second, turned copy and slow light/dark patches ('tone': patches only, for laid slabs whose joints must stay straight). overlay: a texture on the mesh's own UVs drawn over it (road markings).
+// wet: below this height + 3 m the surface gets dark and glossy (river steps). decal: draw order for flat layers on the ground.
+const KNOISE = `float kkH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float kkN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(kkH(i), kkH(i + vec2(1., 0.)), f.x), mix(kkH(i + vec2(0., 1.)), kkH(i + vec2(1., 1.)), f.x), f.y); }`;
+export function surface(set, tile, o = {}) {
+  const { tri = false, overlay = null, wet = null, vary = true, decal = 0, ns = 1 } = o;
+  const mat = new THREE.MeshStandardMaterial({ map: set.map, color: o.color || '#ffffff', roughness: o.rough ?? (set.roughnessMap ? 1 : .9), side: o.side ?? THREE.FrontSide });
+  if (set.normalMap) { mat.normalMap = set.normalMap; mat.normalScale.set(ns, -ns); } // KTX2 textures are not flipped, so the normal map's green points the other way
+  if (set.roughnessMap) mat.roughnessMap = set.roughnessMap;
+  if (decal) { mat.depthWrite = false; mat.polygonOffset = true; mat.polygonOffsetFactor = mat.polygonOffsetUnits = -4; mat.userData.order = decal; }
+  const s = (1 / tile).toFixed(5), uni = { kkOv: { value: overlay } };
+  const ch = n => THREE.ShaderChunk[n].replaceAll('vMapUv', 'kUv').replaceAll('vNormalMapUv', 'kUv').replaceAll('vRoughnessMapUv', 'kUv');
+  mat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, uni);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vKP; varying vec3 vKN; varying vec2 vKU;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvKP = position; vKN = normal; vKU = uv;');
+    let [head, body] = sh.fragmentShader.split('void main() {');
+    head = head.replace('#include <common>', `#include <common>\nvarying vec3 vKP; varying vec3 vKN; varying vec2 vKU; uniform sampler2D kkOv;\n${KNOISE}`);
+    body = `\n  vec3 kAn = abs(vKN); vec2 kP = ${tri ? '(kAn.y > .6 ? vKP.xz : (kAn.x > kAn.z ? vKP.zy : vKP.xy))' : 'vKP.xz'}; vec2 kUv = kP * ${s};
+  float kWet = ${wet != null ? `1. - smoothstep(${(wet + .2).toFixed(2)}, ${(wet + 3).toFixed(2)}, vKP.y)` : '0.'};` + body
+      .replace('#include <map_fragment>', `#ifdef USE_MAP
+  vec4 kC = texture2D(map, kUv);${vary === true ? `
+  vec4 kC2 = texture2D(map, mat2(.8, .6, -.6, .8) * kUv + vec2(.37, .71)); kC = mix(kC, kC2, smoothstep(.3, .7, kkN(kP * .09)));` : ''}${vary ? `
+  kC.rgb *= .8 + .4 * kkN(kP * .021 + 9.1);` : ''}
+  diffuseColor *= kC;
+#endif${overlay ? `
+  vec4 kO = texture2D(kkOv, vKU); diffuseColor.rgb = mix(diffuseColor.rgb, kO.rgb, kO.a);` : ''}
+  diffuseColor.rgb *= 1. - .45 * kWet;`)
+      .replace('#include <normal_fragment_begin>', ch('normal_fragment_begin')).replace('#include <normal_fragment_maps>', ch('normal_fragment_maps'))
+      .replace('#include <roughnessmap_fragment>', ch('roughnessmap_fragment') + '\n  roughnessFactor = mix(roughnessFactor, .12, kWet);');
+    sh.fragmentShader = head + 'void main() {' + body;
+  };
+  mat.customProgramCacheKey = () => `kks${tri}${!!overlay}${wet}${vary}${s}`;
+  return mat;
+}
 function paving() { // footpath: square concrete pavers, a few cracked or stained, kerb stones along both edges
   const S = 512, N = 8, t = S / N, [c, g] = canvas(S, S), [hc, h] = canvas(S, S); g.fillStyle = '#8e8a80'; g.fillRect(0, 0, S, S); h.fillStyle = '#404040'; h.fillRect(0, 0, S, S);
   for (let r = 0; r < N; r++) for (let q = 0; q < N; q++) { const v = 150 + R() * 34 | 0, x = q * t + (r % 2 ? t / 2 : 0); for (const xx of [x, x - S]) { g.fillStyle = `rgb(${v + 12},${v + 9},${v})`; g.fillRect(xx + 1.5, r * t + 1.5, t - 3, t - 3); h.fillStyle = `rgb(${150 + R() * 30 | 0},0,0)`; h.fillStyle = '#a8a8a8'; h.fillRect(xx + 2.5, r * t + 2.5, t - 5, t - 5); } }
@@ -192,8 +242,11 @@ const tri = (color, map, sc, o = {}) => { // texture projected from the model's 
   mt.customProgramCacheKey = () => 'tri' + sc; return mt;
 };
 export const M = {}, T = {};
+// the photographed textures are neutral daylight; under the blue evening sky they went grey and purple. These tints bring back a
+// green Maidan, warm stone and paving, and dark asphalt
+export const TINT = { grass: '#93c45e', asphalt: '#8d8a86', paving: '#efe2cc', ground: '#f4e6cc', ghat: '#f0d9b4' };
 let LITE = false; // phones and tablets: half-size building textures, to spare their memory
-export function initMats(lite = false) {
+export function initMats(lite = false, S = null) { // S: the real ground textures (assets.js loadSurfaces), or null to paint them
   LITE = lite;
   Object.assign(M, {
     marble: m('#f1eee6', { roughness: .5 }), white: m('#ece8de'), cream: m('#e2d2aa'), brick: m('#9c3f30'), brickD: m('#7d3026'), redOx: m('#8f3a2b'),
@@ -211,9 +264,20 @@ export function initMats(lite = false) {
   M.moss = tri('#8d917a', pt, .09); M.tower = tri('#9dbfd3', curtainTex(), 1 / 3.6, { roughness: .12, metalness: .6 });
   const flat = (c, o) => { const mt = m(c, { polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }); mt.userData.order = o; return mt; };
   M.apron = flat('#3b3b3d', 40); M.clayT = flat('#b8693d', 40); M.clayT.side = THREE.DoubleSide; M.lineT = flat('#ece8de', 41); M.lineT.side = THREE.DoubleSide; M.paint = flat('#ece8de', 41);
-  T.fac = [0, 1, 2, 3, 4, 5].map(facade); T.shops = shops(); T.road = road(); T.paving = paving(); T.grainN = LITE ? null : grainN(256, 14000, 110, 1.4);
-  T.grass = plain('#5f7b3c', 9000, .12, 512); T.ground = plain('#8f877a', 7000, .1, 512); T.pave = plain('#aaa69c', 4000, .1);
-  M.grass = m('#ffffff', { map: T.grass.clone() }); M.grass.map.repeat.set(6, 6);
+  // with the real ground textures the painted ones are not made, but the random numbers they would have drawn are skipped,
+  // so every building, tree and shop stays where it always was (counts measured once; same on phones and desktops)
+  const skip = n => { for (let i = 0; i < n; i++) R(); };
+  T.fac = [0, 1, 2, 3, 4, 5].map(facade); T.shops = shops();
+  if (S) skip(717790); else { T.road = road(); T.paving = paving(); }
+  T.grainN = LITE ? null : grainN(256, 14000, 110, 1.4);
+  if (S) skip(100600); else { T.grass = plain('#5f7b3c', 9000, .12, 512); T.ground = plain('#8f877a', 7000, .1, 512); plain('#aaa69c', 4000, .1); } // (the last is unused, kept for the sequence)
+  T.S = S;
+  if (S) { // real asphalt, paving, ground, grass and ghat stone at their true size; lawns and decks in the landmarks use them too
+    const s0 = seed; T.marks = roadMarks(); seed = s0; // drawn on the side: does not move the city's random sequence
+    M.grass = surface(S.grass, TILE.grass, { tri: true, color: TINT.grass }); M.asph = surface(S.asphalt, TILE.asphalt, { tri: true, color: TINT.asphalt });
+    M.ghat = surface(S.ghat, TILE.ghat, { tri: true, wet: WATER_Y, vary: 'tone', color: TINT.ghat });
+    M.apron = Object.assign(surface(S.asphalt, TILE.asphalt, { tri: true, color: TINT.asphalt }), { polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }); M.apron.userData.order = 40; // bus and taxi stands
+  } else { M.grass = m('#ffffff', { map: T.grass.clone() }); M.grass.map.repeat.set(6, 6); M.ghat = M.stone; } // painted fallbacks
   M.water = m('#56706a', { roughness: .08, metalness: .45, bumpMap: waterBump(), bumpScale: 4 });
   M.pond = m('#4c5f52', { roughness: .1, metalness: .3 });
 }

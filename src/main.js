@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { ASSETS, loadSurfaces, doneLoading } from './assets.js';
 import { initMats } from './kit.js';
 import { buildWorld } from './world.js';
 import { Traffic } from './traffic.js';
@@ -32,16 +33,18 @@ const HDR_SUN_U = .6, ENV_I = 1; // where the sun is in the evening sky picture 
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, .3, 12000);
 
-const ASSETS = import.meta.env.BASE_URL + 'assets/';
 async function start() {
-  // a real evening sky (Poly Haven, CC0) for reflections and ambient light: fetched while the fonts load; phones get the half-size file
+  // real assets (Poly Haven, CC0) are fetched while the fonts load: the evening sky for reflections and ambient light, and the ground textures; phones get half-size files
   const hdrP = new RGBELoader().loadAsync(ASSETS + `hdri/evening_${TOUCH ? '512' : '1k'}.hdr`).catch(e => { console.warn('evening sky not loaded, using the painted one', e); return null; });
+  const surfP = Q.get('assets') === '0' ? Promise.resolve(null) : loadSurfaces(renderer, TOUCH); // ?assets=0: the painted textures, to compare
   try { await Promise.race([Promise.all([document.fonts.load('700 36px "Baloo Da 2"', 'কলকাতা'), document.fonts.load('700 36px "Baloo Da 2"', 'Kolkata')]), new Promise(r => setTimeout(r, 2500))]); } catch { }
   // the loading bar: each stage of building the city reports in, and PLAY only appears once everything is ready and the first frames have been drawn
   const prog = async (p, txt) => { $('load').firstElementChild.textContent = `${txt} ${p}%`; $('load').lastElementChild.firstElementChild.style.width = p + '%'; await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); };
   const music = new Music(TOUCH); // composed in the background while the city is built
+  await prog(4, 'Fetching the streets…');
+  const surf = await surfP;
   await prog(8, 'Painting the walls…');
-  initMats(TOUCH);
+  initMats(TOUCH, surf);
   await prog(30, 'Raising the landmarks…');
   // late-afternoon sun over the Hooghly, hazy Kolkata sky
   // evening: the sun about 7 degrees up in the west-south-west, setting over the Hooghly
@@ -155,7 +158,9 @@ async function start() {
     for (const [o, v, f, c] of keep) { o.visible = v; o.frustumCulled = f; if (c >= 0) o.count = c; }
     // the painted canvases are on the card now and never change: free their copies in memory
     const seen = new Set(); scene.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) for (const k in m) { const t = m[k]; if (!t || !t.isTexture || seen.has(t.source)) continue; seen.add(t.source);
-      const im = t.image; if (im instanceof HTMLCanvasElement && t.version > 0) { t.image = { width: im.width, height: im.height }; im.width = im.height = 0; } } }); }
+      const im = t.image; if (im instanceof HTMLCanvasElement && t.version > 0) { t.image = { width: im.width, height: im.height }; im.width = im.height = 0; }
+      if (t.isCompressedTexture && t.version > 0 && t.mipmaps?.length) { t.userData.mips = t.mipmaps.length; t.mipmaps = []; } } }); } // the same for the downloaded (KTX2) ones
+  doneLoading();
   if (!window.kkManual) await new Promise(r => setTimeout(r, 900)); // let the first frames through behind the title
   await prog(100, 'Ready');
   $('load').style.display = 'none'; $('play').style.display = 'inline-block';

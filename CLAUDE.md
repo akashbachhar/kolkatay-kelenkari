@@ -8,13 +8,13 @@ https://kolkatay-kelenkari.vercel.app about a minute later.
 - `npm install`, then `npm run dev` (http://localhost:5173); `npm run build` → `dist/`
 - URL flags: `?auto=1` skips the title, `?gfx=0|1|2` forces graphics quality (Low/Medium/High),
   `?zone=dak` starts at Dakshineswar, `?rec=1` freezes the clock so a script can step frames with `kk.step(dt)`,
-  `?tm=agx` swaps the ACES tone mapping for AgX (tried; ACES kept).
+  `?tm=agx` swaps the ACES tone mapping for AgX (tried; ACES kept), `?assets=0` uses the painted ground textures instead of the downloaded ones.
 - `window.kk` exposes the game for debugging: `player, scene, camera, renderer, traffic, police, puja, race, ferry, sound, fx, LM, ROADS, step()`.
 
 ## How it is built
 Mostly procedural: geometry is built in code, textures are painted on canvases,
 and all sound and music is synthesised with Web Audio. Real CC0 assets are being added in stages
-(see "Adding real assets"): so far the evening sky HDRI that lights and reflects the scene.
+(see "Adding real assets"): so far the evening sky HDRI that lights and reflects the scene, and the ground textures.
 
 | File | What it does |
 |---|---|
@@ -59,6 +59,13 @@ and all sound and music is synthesised with Web Audio. Real CC0 assets are being
 - Sky: `public/assets/hdri/evening_*.hdr` (Poly Haven "Venice Sunset", sun capped because the game has its own sun light) becomes
   `scene.environment` through PMREM, turned by `environmentRotation` so its sun lines up with `sunDir`. The painted `Sky` stays the
   visible background. If the file fails to load, the painted sky is used for the environment too.
+- Ground: `src/assets.js` loads KTX2 sets from `public/assets/tex/` (asphalt, paving, ground, grass, ghat; desktop 1k colour + 512 normal
+  + 1k roughness, phones 512 colour only) before `initMats`. `surface()` in `kit.js` lays them by position in metres (`TILE`), flat or
+  per face (`tri`), with repeat-breaking, an overlay on the mesh UVs (road markings, `roadMarks()`) and wet stone near the river.
+  `TINT` corrects their colour under the blue evening light. If loading fails, the painted textures are used.
+- Keep the map fixed: `R()` is one seeded sequence for the whole city. When the downloaded textures replace painted ones, `initMats`
+  skips the exact number of random draws the painted ones would have used (`skip(717790)`, `skip(100600)`). If you change the painted
+  road/paving/grass/ground code, re-measure those counts, or buildings and trees will move.
 
 ## Workflow
 - Push to `main` to deploy. Commit messages describe the change in plain words.

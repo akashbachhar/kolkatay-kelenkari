@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { lean, M, T, R, rr, pick, PI } from './kit.js';
+import { lean, M, T, R, rr, pick, PI, surface, TINT } from './kit.js';
+import { TILE } from './assets.js';
 import { BANK, RIVER_W, WATER_Y, bankX, ROADS, MAIDAN, TRAM, X0, X1, Z0, Z1, LAT0, LON0, DAK } from './data.js';
 import { addBox, addCirc } from './collide.js';
 import { buildLandmarks, clears, trees } from './landmarks.js';
@@ -62,25 +63,33 @@ function ribbon(pts, w, y, vs = 12, shift = 0) {
 let world_clouds = null;
 export function buildWorld(scene) {
   const add = (g, mat, shadow = false) => { const me = new THREE.Mesh(lean(g), mat); me.receiveShadow = true; me.castShadow = shadow; me.renderOrder = mat.userData.order || 0; scene.add(me); return me; };
-  const ground = new THREE.MeshStandardMaterial({ map: T.ground, roughness: .95 }); if (T.grainN) { const gN = T.grainN.clone(); gN.repeat.set(2, 2); ground.normalMap = gN; ground.normalScale = new THREE.Vector2(.5, .5); }
+  const S = T.S; // real ground textures (or null: painted ones)
+  let ground; if (S) ground = surface(S.ground, TILE.ground, { color: TINT.ground });
+  else { ground = new THREE.MeshStandardMaterial({ map: T.ground, roughness: .95 }); if (T.grainN) { const gN = T.grainN.clone(); gN.repeat.set(2, 2); ground.normalMap = gN; ground.normalScale = new THREE.Vector2(.5, .5); } }
   const NB = [[DAK.bx, -3750], [DAK.bx, BANK[0][1] - 84], ...BANK], WB = NB.map(([x, z]) => [x - RIVER_W, z]); // the river runs on north to Dakshineswar
   add(flat([...NB, [X1 + 300, BANK.at(-1)[1]], [X1 + 300, -3750]], 30), ground);
   add(flat([...WB, [X0 - 300, WB.at(-1)[1]], [X0 - 300, -3750]], 30), ground);
   const water = add(new THREE.PlaneGeometry(1700, 5800).rotateX(-PI / 2).translate(-620, WATER_Y, -900), M.water); M.water.bumpMap.repeat.set(68, 100);
   for (const line of [NB, WB]) { // embankment walls
     const o = { p: [], n: [], u: [], i: [] };
-    line.forEach((p, i) => { o.p.push(p[0], .02, p[1], p[0], WATER_Y - .6, p[1]); o.n.push(1, 0, 0, 1, 0, 0); o.u.push(i * 20, 0, i * 20, 1); if (i) { const a = 2 * i - 2; o.i.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } });
-    const mt = new THREE.MeshStandardMaterial({ color: '#7d776c', roughness: .95, side: THREE.DoubleSide }); add(geo(o), mt);
+    line.forEach((p, i) => { const q = line[Math.min(i + 1, line.length - 1)], r = line[Math.max(i - 1, 0)], l = Math.hypot(q[0] - r[0], q[1] - r[1]) || 1, nx = (q[1] - r[1]) / l, nz = -(q[0] - r[0]) / l; // facing across the river, so the stone courses run along the wall
+      o.p.push(p[0], .02, p[1], p[0], WATER_Y - .6, p[1]); o.n.push(nx, 0, nz, nx, 0, nz); o.u.push(i * 20, 0, i * 20, 1); if (i) { const a = 2 * i - 2; o.i.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } });
+    const mt = S ? surface(S.ghat, TILE.ghat, { tri: true, wet: WATER_Y, vary: 'tone', side: THREE.DoubleSide, color: TINT.ghat }) : new THREE.MeshStandardMaterial({ color: '#7d776c', roughness: .95, side: THREE.DoubleSide }); add(geo(o), mt);
   }
-  const grassD = decal(new THREE.MeshStandardMaterial({ map: T.grass, roughness: .95 }), 2);
+  const grassD = S ? surface(S.grass, TILE.grass, { decal: 2, color: TINT.grass }) : decal(new THREE.MeshStandardMaterial({ map: T.grass, roughness: .95 }), 2);
   add(flat(MAIDAN, 22, .02), grassD);
 
   buildLandmarks(scene);
 
   // roads
-  for (const t of Object.values(T.paving)) t.repeat.set(3, 1.7);
-  const pave = decal(new THREE.MeshStandardMaterial({ ...T.paving, roughness: .9 }), 5), roadM = new THREE.MeshStandardMaterial(T.road.orm ? { map: T.road.map, normalMap: T.road.normalMap, roughnessMap: T.road.orm, roughness: 1, normalScale: new THREE.Vector2(.9, .9) } : { map: T.road.map, roughness: .88 });
-  ROADS.forEach((r, i) => { add(ribbon(r.p, r.w + 7, .02), pave); add(ribbon(r.p, r.w, .02), decal(roadM, 10 + i)); });
+  if (S) { // real concrete footpath slabs and worn asphalt; the lines, patches and oil are painted over the asphalt along each road
+    const pave = surface(S.paving, TILE.paving, { decal: 5, vary: 'tone', color: TINT.paving });
+    ROADS.forEach((r, i) => { add(ribbon(r.p, r.w + 7, .02), pave); add(ribbon(r.p, r.w, .02), surface(S.asphalt, TILE.asphalt, { overlay: T.marks, decal: 10 + i, color: TINT.asphalt })); });
+  } else {
+    for (const t of Object.values(T.paving)) t.repeat.set(3, 1.7);
+    const pave = decal(new THREE.MeshStandardMaterial({ ...T.paving, roughness: .9 }), 5), roadM = new THREE.MeshStandardMaterial(T.road.orm ? { map: T.road.map, normalMap: T.road.normalMap, roughnessMap: T.road.orm, roughness: 1, normalScale: new THREE.Vector2(.9, .9) } : { map: T.road.map, roughness: .88 });
+    ROADS.forEach((r, i) => { add(ribbon(r.p, r.w + 7, .02), pave); add(ribbon(r.p, r.w, .02), decal(roadM, 10 + i)); });
+  }
   const rail = decal(new THREE.MeshStandardMaterial({ color: '#77797c', metalness: .7, roughness: .4 }), 60);
   for (const side of [1, -1]) for (const g of [-.72, .72]) add(ribbon(TRAM, .16, .02, 12, side * 3.5 + g), rail);
 

@@ -412,8 +412,8 @@ export function buildLandmarks(scene) {
     const z = ll(lat, 0)[1], x = bankX(z), tx = bankX(z + 20) - bankX(z - 20), L = Math.hypot(tx, 40), nx = -40 / L, nz = tx / L;
     if (n) GH[n] = { x, z, ry: Math.atan2(nx, nz) };
     site(n, bn, [x, z], Math.atan2(nx, nz), 50, (k, c) => {
-      c.clear(56, 34, 0, -12); k.box(M.stone, 40, .3, 16, 0, 0, -8);
-      for (let i = 0; i < 14; i++) k.box(M.stone, 36, .6, 1.5, 0, -.45 * (i + 1) - .2, .6 + i * 1.4);
+      c.clear(56, 34, 0, -12); k.box(M.ghat, 40, .3, 16, 0, 0, -8);
+      for (let i = 0; i < 14; i++) k.box(M.ghat, 36, .6, 1.5, 0, -.45 * (i + 1) - .2, .6 + i * 1.4);
       for (const s of [-1, 1]) { k.box(M.cream, 3, 3.4, 3, s * 19, 0, -1.6); k.dome(M.cream, 1.8, s * 19, 3.4, -1.6); c.box(s * 19, -1.6, 3, 3, 6); }
       if (n) k.sign(`${n.toUpperCase()}\n${bn}`, 9, 2, 0, 3.6, -15.8, PI, '#12356b', '#fff'), k.cols(M.steel, -4.3, -15.8, 4.3, -15.8, 2, .12, 4.6, 0);
       if (flowers) for (let i = 0; i < 9; i++) { const fx = -17 + i * 4.2; k.box(M.wood, 3, .7, 2, fx, .3, -9); k.dome(pick([M.saffron, M.yellow, M.saffron, M.red]), 1.1, fx - .5, 1, -9, .6, 8); k.dome(pick([M.yellow, M.saffron]), .9, fx + .8, 1, -8.7, .6, 8); k.box(pick([M.blue, M.tin, M.green]), 3.6, .1, 2.8, fx, 2.6, -9); c.box(fx, -9, 3, 2, 3); }
