@@ -26,6 +26,7 @@ and all sound and music is synthesised with Web Audio. Real CC0 assets are being
 | `src/props.js` | street props (chairs, bench, crates, sacks, rubbish bags, tyre, drums, electric box, stool, clay pots) in small groups against house fronts, placed with their own seed (`rng(4242)`, not `R()`) after the people are made; each is a collider. One `InstancedMesh` per model, refilled with the ones within 110 m (phones 60 m) every 6 m the camera moves. `kk.props.items` lists them all |
 | `src/landmarks.js`, `src/landmarks2.js` | every landmark; `site(name, bengali, [x,z], rot, radius, (k, c) => …)` places one; `onRoad(...)` + `row(...)` line shops along a road |
 | `src/human.js` | procedural people (`makeFigure`, `bake` for static poses, `animate`) |
+| `src/chars.js` | people from models: Quaternius' animated men and women (`public/assets/people/*.glb`), one skinned mesh each whose parts carry a slot (skin, top, bottom, hair) recoloured per person from `look()`; walk, run and idle blended by speed. Used for the pavement walkers and garden visitors; police, the player, the baked crowd and drivers stay drawn (`human.js`). `?people=0` or a failed load: all drawn |
 | `src/horse.js` | racehorse and jockey |
 | `src/traffic.js` | vehicles on a road graph (taxi, bus, double-decker, tram, rickshaw, bike, police car); only vehicles within 380 m are drawn |
 | `src/drive.js` | driving any vehicle, first-person cockpit, crashes |
@@ -75,6 +76,11 @@ and all sound and music is synthesised with Web Audio. Real CC0 assets are being
   writes them all into `public/assets/props/props.glb` (plain geometry), with a colour map per model (`<name>_512.ktx2`
   desktop, `_256` phones). `loadProps()` in `assets.js` loads them inside the loading bar; `?assets=0` or a failed load
   means no props. Add a model by adding a row to `PROPS` in the tool and using its name in a group in `props.js`.
+- People: `node assets.mjs people` takes four Quaternius models from poly.pizza (man, man in suit, woman in dress, woman in
+  tunic and trousers; same 31-bone skeleton), joins each into one skinned mesh with `COLOR_0` and `_SLOT`, turns bare legs
+  into trousers or a full-length dress, keeps the walk/run/idle clips and compresses with meshopt (`MeshoptDecoder` in
+  `loadPeople()`). The files keep a 100× scale on the mesh node: measure people only after `skeleton.update()`, and never
+  call `pose()` on the loaded model (it bakes that scale into the bones).
 - Keep the map fixed: `R()` is one seeded sequence for the whole city. When the downloaded textures replace painted ones, `initMats`
   skips the exact number of random draws the painted ones would have used (`skip(717790)`, `skip(100600)`). If you change the painted
   road/paving/grass/ground code, re-measure those counts, or buildings and trees will move.

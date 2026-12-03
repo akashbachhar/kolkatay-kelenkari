@@ -134,6 +134,7 @@ function skinRig(r) {
 // Standing: breathing, a slow shift of weight from foot to foot, and now and then a look around.
 const sm = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 export function animate(r, speed, dt) {
+  if (r.anim) return r.anim(speed, dt); // a person from a model (chars.js) plays its own clips
   const run = Math.min(1, Math.max(0, (speed - 2.2) / 6)), on = Math.min(1, speed / 1.1), still = 1 - on;
   r.ph += dt * speed * (4.4 - 1.9 * run); r.t += dt;
   const s = Math.sin(r.ph), c = Math.cos(r.ph), t = r.t, br = Math.sin(t * 1.7), wt = Math.sin(t * .37 + r.ph * .1);

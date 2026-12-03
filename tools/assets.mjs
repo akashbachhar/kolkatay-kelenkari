@@ -83,8 +83,8 @@ async function phSet(id, name, note) {
 // 512 for desktops, 256 for phones. The game puts its own material on them.
 import { NodeIO, Document } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { flatten, join, weld, simplify, dedup, prune, transformPrimitive } from '@gltf-transform/functions';
-import { MeshoptSimplifier } from 'meshoptimizer';
+import { flatten, join, weld, simplify, dedup, prune, resample, meshopt, transformPrimitive } from '@gltf-transform/functions';
+import { MeshoptSimplifier, MeshoptEncoder } from 'meshoptimizer';
 // [Poly Haven id, name in the game, triangles to aim for, what it is in the game, how far the shape may change (fraction of its size)]
 const PROPS = [
   ['plastic_monobloc_chair_01', 'chair', 500, 'plastic chairs at tea stalls'],
@@ -105,7 +105,51 @@ async function phModel(id) { // the 1k glTF and every file it needs, into the ca
   for (const [rel, v] of Object.entries(g.include || {})) await get(v.url, `models/${id}/${rel}`);
   return main;
 }
+// ── people (stage 5): Quaternius' animated low-poly men and women (CC0, from poly.pizza), all on the same 31-bone skeleton.
+// Each model's parts are joined into one skinned mesh (one draw call a person) with each part's colour in COLOR_0 and its
+// kind in _SLOT (1 skin, 2 top, 3 bottom, 4 hair, 0 keep: eyes, shoes, details), so the game can dress each person
+// in its own colours. Only the walk, run and idle clips are kept.
+// [poly.pizza id, file uuid, name in the game, title, what bare legs become: 3 trousers (the man's shorts made long), 2 the dress (a full-length saree)]
+const PEOPLE = [
+  ['HMnuH5geEG', '3746be88-6799-4817-929b-6bc067c47caa', 'man', 'Man', 3],
+  ['mQnGoME1ez', '66b57880-bcb0-479a-8d72-5c3e88afaa39', 'suit', 'Man in Suit'],
+  ['zMyPlQXBzq', 'a642af96-e239-4c5f-b50d-7661ff51deec', 'dress', 'Woman in Dress', 2],
+  ['jpKRgGDxhk', '51d5abdd-bb87-4b8d-9967-21738ffb8437', 'woman', 'Woman Casual'],
+];
+const slotOf = n => /skin/i.test(n) ? 1 : /shirt|dress|jacket/i.test(n) ? 2 : /pant/i.test(n) ? 3 : /hair/i.test(n) ? 4 : 0;
 const JOBS = {
+  async people() {
+    await MeshoptEncoder.ready;
+    const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
+    for (const [pid, uuid, name, title, legs = 0] of PEOPLE) {
+      const doc = await io.read(await get(`https://static.poly.pizza/${uuid}.glb`, `people/${pid}.glb`)), root = doc.getRoot();
+      const nodes = root.listNodes().filter(n => n.getMesh() && n.getSkin()), skin = nodes[0].getSkin();
+      if (nodes.some(n => n.getSkin() !== skin)) throw new Error(name + ': parts on different skins');
+      const P = [], N = [], J = [], Wt = [], C = [], S = [], I = []; let base = 0, tris = 0;
+      for (const n of nodes) for (const p of n.getMesh().listPrimitives()) {
+        const m = p.getMaterial(), col = m.getBaseColorFactor(), sl = slotOf(m.getName()), pa = p.getAttribute('POSITION'), na = p.getAttribute('NORMAL'), ja = p.getAttribute('JOINTS_0'), wa = p.getAttribute('WEIGHTS_0'), ix = p.getIndices(), cnt = pa.getCount();
+        if (n.getMatrix().some((v, i) => Math.abs(v - (i % 5 === 0 ? 1 : 0)) > 1e-5)) console.log(`  note: ${name} part ${n.getName()} has its own transform`);
+        for (let i = 0; i < cnt; i++) { P.push(...pa.getElement(i, [])); N.push(...na.getElement(i, [])); J.push(...ja.getElement(i, [])); Wt.push(...wa.getElement(i, [])); C.push(col[0], col[1], col[2]); S.push(sl); }
+        const k = ix ? ix.getCount() : cnt; for (let i = 0; i < k; i++) I.push(base + (ix ? ix.getScalar(i) : i)); base += cnt; tris += k / 3;
+      }
+      if (legs) { // bare legs (skin below the knee-length hem) take the trousers' or the dress's colour. Up is whichever of y, z is taller
+        const ext = [0, 1, 2].map(c => { let lo = 1e9, hi = -1e9; for (let i = c; i < P.length; i += 3) { lo = Math.min(lo, P[i]); hi = Math.max(hi, P[i]); } return [lo, hi]; }), up = ext[2][1] - ext[2][0] > ext[1][1] - ext[1][0] ? 2 : 1, [lo, hi] = ext[up];
+        for (let i = 0; i < S.length; i++) if (S[i] === 1 && P[i * 3 + up] < lo + (hi - lo) * .47) S[i] = legs; }
+      const buf = root.listBuffers()[0], acc = (t, a) => doc.createAccessor().setType(t).setArray(a).setBuffer(buf);
+      const pr = doc.createPrimitive().setAttribute('POSITION', acc('VEC3', new Float32Array(P))).setAttribute('NORMAL', acc('VEC3', new Float32Array(N)))
+        .setAttribute('JOINTS_0', acc('VEC4', new Uint16Array(J))).setAttribute('WEIGHTS_0', acc('VEC4', new Float32Array(Wt)))
+        .setAttribute('COLOR_0', acc('VEC3', new Float32Array(C))).setAttribute('_SLOT', acc('SCALAR', new Float32Array(S))).setIndices(acc('SCALAR', new Uint16Array(I)));
+      const mesh = doc.createMesh(name).addPrimitive(pr), mat = doc.createMaterial(name).setRoughnessFactor(.8); pr.setMaterial(mat);
+      nodes[0].setMesh(mesh).setName(name); for (const n of nodes.slice(1)) n.dispose();
+      for (const a of root.listAnimations()) { const k = a.getName().replace(/^.*\|/, '').replace(/^(Man|Female)_/, '').toLowerCase(); if (['walk', 'run', 'idle'].includes(k)) a.setName(k); else a.dispose(); }
+      for (const t of root.listTextures()) t.dispose();
+      await doc.transform(prune(), prune(), weld(), dedup(), resample({ tolerance: 2e-4 }), prune(), meshopt({ encoder: MeshoptEncoder, level: 'medium' })); // EXT_meshopt_compression: the game decodes it
+      const anims = root.listAnimations().map(a => a.getName());
+      await put(`people/${name}.glb`, Buffer.from(await io.writeBinary(doc)));
+      credit(`people/${name}.glb`, `https://poly.pizza/m/${pid}`, `"${title}" by Quaternius; parts joined into one mesh, recoloured in the game; clips: ${anims.join(', ')}`);
+      console.log(`  ${name}: ${tris} triangles, ${root.listSkins()[0].listJoints().length} bones, clips ${anims.join(', ')}`);
+    }
+  },
   async props() {
     await MeshoptSimplifier.ready;
     const io = new NodeIO().registerExtensions(ALL_EXTENSIONS), out = new Document(), buf = out.createBuffer(), scene = out.createScene();

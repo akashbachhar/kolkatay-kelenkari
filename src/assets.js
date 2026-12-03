@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 export const ASSETS = import.meta.env.BASE_URL + 'assets/';
 let ktx = null;
@@ -31,4 +32,12 @@ export async function loadProps(renderer, lite) {
     return out;
   } catch (e) { console.warn('street props not loaded, the footpaths stay bare', e); return null; }
 }
-export const doneLoading =() => { ktx?.dispose(); ktx = null; }; // frees the decoder's workers once everything is in
+// people (stage 5): Quaternius' animated men and women, one skinned mesh each, compressed with meshopt
+export async function loadPeople() {
+  try {
+    const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), out = {};
+    await Promise.all(['man', 'suit', 'dress', 'woman'].map(async n => { out[n] = await L.loadAsync(`${ASSETS}people/${n}.glb`); }));
+    return out;
+  } catch (e) { console.warn('people models not loaded, using the drawn ones', e); return null; }
+}
+export const doneLoading = () => { ktx?.dispose(); ktx = null; }; // frees the decoder's workers once everything is in

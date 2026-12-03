@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
-import { ASSETS, loadSurfaces, loadProps, doneLoading } from './assets.js';
+import { ASSETS, loadSurfaces, loadProps, loadPeople, doneLoading } from './assets.js';
+import { prepPeople } from './chars.js';
 import { makeProps } from './props.js';
 import { initMats } from './kit.js';
 import { buildWorld } from './world.js';
@@ -40,6 +41,7 @@ async function start() {
   const hdrP = new RGBELoader().loadAsync(ASSETS + `hdri/evening_${TOUCH ? '512' : '1k'}.hdr`).catch(e => { console.warn('evening sky not loaded, using the painted one', e); return null; });
   const surfP = Q.get('assets') === '0' ? Promise.resolve(null) : loadSurfaces(renderer, TOUCH); // ?assets=0: the painted textures, to compare
   const propsP = Q.get('assets') === '0' ? Promise.resolve(null) : loadProps(renderer, TOUCH); // street props (chairs, crates, drums…); none with ?assets=0
+  const peopleP = Q.get('assets') === '0' || Q.get('people') === '0' ? Promise.resolve(null) : loadPeople(); // the walking crowd from models; ?people=0: the drawn ones
   try { await Promise.race([Promise.all([document.fonts.load('700 36px "Baloo Da 2"', 'কলকাতা'), document.fonts.load('700 36px "Baloo Da 2"', 'Kolkata')]), new Promise(r => setTimeout(r, 2500))]); } catch { }
   // the loading bar: each stage of building the city reports in, and PLAY only appears once everything is ready and the first frames have been drawn
   const prog = async (p, txt) => { $('load').firstElementChild.textContent = `${txt} ${p}%`; $('load').lastElementChild.firstElementChild.style.width = p + '%'; await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); };
@@ -85,7 +87,7 @@ async function start() {
 
   const world = buildWorld(scene); await prog(62, 'Putting taxis on the road…');
   const traffic = new Traffic(scene); await prog(76, 'Filling the streets…');
-  const player = new Player(scene, camera, renderer.domElement), hud = new Hud(), people = new People(scene, folk, roams, TOUCH ? 26 : 48, TOUCH), sound = new Sound(music);
+  const player = new Player(scene, camera, renderer.domElement), hud = new Hud(), people = new People(scene, folk, roams, TOUCH ? 26 : 48, TOUCH, prepPeople(await peopleP)), sound = new Sound(music);
   let police; player.onStep = fast => sound.step(fast);
   player.onPunch = (x, z, fx, fz) => { // a person or an officer within reach falls; any officer within 50 m makes it a case
     const who = people.hitAt(x, z, fx, fz, sound), cop = who ? null : police.hitAt(x, z, fx, fz); sound.punch(!!(who || cop));
