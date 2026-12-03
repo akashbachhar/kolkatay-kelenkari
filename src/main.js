@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
-import { ASSETS, loadSurfaces, doneLoading } from './assets.js';
+import { ASSETS, loadSurfaces, loadProps, doneLoading } from './assets.js';
+import { makeProps } from './props.js';
 import { initMats } from './kit.js';
 import { buildWorld } from './world.js';
 import { Traffic } from './traffic.js';
@@ -38,6 +39,7 @@ async function start() {
   // real assets (Poly Haven, CC0) are fetched while the fonts load: the evening sky for reflections and ambient light, and the ground textures; phones get half-size files
   const hdrP = new RGBELoader().loadAsync(ASSETS + `hdri/evening_${TOUCH ? '512' : '1k'}.hdr`).catch(e => { console.warn('evening sky not loaded, using the painted one', e); return null; });
   const surfP = Q.get('assets') === '0' ? Promise.resolve(null) : loadSurfaces(renderer, TOUCH); // ?assets=0: the painted textures, to compare
+  const propsP = Q.get('assets') === '0' ? Promise.resolve(null) : loadProps(renderer, TOUCH); // street props (chairs, crates, drums…); none with ?assets=0
   try { await Promise.race([Promise.all([document.fonts.load('700 36px "Baloo Da 2"', 'কলকাতা'), document.fonts.load('700 36px "Baloo Da 2"', 'Kolkata')]), new Promise(r => setTimeout(r, 2500))]); } catch { }
   // the loading bar: each stage of building the city reports in, and PLAY only appears once everything is ready and the first frames have been drawn
   const prog = async (p, txt) => { $('load').firstElementChild.textContent = `${txt} ${p}%`; $('load').lastElementChild.firstElementChild.style.width = p + '%'; await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); };
@@ -89,13 +91,14 @@ async function start() {
     const who = people.hitAt(x, z, fx, fz, sound), cop = who ? null : police.hitAt(x, z, fx, fz); sound.punch(!!(who || cop));
     if (who) { Score.add(PTS.person, 'পাবলিক ক্যালানো'); police.offence(who.x, who.z, 'person'); }
   };
+  const props = makeProps(scene, await propsP, TOUCH); // after the buildings, stalls and standing people, so props keep clear of them
   const ferry = new Ferry(scene, player, hud, sound); if (Q.get('zone') === 'dak') ferry.jump('dak');
   for (const k of ['x', 'z']) if (Q.has(k)) player.pos[k] = +Q.get(k);
   for (const k of ['yaw', 'pitch', 'dist', 'heading']) if (Q.has(k)) player[k] = +Q.get(k);
   const drive = new Drive(player, traffic, sound, hud, camera, people);
   police = new Police(scene, player, drive, hud, sound); player.police = police; drive.police = police;
   const puja = new Puja(scene, player, sound, camera);
-  window.kk = { race: RACE, drive, puja, police, player, scene, camera, renderer, hud, sound, people, traffic, ferry };
+  window.kk = { props, race: RACE, drive, puja, police, player, scene, camera, renderer, hud, sound, people, traffic, ferry };
 
   let playing = false; const dom = renderer.domElement, ov = $('overlay');
   const lock = () => { if (!TOUCH) dom.requestPointerLock?.()?.catch?.(() => { }); };
@@ -139,7 +142,7 @@ async function start() {
     drive.playing = playing; drive.update(dt); if (playing) police.update(dt);
     if (playing) { player.update(dt, traffic, people); drive.camera(); puja.update(dt, t); } else { player.yaw += dt * .05; player.update(0, traffic); }
     sun.position.copy(player.pos).addScaledVector(sunDir, 420); sun.target.position.copy(player.pos); glow.position.copy(camera.position).addScaledVector(sunDir, 8000); band.position.copy(camera.position).addScaledVector(bandDir, 8000);
-    world.update(t, camera.position); if (playing) hud.update(player);
+    world.update(t, camera.position); props.update(camera.position); if (playing) hud.update(player);
     if (window.kkCam) window.kkCam(camera, t, dt);
     if (!skip) fx.render(t);
   };

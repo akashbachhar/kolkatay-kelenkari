@@ -23,6 +23,7 @@ and all sound and music is synthesised with Web Audio. Real CC0 assets are being
 | `src/kit.js` | materials `M`, textures `T`, the `Kit` geometry builder (merges by material), `signMesh`, `lean()` (packs and frees geometry after upload) |
 | `src/world.js` | ground, river, roads, filler buildings, trees, street lamps (`POLES`) |
 | `src/trees.js` | trees by species (rain tree, krishnachura, radhachura, banyan, debdaru, coconut palm): one geometry each, one canvas atlas, instanced per 350 m square in a `LOD` (desktop swaps to the phone version past 300 m); species is picked from the spot's position, so it never changes. Leaf clumps get ragged edges in the shader and sway in the wind (`TREE_T`). `world.js` replays the old trees' `R()` draws before calling it |
+| `src/props.js` | street props (chairs, bench, crates, sacks, rubbish bags, tyre, drums, electric box, stool, clay pots) in small groups against house fronts, placed with their own seed (`rng(4242)`, not `R()`) after the people are made; each is a collider. One `InstancedMesh` per model, refilled with the ones within 110 m (phones 60 m) every 6 m the camera moves. `kk.props.items` lists them all |
 | `src/landmarks.js`, `src/landmarks2.js` | every landmark; `site(name, bengali, [x,z], rot, radius, (k, c) => …)` places one; `onRoad(...)` + `row(...)` line shops along a road |
 | `src/human.js` | procedural people (`makeFigure`, `bake` for static poses, `animate`) |
 | `src/horse.js` | racehorse and jockey |
@@ -70,6 +71,10 @@ and all sound and music is synthesised with Web Audio. Real CC0 assets are being
   plaster's relief and blotches (strength `k`); `mode: 'full'` multiplies in the whole texture (`gain` brightens dark ones).
   The landmark materials in `initMats` and the filler houses in `world.js` use it. Vehicles, ferry and horse keep the plain
   versions through `M.P` (white, cream, tin, stone, conc), so nothing on wheels gets wall grime.
+- Props: `node assets.mjs props` joins each Poly Haven model into one mesh, simplifies it to a few hundred triangles and
+  writes them all into `public/assets/props/props.glb` (plain geometry), with a colour map per model (`<name>_512.ktx2`
+  desktop, `_256` phones). `loadProps()` in `assets.js` loads them inside the loading bar; `?assets=0` or a failed load
+  means no props. Add a model by adding a row to `PROPS` in the tool and using its name in a group in `props.js`.
 - Keep the map fixed: `R()` is one seeded sequence for the whole city. When the downloaded textures replace painted ones, `initMats`
   skips the exact number of random draws the painted ones would have used (`skip(717790)`, `skip(100600)`). If you change the painted
   road/paving/grass/ground code, re-measure those counts, or buildings and trees will move.

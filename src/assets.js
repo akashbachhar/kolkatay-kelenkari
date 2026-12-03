@@ -2,6 +2,7 @@
 // Everything here is optional: if a file fails to load, the game keeps its painted textures.
 import * as THREE from 'three';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export const ASSETS = import.meta.env.BASE_URL + 'assets/';
 let ktx = null;
@@ -21,4 +22,13 @@ export async function loadSurfaces(renderer, lite) {
     return out;
   } catch (e) { console.warn('ground and wall textures not loaded, using the painted ones', e); return null; }
 }
-export const doneLoading = () => { ktx?.dispose(); ktx = null; }; // frees the decoder's workers once everything is in
+// street props (stage 4): one small GLB holding every model's mesh, and a colour map for each (512 desktop, 256 phone)
+export async function loadProps(renderer, lite) {
+  const L = loader(renderer), r = lite ? 256 : 512;
+  try {
+    const { scene } = await new GLTFLoader().loadAsync(ASSETS + 'props/props.glb'), out = {};
+    await Promise.all(scene.children.filter(n => n.isMesh).map(async n => { const map = await L.loadAsync(`${ASSETS}props/${n.name}_${r}.ktx2`); map.anisotropy = 4; out[n.name] = { geo: n.geometry, map }; }));
+    return out;
+  } catch (e) { console.warn('street props not loaded, the footpaths stay bare', e); return null; }
+}
+export const doneLoading =() => { ktx?.dispose(); ktx = null; }; // frees the decoder's workers once everything is in

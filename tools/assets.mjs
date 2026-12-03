@@ -78,7 +78,70 @@ async function phSet(id, name, note) {
   console.log(`  ${name}: one tile is ${m} m`);
 }
 
+// ── street props (stage 4): Poly Haven models, each joined into one mesh, simplified to a few hundred triangles and written
+// together into one plain GLB (position, normal, uv; no textures inside). Each model's colour map becomes its own KTX2,
+// 512 for desktops, 256 for phones. The game puts its own material on them.
+import { NodeIO, Document } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { flatten, join, weld, simplify, dedup, prune, transformPrimitive } from '@gltf-transform/functions';
+import { MeshoptSimplifier } from 'meshoptimizer';
+// [Poly Haven id, name in the game, triangles to aim for, what it is in the game, how far the shape may change (fraction of its size)]
+const PROPS = [
+  ['plastic_monobloc_chair_01', 'chair', 500, 'plastic chairs at tea stalls'],
+  ['painted_wooden_bench', 'bench', 700, 'the wooden benches of a roadside adda'],
+  ['painted_wooden_stool', 'stool', 700, 'stools outside shops'],
+  ['plastic_crate_02', 'crate', 500, 'stacked plastic crates of shop stock', .08],
+  ['wooden_crate_02', 'wcrate', 300, 'wooden crates'],
+  ['cement_bag', 'sack', 300, 'sacks piled outside shops'],
+  ['trashbag', 'bag', 400, 'rubbish bags on the footpath'],
+  ['old_tyre', 'tyre', 500, 'an old tyre'],
+  ['barrel_03', 'drum', 500, 'oil drums'],
+  ['planter_pot_clay', 'pot', 400, 'clay pots'],
+  ['utility_box_01', 'ubox', 300, 'electric boxes on house walls'],
+];
+async function phModel(id) { // the 1k glTF and every file it needs, into the cache
+  const f = await json(`https://api.polyhaven.com/files/${id}`), g = f.gltf['1k'].gltf;
+  const main = await get(g.url, `models/${id}/${path.basename(g.url)}`);
+  for (const [rel, v] of Object.entries(g.include || {})) await get(v.url, `models/${id}/${rel}`);
+  return main;
+}
 const JOBS = {
+  async props() {
+    await MeshoptSimplifier.ready;
+    const io = new NodeIO().registerExtensions(ALL_EXTENSIONS), out = new Document(), buf = out.createBuffer(), scene = out.createScene();
+    for (const [id, name, aim, note, err = .02] of PROPS) {
+      const doc = await io.read(await phModel(id)), info = await json(`https://api.polyhaven.com/info/${id}`), by = Object.keys(info.authors).join(', ');
+      await doc.transform(flatten(), dedup(), prune());
+      // bake each node's transform into its primitives, so all parts sit where the model has them
+      const root = doc.getRoot(), parts = [];
+      for (const n of root.listNodes()) { const me = n.getMesh(); if (!me) continue; const m = n.getWorldMatrix(); for (const p of me.listPrimitives()) { transformPrimitive(p, m); parts.push(p); } }
+      const mats = new Set(parts.map(p => p.getMaterial())), tex = [...mats].map(m => m?.getBaseColorTexture()).find(Boolean);
+      // gather every part into one triangle list (one material in the game)
+      const P = [], N = [], U = [];
+      for (const p of parts) { const pa = p.getAttribute('POSITION'), na = p.getAttribute('NORMAL'), ua = p.getAttribute('TEXCOORD_0'), ix = p.getIndices(), n = ix ? ix.getCount() : pa.getCount();
+        for (let i = 0; i < n; i++) { const k = ix ? ix.getScalar(i) : i; P.push(...pa.getElement(k, [])); N.push(...(na ? na.getElement(k, []) : [0, 1, 0])); U.push(...(ua ? ua.getElement(k, []) : [0, 0])); } }
+      const d2 = new Document(), b2 = d2.createBuffer(), pr = d2.createPrimitive()
+        .setAttribute('POSITION', d2.createAccessor().setType('VEC3').setArray(new Float32Array(P)).setBuffer(b2))
+        .setAttribute('NORMAL', d2.createAccessor().setType('VEC3').setArray(new Float32Array(N)).setBuffer(b2))
+        .setAttribute('TEXCOORD_0', d2.createAccessor().setType('VEC2').setArray(new Float32Array(U)).setBuffer(b2));
+      d2.createScene().addChild(d2.createNode(name).setMesh(d2.createMesh(name).addPrimitive(pr)));
+      const t0 = P.length / 9;
+      await d2.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: Math.min(1, aim / t0), error: err, lockBorder: false }));
+      const sp = d2.getRoot().listMeshes()[0].listPrimitives()[0], t1 = sp.getIndices().getCount() / 3;
+      // copy the simplified mesh into the shared file, resting on the ground (y = 0) and centred
+      const a = sp.getAttribute('POSITION').getArray(), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+      for (let i = 0; i < a.length; i += 3) for (let c = 0; c < 3; c++) { lo[c] = Math.min(lo[c], a[i + c]); hi[c] = Math.max(hi[c], a[i + c]); }
+      const pos = new Float32Array(a); for (let i = 0; i < pos.length; i += 3) { pos[i] -= (lo[0] + hi[0]) / 2; pos[i + 1] -= lo[1]; pos[i + 2] -= (lo[2] + hi[2]) / 2; }
+      const acc = (type, arr) => out.createAccessor().setType(type).setArray(arr).setBuffer(buf);
+      const p3 = out.createPrimitive().setAttribute('POSITION', acc('VEC3', pos)).setAttribute('NORMAL', acc('VEC3', new Float32Array(sp.getAttribute('NORMAL').getArray())))
+        .setAttribute('TEXCOORD_0', acc('VEC2', new Float32Array(sp.getAttribute('TEXCOORD_0').getArray()))).setIndices(acc('SCALAR', new Uint16Array(sp.getIndices().getArray())));
+      scene.addChild(out.createNode(name).setMesh(out.createMesh(name).addPrimitive(p3)));
+      console.log(`  ${name}: ${t0} → ${t1} triangles, ${(hi[0] - lo[0]).toFixed(2)} × ${(hi[1] - lo[1]).toFixed(2)} × ${(hi[2] - lo[2]).toFixed(2)} m, ${mats.size} material(s)`);
+      if (tex) for (const r of [512, 256]) { await put(`props/${name}_${r}.ktx2`, await ktx2(Buffer.from(tex.getImage()), 'col', r)); credit(`props/${name}_${r}.ktx2`, `https://polyhaven.com/a/${id}`, `"${info.name}" by ${by}; colour map, ${r}px; ${note}`); }
+      credit('props/props.glb', 'https://polyhaven.com/models', 'street props, simplified: ' + PROPS.map(p => `${p[1]} = "${p[0]}"`).join(', '));
+    }
+    await put('props/props.glb', Buffer.from(await io.writeBinary(out)));
+  },
   // the decoder three.js needs to read .ktx2 files, copied from the three package (MIT licence)
   async basis() {
     const dir = path.join(HERE, '..', 'node_modules', 'three', 'examples', 'jsm', 'libs', 'basis');

@@ -10,6 +10,29 @@ copied from three.js (Basis Universal, Apache-2.0).
 | `basis/basis_transcoder.wasm` | https://github.com/mrdoob/three.js/tree/r170/examples/jsm/libs/basis | Apache-2.0 (Basis Universal) | KTX2 transcoder shipped with three.js |
 | `hdri/evening_1k.hdr` | https://polyhaven.com/a/venice_sunset | CC0 1.0 | "Venice Sunset" by Greg Zaal; 1k file, sun capped at 40 |
 | `hdri/evening_512.hdr` | https://polyhaven.com/a/venice_sunset | CC0 1.0 | "Venice Sunset" by Greg Zaal; reduced from the 1k file, sun capped at 40 |
+| `props/bag_256.ktx2` | https://polyhaven.com/a/trashbag | CC0 1.0 | "Trashbag" by Benny Weimer; colour map, 256px; rubbish bags on the footpath |
+| `props/bag_512.ktx2` | https://polyhaven.com/a/trashbag | CC0 1.0 | "Trashbag" by Benny Weimer; colour map, 512px; rubbish bags on the footpath |
+| `props/bench_256.ktx2` | https://polyhaven.com/a/painted_wooden_bench | CC0 1.0 | "Painted Wooden Bench" by Kirill Sannikov; colour map, 256px; the wooden benches of a roadside adda |
+| `props/bench_512.ktx2` | https://polyhaven.com/a/painted_wooden_bench | CC0 1.0 | "Painted Wooden Bench" by Kirill Sannikov; colour map, 512px; the wooden benches of a roadside adda |
+| `props/chair_256.ktx2` | https://polyhaven.com/a/plastic_monobloc_chair_01 | CC0 1.0 | "Plastic Monobloc Chair 01" by Kuutti Siitonen; colour map, 256px; plastic chairs at tea stalls |
+| `props/chair_512.ktx2` | https://polyhaven.com/a/plastic_monobloc_chair_01 | CC0 1.0 | "Plastic Monobloc Chair 01" by Kuutti Siitonen; colour map, 512px; plastic chairs at tea stalls |
+| `props/crate_256.ktx2` | https://polyhaven.com/a/plastic_crate_02 | CC0 1.0 | "Plastic Crate 02" by Fabi_G; colour map, 256px; stacked plastic crates of shop stock |
+| `props/crate_512.ktx2` | https://polyhaven.com/a/plastic_crate_02 | CC0 1.0 | "Plastic Crate 02" by Fabi_G; colour map, 512px; stacked plastic crates of shop stock |
+| `props/drum_256.ktx2` | https://polyhaven.com/a/barrel_03 | CC0 1.0 | "Barrel 03" by Serhii Khromov; colour map, 256px; oil drums |
+| `props/drum_512.ktx2` | https://polyhaven.com/a/barrel_03 | CC0 1.0 | "Barrel 03" by Serhii Khromov; colour map, 512px; oil drums |
+| `props/pot_256.ktx2` | https://polyhaven.com/a/planter_pot_clay | CC0 1.0 | "Planter Pot Clay" by Amal Kumar; colour map, 256px; clay pots |
+| `props/pot_512.ktx2` | https://polyhaven.com/a/planter_pot_clay | CC0 1.0 | "Planter Pot Clay" by Amal Kumar; colour map, 512px; clay pots |
+| `props/props.glb` | https://polyhaven.com/models | CC0 1.0 | street props, simplified: chair = "plastic_monobloc_chair_01", bench = "painted_wooden_bench", stool = "painted_wooden_stool", crate = "plastic_crate_02", wcrate = "wooden_crate_02", sack = "cement_bag", bag = "trashbag", tyre = "old_tyre", drum = "barrel_03", pot = "planter_pot_clay", ubox = "utility_box_01" |
+| `props/sack_256.ktx2` | https://polyhaven.com/a/cement_bag | CC0 1.0 | "Cement Bag" by PierreB3D; colour map, 256px; sacks piled outside shops |
+| `props/sack_512.ktx2` | https://polyhaven.com/a/cement_bag | CC0 1.0 | "Cement Bag" by PierreB3D; colour map, 512px; sacks piled outside shops |
+| `props/stool_256.ktx2` | https://polyhaven.com/a/painted_wooden_stool | CC0 1.0 | "Painted Wooden Stool" by Kirill Sannikov; colour map, 256px; stools outside shops |
+| `props/stool_512.ktx2` | https://polyhaven.com/a/painted_wooden_stool | CC0 1.0 | "Painted Wooden Stool" by Kirill Sannikov; colour map, 512px; stools outside shops |
+| `props/tyre_256.ktx2` | https://polyhaven.com/a/old_tyre | CC0 1.0 | "Old Tyre" by MP; colour map, 256px; an old tyre |
+| `props/tyre_512.ktx2` | https://polyhaven.com/a/old_tyre | CC0 1.0 | "Old Tyre" by MP; colour map, 512px; an old tyre |
+| `props/ubox_256.ktx2` | https://polyhaven.com/a/utility_box_01 | CC0 1.0 | "Utility Box 01" by James Ray Cock; colour map, 256px; electric boxes on house walls |
+| `props/ubox_512.ktx2` | https://polyhaven.com/a/utility_box_01 | CC0 1.0 | "Utility Box 01" by James Ray Cock; colour map, 512px; electric boxes on house walls |
+| `props/wcrate_256.ktx2` | https://polyhaven.com/a/wooden_crate_02 | CC0 1.0 | "Wooden Crate 02" by James Ray Cock, Jurita Burger; colour map, 256px; wooden crates |
+| `props/wcrate_512.ktx2` | https://polyhaven.com/a/wooden_crate_02 | CC0 1.0 | "Wooden Crate 02" by James Ray Cock, Jurita Burger; colour map, 512px; wooden crates |
 | `tex/asphalt_col_1k.ktx2` | https://polyhaven.com/a/asphalt_02 | CC0 1.0 | "Asphalt 02" by Rob Tuytel; 3.00 m tile; roads |
 | `tex/asphalt_col_512.ktx2` | https://polyhaven.com/a/asphalt_02 | CC0 1.0 | "Asphalt 02" by Rob Tuytel; 3.00 m tile; roads; phone size |
 | `tex/asphalt_nrm_512.ktx2` | https://polyhaven.com/a/asphalt_02 | CC0 1.0 | "Asphalt 02" by Rob Tuytel; 3.00 m tile; roads |
