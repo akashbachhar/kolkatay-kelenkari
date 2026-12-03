@@ -7,8 +7,8 @@ export const ASSETS = import.meta.env.BASE_URL + 'assets/';
 let ktx = null;
 const loader = renderer => ktx || (ktx = new KTX2Loader().setTranscoderPath(ASSETS + 'basis/').detectSupport(renderer));
 
-// ground surfaces: one tile of each is this many metres across (from Poly Haven's measurements)
-export const TILE = { asphalt: 3, paving: 1.83, ground: 2.51, grass: 2, ghat: 2 };
+// ground and wall surfaces: one tile of each is this many metres across (from Poly Haven's measurements)
+export const TILE = { asphalt: 3, paving: 1.83, ground: 2.51, grass: 2, ghat: 2, plaster: 1.8, brick: 2.5, redox: 2, tin: 2 };
 // desktops: 1k colour, 512 normal map, 1k roughness. Phones: 512 colour only
 export async function loadSurfaces(renderer, lite) {
   const L = loader(renderer), one = async (n, k, r) => { const t = await L.loadAsync(`${ASSETS}tex/${n}_${k}_${r}.ktx2`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = lite ? 4 : 8; return t; };
@@ -19,6 +19,6 @@ export async function loadSurfaces(renderer, lite) {
       out[n] = { map, normalMap, roughnessMap };
     }));
     return out;
-  } catch (e) { console.warn('ground textures not loaded, using the painted ones', e); return null; }
+  } catch (e) { console.warn('ground and wall textures not loaded, using the painted ones', e); return null; }
 }
 export const doneLoading = () => { ktx?.dispose(); ktx = null; }; // frees the decoder's workers once everything is in

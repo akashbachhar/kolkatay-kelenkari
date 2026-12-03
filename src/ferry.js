@@ -19,7 +19,7 @@ export class Ferry {
       const k = new Kit(), yb = WATER_Y + 1;
       k.add(M.wood, new THREE.BoxGeometry(2.6, .16, 24), 0, yb / 2 - .1, 12.3, 0, Math.atan2(-yb, 23.4));
       for (const s of [-1, 1]) { k.beam(M.steel, [s * 1.3, 1, .6], [s * 1.3, yb + 1, 24], .06); for (let i = 0; i <= 6; i++) { const f = i / 6; k.beam(M.steel, [s * 1.3, yb * f, .6 + 23.4 * f], [s * 1.3, yb * f + 1, .6 + 23.4 * f], .05); } }
-      k.box(M.tin, 9, .7, 3, 0, WATER_Y - .2, 23); k.cols(M.steel, 2.2, -2.6, 6.6, -2.6, 2, .1, 3.4, 0);
+      k.box(M.P.tin, 9, .7, 3, 0, WATER_Y - .2, 23); k.cols(M.steel, 2.2, -2.6, 6.6, -2.6, 2, .1, 3.4, 0);
       k.sign('ফেরি · FERRY\n' + d.to, 5, 1.9, 4.4, 2.6, -2.6, PI, '#12356b', '#fff'); k.sign('গ্যাংওয়েতে উঠুন · Step on to the gangway', 5, .7, 4.4, 1.1, -2.6, PI, '#f2c118', '#141414');
       const grp = k.build(); grp.position.set(d.x, 0, d.z); grp.rotation.y = d.ry; scene.add(grp);
     }
@@ -30,7 +30,7 @@ export class Ferry {
     for (const s of [-1, 1]) { k.cols(M.steel, -9.6, s * 2.3, -2.6, s * 2.3, 5, .06, 2.4, .1); k.box(M.steel, 14.6, .06, .06, -3, 1.05, s * 2.45); k.wins(M.steel, -10.2, s * 2.45, 4.2, s * 2.45, 12, .05, 1, .1, .05);
       k.add(M.orange, new THREE.TorusGeometry(.36, .1, 6, 14), -1, .75, s * 2.5); k.sign('এম. ভি. কেলেঙ্কারি · M.V. KELENKARI', 6.5, .6, -2, -.45, s * 2.62, s > 0 ? 0 : PI, '#f4f1e8', '#12356b'); }
     k.box(M.rosh, 8, .12, 5.4, -6.1, 2.5, 0); k.box(M.blue, 8.1, .2, 5.5, -6.1, 2.3, 0); k.cyl(M.dark, .32, .38, 1.5, -4, 2.6, 0, 10); k.cyl(M.red, .34, .34, .3, -4, 3.6, 0, 10);
-    k.cyl(M.steel, .04, .04, 2.2, 10.4, 0, 0, 5); k.box(M.saffron, .9, .2, .03, 9.9, 1.95, 0); k.box(M.white, .9, .2, .03, 9.9, 1.75, 0); k.box(M.green, .9, .2, .03, 9.9, 1.55, 0);
+    k.cyl(M.steel, .04, .04, 2.2, 10.4, 0, 0, 5); k.box(M.saffron, .9, .2, .03, 9.9, 1.95, 0); k.box(M.P.white, .9, .2, .03, 9.9, 1.75, 0); k.box(M.green, .9, .2, .03, 9.9, 1.55, 0);
     const pas = []; for (const x of [-9, -7.2, -5.4, -3.6]) { k.box(M.wood, .5, .45, 3.6, x, .1, 0); for (const z of [-1.3, -.4, .5, 1.4]) if (R() < .7) pas.push(bake(look(R, false), 'sit').rotateY(PI / 2).translate(x, .1, z)); }
     for (const [x, z, r] of [[-1.6, 2, 0], [-.6, -2, PI], [-9.8, -1.9, PI]]) pas.push(bake(look(R, true)).rotateY(r).translate(x, .1, z));
     this.boat = k.build(); const pm = new THREE.Mesh(mergeGeometries(pas), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 })); pm.castShadow = true; this.boat.add(pm); scene.add(this.boat);

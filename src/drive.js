@@ -30,7 +30,7 @@ function cockpits(scene) {
   const out = {}, mk = (k, o) => {
     const g = new THREE.Group(), add = (mat, geo, x, y, z) => { const me = new THREE.Mesh(geo, mat); me.position.set(x, y, z); g.add(me); return me; }, box = (mat, w, h, d, x, y, z) => add(mat, new THREE.BoxGeometry(w, h, d), x, y, z);
     box(M.dark, o.dash[3], o.dash[4], o.dash[5], o.dash[0], o.dash[1], o.dash[2]); box(M.seatr, o.dash[3] * .7, .05, o.dash[5], o.dash[0] - o.dash[3] * .15, o.dash[1] + o.dash[4] / 2 + .02, o.dash[2]);
-    box(M.cream, o.roof[3], .03, o.roof[5], o.roof[0], o.roof[1], o.roof[2]);
+    box(M.P.cream, o.roof[3], .03, o.roof[5], o.roof[0], o.roof[1], o.roof[2]);
     for (const s of [-1, 1]) box(o.door, o.side[3], o.side[4], .04, o.side[0], o.side[1], s * o.side[2]);
     if (o.hump) box(M.khaki, ...o.hump);
     const gauge = add(new THREE.MeshStandardMaterial({ color: '#f3ecd8', roughness: .5 }), new THREE.CircleGeometry(o.r * .32, 20), o.wheel[0] + .16, o.dash[1] + o.dash[4] / 2 - .04, o.wheel[2]); gauge.rotation.y = -Math.PI / 2;

@@ -74,7 +74,7 @@ function busKit() { // Kolkata route bus: sky-blue Tata body, yellow waist band,
   }
   k.wins(M.cglass, 3.0, 1.231, 4.5, 1.231, 1, 1.2, .82, 1.5, .03); // driver's side window (right)
   k.box(M.dark, .95, 1.88, .05, 3.2, .52, -1.265); k.box(S, .06, 1.9, .07, 2.72, .5, -1.27); k.box(S, .06, 1.9, .07, 3.68, .5, -1.27); // the open front door (left, kerb side)
-  for (let i = 0; i < 3; i++) k.box(M.stone, .9, .06, .5, 3.2, .5 - i * .17, -1.15 - i * .12);
+  for (let i = 0; i < 3; i++) k.box(M.P.stone, .9, .06, .5, 3.2, .5 - i * .17, -1.15 - i * .12);
   // front: three-pane windscreen in silver frames, yellow panel with a grille, blue lower front, round lamps, bumper, route board
   k.box(M.cglass, .04, .9, 2.3, 4.74, 1.47, 0); for (const z of [-1.15, -.38, .38, 1.15]) k.box(S, .07, .94, .06, 4.76, 1.45, z); k.box(S, .08, .08, 2.42, 4.76, 2.35, 0); k.box(S, .1, .1, 2.48, 4.77, 1.4, 0);
   k.box(M.dark, .04, .26, .62, 4.745, 1.07, 0); k.sign('TATA', .3, .07, 4.77, 1.33, 0, PI / 2, '#efc12e', '#141414'); for (const z of [-.92, .92]) k.box(M.dark, .04, .3, .3, 4.745, 1.05, z);
@@ -103,8 +103,8 @@ function busTag(no) {
 function ddKit() { // the red Calcutta double-decker
   const k = new Kit(), Rd = M.ddred, band = (y0, y1, n, mat) => k.loft(mat, [[-4.72, 1.12, y0 + .06, y1 - .04], [-4.5, 1.25, y0, y1], [4.5, 1.25, y0, y1], [4.72, 1.12, y0 + .06, y1 - .04]], n, 16);
   band(.5, 1.62, 7, Rd); k.loft(M.cglass, [[-4.6, 1.2, 1.3, 2.45], [4.64, 1.2, 1.3, 2.45]], 9, 16);
-  band(2.3, 2.95, 7, Rd); k.box(M.cream, 9.3, .14, 2.53, 0, 2.36, 0); k.box(M.cream, 9.3, .1, 2.53, 0, 1.2, 0);
-  k.loft(M.cglass, [[-4.62, 1.2, 2.7, 3.85], [4.66, 1.2, 2.7, 3.85]], 9, 16); band(3.74, 4.12, 5, M.tin);
+  band(2.3, 2.95, 7, Rd); k.box(M.P.cream, 9.3, .14, 2.53, 0, 2.36, 0); k.box(M.P.cream, 9.3, .1, 2.53, 0, 1.2, 0);
+  k.loft(M.cglass, [[-4.62, 1.2, 2.7, 3.85], [4.66, 1.2, 2.7, 3.85]], 9, 16); band(3.74, 4.12, 5, M.P.tin);
   for (let x = -4.6; x <= 4.61; x += 1.15) for (const s of [-1, 1]) { k.box(Rd, .12, .7, .07, x, 1.62, s * 1.215); k.box(Rd, .12, .82, .07, x, 2.94, s * 1.215); }
   k.box(M.dark, 9, .03, 2.36, 0, 1.63, 0); k.box(M.dark, 9, .03, 2.36, 0, 2.96, 0); wheels(k, [-2.9, 3.1], 1.1, .52);
   k.box(M.dark, .06, .62, 1, 4.73, .62, 0); for (let i = 0; i < 5; i++) k.box(M.chrome, .07, .03, 1.04, 4.74, .68 + i * .11, 0); k.box(M.chrome, .12, .14, 2.4, 4.76, .42, 0);
@@ -115,7 +115,7 @@ function ddKit() { // the red Calcutta double-decker
 function tramKit() { // two-car Calcutta tram
   const k = new Kit();
   for (const x of [-4.6, 4.6]) {
-    k.box(M.tram, 8.6, 2.5, 2.3, x, .45, 0); k.box(M.blue, 8.64, .95, 2.34, x, .45, 0); k.box(M.glass, 8.0, .8, 2.36, x, 1.8, 0); k.box(M.tin, 8.3, .25, 2, x, 2.95, 0);
+    k.box(M.tram, 8.6, 2.5, 2.3, x, .45, 0); k.box(M.blue, 8.64, .95, 2.34, x, .45, 0); k.box(M.glass, 8.0, .8, 2.36, x, 1.8, 0); k.box(M.P.tin, 8.3, .25, 2, x, 2.95, 0);
     for (const w of [-2.6, 2.6]) for (const z of [-1, 1]) k.add(M.tyre, cz(.36, .2, 12), x + w, .36, z);
   }
   k.box(M.dark, 1, 1.9, 1.7, 0, .6, 0); for (const s of [-1, 1]) { k.box(M.glass, .1, 1, 1.9, s * 8.92, 1.7, 0); k.box(M.lamp, .08, .25, .4, s * 8.92, 1, 0); }
@@ -182,7 +182,7 @@ function policeKit() { // Kolkata Police patrol car: an upright white SUV with t
     k.beam(D, [-1.9, 1.9, s * .66], [.3, 1.9, s * .66], .022); for (const x of [-1.7, -.7, .2]) k.beam(D, [x, 1.86, s * .66], [x, 1.9, s * .66], .02); // roof rails
   }
   k.box(D, .05, .3, 1.02, 2.09, .62, 0); for (let i = 0; i < 7; i++) k.box(CH, .04, .26, .035, 2.115, .64, -.42 + i * .14); k.box(CH, .04, .04, 1.06, 2.112, .92, 0); // grille
-  k.box(M.conc, .22, .2, 1.84, 2.17, .34, 0); k.box(M.conc, .2, .2, 1.84, -2.16, .36, 0); k.box(D, .26, .03, 1.2, -2.3, .34, 0); // bumpers, rear step
+  k.box(M.P.conc, .22, .2, 1.84, 2.17, .34, 0); k.box(M.P.conc, .2, .2, 1.84, -2.16, .36, 0); k.box(D, .26, .03, 1.2, -2.3, .34, 0); // bumpers, rear step
   for (const z of [-.46, .46]) k.beam(D, [2.3, .36, z], [2.3, 1.0, z], .032); k.beam(D, [2.3, 1.0, -.46], [2.3, 1.0, .46], .032); k.beam(D, [2.3, .7, -.46], [2.3, .7, .46], .026); // bull bar
   k.sign('WB 01 P 0100', .5, .13, 2.285, .44, 0, PI / 2, '#f4f1e8', '#141414'); k.sign('WB 01 P 0100', .46, .12, -2.265, .52, .5, -PI / 2, '#f4f1e8', '#141414');
   k.sign('POLICE', .8, .14, .47, 1.775, 0, PI / 2, '#1f3a8a', '#ffffff');

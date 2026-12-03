@@ -92,6 +92,13 @@ const JOBS = {
     await phSet('leafy_grass', 'grass', 'the Maidan and lawns');
     await phSet('stone_pavers', 'ghat', 'ghat steps and the embankment wall');
   },
+  // Stage 3: building materials. Painted houses keep their own colours: the plaster set adds its relief, grain and stains on top
+  async walls() {
+    await phSet('worn_plaster_wall', 'plaster', 'weathered plaster under the painted houses and landmark walls');
+    await phSet('red_bricks_04', 'brick', 'exposed brick');
+    await phSet('red_plaster_weathered', 'redox', 'red-oxide plinths and floors');
+    await phSet('rusty_corrugated_iron', 'tin', 'tin sheds and roofs');
+  },
   // Stage 1: an evening sky for reflections and ambient light
   async hdri() {
     const id = 'venice_sunset', f = await json(`https://api.polyhaven.com/files/${id}`), url = f.hdri['1k'].hdr.url;

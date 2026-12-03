@@ -186,6 +186,51 @@ export function surface(set, tile, o = {}) {
   mat.customProgramCacheKey = () => `kks${tri}${!!overlay}${wet}${vary}${s}`;
   return mat;
 }
+// Walls (stage 3). wallPatch adds to any building material, in the model's own metres (so landmark parts and the filler city alike):
+//  set: a real texture set (plaster, brick, red oxide, tin) laid per face at its true size (tile). mode 'detail' keeps the material's
+//       own colour and adds only the set's grain and blotches (painted houses); 'full' uses the set's colour (brick, red oxide, tin).
+//       k: how strong the detail is. The set's normal and roughness maps add relief on desktops.
+//  tri, triSc: a painted canvas laid the same way (marble joints, stone), as tri() does.
+//  grime: Kolkata weathering, 0 to 1: black monsoon streaks down the walls, darker drips under every floor's ledge (floors: true, for
+//       the filler houses whose floors are 3.3 m), rising damp and splashed dirt along the bottom, faded patches, stains on flat roofs.
+export function wallPatch(mat, o = {}) {
+  const { set = null, tile = 2, mode = 'detail', k = .7, tri = null, triSc = .1, grime = 0, floors = false, ns = 1, gain = 1 } = o;
+  const s = (1 / tile).toFixed(5), uni = { kDet: { value: set?.map || null }, kNrm: { value: set?.normalMap || null }, kRgh: { value: set?.roughnessMap || null }, kTri: { value: tri } };
+  const hasD = !!set?.map, hasN = !!set?.normalMap, hasR = !!set?.roughnessMap;
+  mat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, uni);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP; varying vec3 vON; varying vec3 vKT; varying vec3 vKB;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+  vOP = position; vON = normal; { vec3 a = abs(normal); bool top = a.y > .6; vec3 t = top || a.x <= a.z ? vec3(1., 0., 0.) : vec3(0., 0., 1.), b = top ? vec3(0., 0., 1.) : vec3(0., 1., 0.);
+  vKT = normalize(mat3(modelViewMatrix) * t); vKB = normalize(mat3(modelViewMatrix) * b); }`);
+    let [head, body] = sh.fragmentShader.split('void main() {');
+    head = head.replace('#include <common>', `#include <common>\nvarying vec3 vOP; varying vec3 vON; varying vec3 vKT; varying vec3 vKB; uniform sampler2D kDet; uniform sampler2D kNrm; uniform sampler2D kRgh; uniform sampler2D kTri;\n${KNOISE}`);
+    body = `
+  vec3 kA = abs(vON); float kTop = step(.6, kA.y); vec2 kP = kTop > .5 ? vOP.xz : (kA.x > kA.z ? vOP.zy : vOP.xy); vec2 kUv = kP * ${s};
+  float kH = kP.x, kY = vOP.y;` + body
+      .replace('#include <map_fragment>', `${tri ? `diffuseColor *= texture2D(kTri, kP * ${triSc.toFixed(4)});` : '#include <map_fragment>'}${hasD ? `
+  vec3 kD = texture2D(kDet, kUv).rgb;${mode === 'full' ? `
+  diffuseColor.rgb *= kD * ${gain.toFixed(2)};` : `
+  diffuseColor.rgb *= mix(vec3(1.), kD / max(textureLod(kDet, vec2(.5), 12.).rgb, vec3(.04)), ${k.toFixed(2)});`}` : ''}${grime ? `
+  { float damp = (1. - smoothstep(0., 1. + .9 * kkN(vec2(kH * .6, 3.1)), kY)) * (1. - kTop);
+    float streak = smoothstep(.5, .86, kkN(vec2(kH * 1.6, kY * .045))) * smoothstep(.3, .75, kkN(vec2(kH * .1 + 4.2, kY * .025)));
+    ${floors ? `float fl = (kY - 3.3) / 3.3, ledge = kY > 3.3 ? smoothstep(.3, .98, fract(fl)) * smoothstep(.4, .78, kkN(vec2(kH * 2.1, floor(fl) * 7.3))) : 0.;` : 'float ledge = 0.;'}
+    float roofS = kTop * smoothstep(.35, .8, kkN(vOP.xz * .13)) * .8;
+    float g = clamp((streak * .6 + ledge * .55) * (1. - kTop) + damp * .55 + roofS, 0., 1.) * ${grime.toFixed(2)};
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.4, .42, .37), g);
+    diffuseColor.rgb *= .9 + .2 * kkN(vec2(kH, kY) * .07 + 17.); }` : ''}`);
+    if (hasN) body = body.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  { vec3 t = normalize(vKT - normal * dot(normal, vKT)), b = cross(normal, t); b *= sign(dot(b, vKB) + 1e-4);
+    vec3 n = texture2D(kNrm, kUv).xyz * 2. - 1.; n.y = -n.y; n.xy *= ${(ns * (mode === 'full' ? 1 : k)).toFixed(2)}; normal = normalize(mat3(t, b, normal) * n); }`);
+    if (hasR) body = body.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+  roughnessFactor *= ${mode === 'full' ? 'texture2D(kRgh, kUv).g' : `mix(1., texture2D(kRgh, kUv).g / max(textureLod(kRgh, vec2(.5), 12.).g, .05), ${(k * .6).toFixed(2)})`};`);
+    sh.fragmentShader = head + 'void main() {' + body;
+  };
+  mat.customProgramCacheKey = () => `kkw${mode}${hasD}${hasN}${hasR}${!!tri}${triSc}${grime}${floors}${s}${k}${ns}${gain}`;
+  return mat;
+}
+// a new landmark material with wallPatch (colour multiplies the set or canvas)
+const wall = (color, o, mo = {}) => wallPatch(m(color, mo), o);
 function paving() { // footpath: square concrete pavers, a few cracked or stained, kerb stones along both edges
   const S = 512, N = 8, t = S / N, [c, g] = canvas(S, S), [hc, h] = canvas(S, S); g.fillStyle = '#8e8a80'; g.fillRect(0, 0, S, S); h.fillStyle = '#404040'; h.fillRect(0, 0, S, S);
   for (let r = 0; r < N; r++) for (let q = 0; q < N; q++) { const v = 150 + R() * 34 | 0, x = q * t + (r % 2 ? t / 2 : 0); for (const xx of [x, x - S]) { g.fillStyle = `rgb(${v + 12},${v + 9},${v})`; g.fillRect(xx + 1.5, r * t + 1.5, t - 3, t - 3); h.fillStyle = `rgb(${150 + R() * 30 | 0},0,0)`; h.fillStyle = '#a8a8a8'; h.fillRect(xx + 2.5, r * t + 2.5, t - 5, t - 5); } }
@@ -293,12 +338,24 @@ export function initMats(lite = false, S = null) { // S: the real ground texture
   if (S) skip(717790); else { T.road = road(); T.paving = paving(); }
   T.grainN = LITE ? null : grainN(256, 14000, 110, 1.4);
   if (S) skip(100600); else { T.grass = plain('#5f7b3c', 9000, .12, 512); T.ground = plain('#8f877a', 7000, .1, 512); plain('#aaa69c', 4000, .1); } // (the last is unused, kept for the sequence)
-  T.S = S;
+  T.S = S; M.P = { white: M.white, cream: M.cream, tin: M.tin, stone: M.stone, conc: M.conc }; // plain versions for vehicles, boats, lamp posts
   if (S) { // real asphalt, paving, ground, grass and ghat stone at their true size; lawns and decks in the landmarks use them too
     const s0 = seed; T.marks = roadMarks(); seed = s0; // drawn on the side: does not move the city's random sequence
     M.grass = surface(S.grass, TILE.grass, { tri: true, color: TINT.grass }); M.asph = surface(S.asphalt, TILE.asphalt, { tri: true, color: TINT.asphalt });
     M.ghat = surface(S.ghat, TILE.ghat, { tri: true, wet: WATER_Y, vary: 'tone', color: TINT.ghat });
     M.apron = Object.assign(surface(S.asphalt, TILE.asphalt, { tri: true, color: TINT.asphalt }), { polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }); M.apron.userData.order = 40; // bus and taxi stands
+    // stage 3: weathered walls. Vehicles, boats and lamp posts that share these colours keep the plain versions (M.P)
+    const P = { set: S.plaster, tile: TILE.plaster };
+    Object.assign(M, {
+      white: wall('#f1ede4', { ...P, k: .45, grime: .8 }), cream: wall('#e8d8b0', { ...P, k: .45, grime: .85 }), conc: wall('#aca89f', { ...P, k: .55, grime: .9 }),
+      redOx: wall('#f2d8cc', { set: S.redox, tile: TILE.redox, mode: 'full', grime: .7 }),
+      brick: wall('#f4dccc', { set: S.brick, tile: TILE.brick, mode: 'full', grime: .6, gain: 1.6 }), brickD: wall('#e2c4b4', { set: S.brick, tile: TILE.brick, mode: 'full', grime: .6, gain: 1.5 }),
+      sand: wall('#ffdcc4', { set: S.brick, tile: 2, mode: 'full', grime: .6 }),
+      stone: wall('#9a948a', { tri: mbl, triSc: .2, grime: .8 }), marble: wall('#f4f1ea', { tri: mbl, triSc: .12, grime: .45 }, { roughness: .45 }),
+      roof: wall('#5b5651', { ...P, k: .4, grime: .8 }), roofR: wall('#8a4a3a', { ...P, k: .4, grime: .6 }),
+      tin: wall('#d2ccc4', { set: S.tin, tile: TILE.tin, mode: 'full', grime: .4 }, { metalness: .3, roughness: 1 }),
+      tinD: wall('#d2ccc4', { set: S.tin, tile: TILE.tin, mode: 'full', grime: .4 }, { metalness: .3, roughness: 1, side: THREE.DoubleSide }),
+    });
   } else { M.grass = m('#ffffff', { map: T.grass.clone() }); M.grass.map.repeat.set(6, 6); M.ghat = M.stone; } // painted fallbacks
   M.water = m('#56706a', { roughness: .08, metalness: .45, bumpMap: waterBump(), bumpScale: 4 });
   M.pond = m('#4c5f52', { roughness: .1, metalness: .3 });

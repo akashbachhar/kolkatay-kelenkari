@@ -20,7 +20,7 @@ export function makeHorse(coat, silk, no) {
   for (let i = 0; i < 9; i++) { const f = i / 8, x = .7 + f * .56, y = Y + .34 + f * .66; k.add(Dk, new THREE.BoxGeometry(.13, .12, .035), x - .04, y + .03, 0, 0, 0, .9); } // mane
   k.add(Dk, new THREE.BoxGeometry(.1, .1, .03), 1.32, 2.38, 0, 0, 0, -.6); // forelock
   // tack: saddle cloth with the number, saddle, girth, bridle and reins
-  k.add(M.white, new THREE.BoxGeometry(.52, .04, .7), -.02, Y + .385, 0); k.sign(String(no), .3, .22, -.02, Y + .2, .325, 0, '#f4f1e8', '#141414'); k.sign(String(no), .3, .22, -.02, Y + .2, -.325, PI, '#f4f1e8', '#141414');
+  k.add(M.P.white, new THREE.BoxGeometry(.52, .04, .7), -.02, Y + .385, 0); k.sign(String(no), .3, .22, -.02, Y + .2, .325, 0, '#f4f1e8', '#141414'); k.sign(String(no), .3, .22, -.02, Y + .2, -.325, PI, '#f4f1e8', '#141414');
   k.add(M.seatr, ball(.2, .02, Y + .43, 0, 1.25, .28, .7)); k.add(Dk, new THREE.TorusGeometry(.4, .018, 5, 18).rotateY(PI / 2).scale(1, 1.02, .77), .16, Y, 0);
   k.beam(Dk, [1.36, 2.28, .12], [1.7, 2.02, .08], .012); k.beam(Dk, [1.36, 2.28, -.12], [1.7, 2.02, -.08], .012); k.beam(Dk, [1.56, 2.14, .1], [1.56, 2.14, -.1], .012);
   for (const s of [-1, 1]) { k.beam(Dk, [1.7, 2.0, s * .08], [.5, Y + .72, s * .1], .01); k.beam(M.steel, [.05, Y + .3, s * .31], [.1, Y - .08, s * .33], .012); }

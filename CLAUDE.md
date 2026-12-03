@@ -64,6 +64,12 @@ and all sound and music is synthesised with Web Audio. Real CC0 assets are being
   + 1k roughness, phones 512 colour only) before `initMats`. `surface()` in `kit.js` lays them by position in metres (`TILE`), flat or
   per face (`tri`), with repeat-breaking, an overlay on the mesh UVs (road markings, `roadMarks()`) and wet stone near the river.
   `TINT` corrects their colour under the blue evening light. If loading fails, the painted textures are used.
+- Walls: the same loader brings plaster, brick, red-oxide and rusty tin sets. `wallPatch(mat, o)` in `kit.js` lays them by
+  object position (per face, no UVs needed) and adds procedural grime: monsoon streaks, drips under each floor's ledge
+  (`floors`), rising damp at the bottom, stains on flat roofs. `mode: 'detail'` keeps the painted colour and adds only the
+  plaster's relief and blotches (strength `k`); `mode: 'full'` multiplies in the whole texture (`gain` brightens dark ones).
+  The landmark materials in `initMats` and the filler houses in `world.js` use it. Vehicles, ferry and horse keep the plain
+  versions through `M.P` (white, cream, tin, stone, conc), so nothing on wheels gets wall grime.
 - Keep the map fixed: `R()` is one seeded sequence for the whole city. When the downloaded textures replace painted ones, `initMats`
   skips the exact number of random draws the painted ones would have used (`skip(717790)`, `skip(100600)`). If you change the painted
   road/paving/grass/ground code, re-measure those counts, or buildings and trees will move.

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { lean, M, T, R, rr, pick, PI, surface, TINT, isLite } from './kit.js';
+import { lean, M, T, R, rr, pick, PI, surface, TINT, isLite, wallPatch } from './kit.js';
 import { plantTrees, TREE_T } from './trees.js';
 import { TILE } from './assets.js';
 import { BANK, RIVER_W, WATER_Y, bankX, ROADS, MAIDAN, TRAM, X0, X1, Z0, Z1, LAT0, LON0, DAK } from './data.js';
@@ -133,9 +133,13 @@ export function buildWorld(scene) {
     if (!west) { addBox(x, z, w, d, rot, h); if (R() < .6) tanks.push([x + rr(-3, 3), h, z + rr(-3, 3)]); }
   } };
   fill(X0, X1, Z0, Z1); fill(DAK.bx - RIVER_W - 330, DAK.bx + 520, DAK.z - 430, DAK.z + 430, true);
-  FB.forEach((o, i) => { const f = T.fac[i]; add(geo(o), new THREE.MeshStandardMaterial(f.orm ? { map: f.map, normalMap: f.normalMap, roughnessMap: f.orm, metalnessMap: f.orm, roughness: 1, metalness: 1, emissive: '#ffffff', emissiveMap: f.emissiveMap, emissiveIntensity: 2.6, vertexColors: true } : { map: f.map, vertexColors: true, roughness: i === 3 ? .35 : .9, metalness: i === 3 ? .3 : 0 }), true); });
-  add(geo(SH), new THREE.MeshStandardMaterial(T.shops.emissiveMap ? { map: T.shops.map, emissive: '#ffffff', emissiveMap: T.shops.emissiveMap, emissiveIntensity: 1.1, roughness: .8 } : { map: T.shops.map, roughness: .85 }), true);
-  add(geo(RF), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 }), true);
+  // with the real plaster (stage 3): every painted house gets its grain and relief, monsoon stains and drips under the ledges;
+  // the office block less; the glass towers none. Shop fronts get dirt along the bottom, roofs their stains
+  const wp = (mt, o) => S?.plaster ? wallPatch(mt, { set: S.plaster, tile: TILE.plaster, ...o }) : mt;
+  FB.forEach((o, i) => { const f = T.fac[i], mt = new THREE.MeshStandardMaterial(f.orm ? { map: f.map, normalMap: f.normalMap, roughnessMap: f.orm, metalnessMap: f.orm, roughness: 1, metalness: 1, emissive: '#ffffff', emissiveMap: f.emissiveMap, emissiveIntensity: 2.6, vertexColors: true } : { map: f.map, vertexColors: true, roughness: i === 3 ? .35 : .9, metalness: i === 3 ? .3 : 0 });
+    add(geo(o), i === 3 ? mt : wp(mt, i === 2 ? { k: .25, grime: .55, floors: true } : { k: .38, grime: 1, floors: true }), true); });
+  add(geo(SH), wp(new THREE.MeshStandardMaterial(T.shops.emissiveMap ? { map: T.shops.map, emissive: '#ffffff', emissiveMap: T.shops.emissiveMap, emissiveIntensity: 1.1, roughness: .8 } : { map: T.shops.map, roughness: .85 }), { set: null, grime: .55 }), true);
+  add(geo(RF), wp(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 }), { k: .45, grime: .9 }), true);
   const dm = new THREE.Object3D(), inst = (g, mat, list, fn, shadow = true) => { const im = new THREE.InstancedMesh(g, mat, list.length); list.forEach((e, i) => { fn(e, i, im); dm.updateMatrix(); im.setMatrixAt(i, dm.matrix); }); im.castShadow = shadow; im.receiveShadow = true; im.frustumCulled = false; scene.add(im); return im; };
   // the same, split into 350 m squares so that only what is near the camera is drawn; key(e) gives an item's [x, z]
   const instC = (g, mat, list, fn, key, shadow = true) => { const cells = new Map(); let last = null; list.forEach((e, i) => { const q = key(e); if (q) last = Math.floor(q[0] / 350) + ',' + Math.floor(q[1] / 350); (cells.get(last) || cells.set(last, []).get(last)).push([e, i]); });
@@ -163,7 +167,7 @@ export function buildWorld(scene) {
   plantTrees(scene, trees, isLite()); anims.push(t => { TREE_T.value = t; });
   const lg = mergeGeometries([new THREE.CylinderGeometry(.09, .13, 7.5, 6).translate(0, 3.75, 0), new THREE.BoxGeometry(2.2, .12, .12).translate(1, 7.4, 0), new THREE.BoxGeometry(.9, .16, .36).translate(2.1, 7.3, 0)]);
   POLES.list = lamps.map(l => ({ x: l[0], z: l[1], down: false }));
-  POLES.im = inst(lg, M.tin, lamps, e => { dm.position.set(e[0], 0, e[1]); dm.rotation.set(0, e[2], 0); dm.scale.setScalar(1); }, false);
+  POLES.im = inst(lg, M.P.tin, lamps, e => { dm.position.set(e[0], 0, e[1]); dm.rotation.set(0, e[2], 0); dm.scale.setScalar(1); }, false);
   // the lamps are on at dusk: a glowing head on each, and a warm pool on the road beneath
   POLES.head = inst(new THREE.BoxGeometry(.78, .06, .28).translate(2.1, 7.2, 0), new THREE.MeshStandardMaterial({ color: '#fff1c8', emissive: '#ffd58a', emissiveIntensity: 9 }), lamps, e => { dm.position.set(e[0], 0, e[1]); dm.rotation.set(0, e[2], 0); }, false);
   { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,196,120,.4)'); gr.addColorStop(.4, 'rgba(255,170,90,.14)'); gr.addColorStop(1, 'rgba(255,150,70,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
