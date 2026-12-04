@@ -4,6 +4,7 @@ import { bankX, BRIDGE as B, X1, Z0, Z1, RACE } from './data.js';
 import { POLES } from './world.js';
 import { M } from './kit.js';
 import { makeFigure, look } from './human.js';
+import { makePerson } from './chars.js';
 import { ICON } from './touch.js';
 import { Score, PTS } from './score.js';
 
@@ -55,7 +56,7 @@ export class Drive {
     this.cock = cockpits(player.root.parent);
     this.pl = player; this.tr = traffic; this.snd = sound; this.hud = hud; this.cam = camera; this.pp = people; this.v = null; this.near = null; this.fp = false; this.st = 0; this.look = 0; this.n = 0; this.playing = false; this.shake = 0;
     // the drivers who get turned out of their cabs
-    this.dr = []; this.di = 0; for (let i = 0; i < 4; i++) { const r = makeFigure({ ...look(Math.random, false), top: '#b9a77a', bottom: '#3d3a33', full: true }); r.g.visible = false; player.root.parent.add(r.g); this.dr.push(r); }
+    this.dr = []; this.di = 0; for (let i = 0; i < 4; i++) { const o = { ...look(Math.random, false), top: '#b9a77a', bottom: '#3d3a33', full: true, kurta: true }, r = people?.kit ? makePerson(people.kit, o, people.lite) : makeFigure(o); r.g.visible = false; player.root.parent.add(r.g); this.dr.push(r); } // khaki: a driver's uniform (kurta: never the suit)
     addEventListener('keydown', e => { if (e.repeat || !this.playing) return; if (e.code === 'KeyE' || e.code === 'KeyF') this.toggle(); if (e.code === 'KeyV') this.view(); if (e.code === 'KeyH' && this.v) this.snd.horn(this.v.x, this.v.z, BIG(this.v) ? 1 : 0, 1.6); });
     const btn = (id, fn) => $(id)?.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); fn(); });
     btn('bCar', () => this.toggle()); btn('bView', () => this.view());
@@ -97,6 +98,7 @@ export class Drive {
     for (const r of this.dr) if (r.g.visible) { // turned-out drivers: angry at first, then resigned
       r.t += dt; const mad = r.t < 7 ? 1 : 0, c = this.v || r.car; r.g.rotation.y = Math.atan2(c.x - r.g.position.x, c.z - r.g.position.z);
       r.armR.rotation.x = mad * (-2.5 + Math.sin(r.t * 11) * .35); r.armL.rotation.x = mad * (-.9 + Math.sin(r.t * 7) * .2);
+      if (r.anim) { r.foreR.rotation.x = mad * -1.1; r.anim(0, dt); r.t -= dt; } // a model driver stands and breathes under the shaking fist (anim counts r.t too)
     }
     if (!v) { if (this.n++ % 8 === 0) { const nr = this.playing && !pl.ride ? this.find() : null; if (nr !== this.near) { this.near = nr; document.body.classList.toggle('nearcar', !!nr); $('hint').textContent = nr ? `E — drive the ${NAME[nr.k].toLowerCase()}` : ''; } } return; }
     if (this.near) { this.near = null; document.body.classList.remove('nearcar'); $('hint').textContent = ''; }

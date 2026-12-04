@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeFigure, animate, bake, look } from './human.js';
-import { makePerson } from './chars.js';
+import { makePerson, bakeModel } from './chars.js';
 import { lean, R } from './kit.js';
 import { SEG, POLES } from './world.js';
 import { addCirc, hits, resolve, floorAt } from './collide.js';
@@ -10,13 +10,15 @@ const PI = Math.PI, BODY = .28, wrap = a => Math.atan2(Math.sin(a), Math.cos(a))
 export class People {
   constructor(scene, folk, roams = [], count = 48, lite = false, kit = null) {
     // hawkers, shopkeepers, customers, spectators: all baked into a single mesh
-    const m4 = new THREE.Matrix4(), list = folk.map(f => bake({ ...look(R, f.woman ?? (R() < .35)), ...f.o }, f.pose).applyMatrix4(m4.makeRotationY(f.ry).setPosition(f.x, f.y || 0, f.z)));
+    // (posed from the models when they loaded, chars.js; the seeded look() draws are the same either way, so the city does not move)
+    this.kit = kit; this.lite = lite; this.folk = folk;
+    const m4 = new THREE.Matrix4(), list = folk.map(f => { const o = { ...look(R, f.woman ?? (R() < .35)), ...f.o }; return (kit ? bakeModel(kit, o, f.pose) : bake(o, f.pose)).applyMatrix4(m4.makeRotationY(f.ry).setPosition(f.x, f.y || 0, f.z)); });
     // merged by district (300 m squares), so only the crowd near the camera is drawn
     { const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 }), cells = new Map(); folk.forEach((f, i) => { const k = Math.floor(f.x / 300) + ',' + Math.floor(f.z / 300); (cells.get(k) || cells.set(k, []).get(k)).push(list[i]); });
       for (const l of cells.values()) { const me = new THREE.Mesh(lean(mergeGeometries(l)), mat); me.castShadow = !lite; scene.add(me); } }
     for (const f of folk) addCirc(f.x, f.z, .24, (f.y || 0) + 1.7, f.y || 0); // standing people are in the way too
-    // walkers and visitors: from the Quaternius models when they loaded (chars.js), else drawn; uniformed ones (police) stay drawn
-    const rig = ov => { const o = ov ? { ...look(Math.random, false), ...ov } : look(), r = kit && !ov ? makePerson(kit, o, lite) : makeFigure(o); r.g.visible = false; scene.add(r.g); return [r, o]; };
+    // walkers and visitors (police at Lalbazar too): from the Quaternius models when they loaded (chars.js), else drawn
+    const rig = ov => { const o = ov ? { ...look(Math.random, false), ...ov } : look(), r = kit ? makePerson(kit, o, lite) : makeFigure(o); r.g.visible = false; scene.add(r.g); return [r, o]; };
     this.w = []; // pavement walkers
     for (let i = 0; i < count; i++) { const [r, o] = rig(); this.w.push({ rig: r, seg: null, sp: o.woman ? .95 + Math.random() * .35 : 1.1 + Math.random() * .6, x: 0, z: 0 }); }
     this.r = []; // visitors wandering in gardens and courtyards

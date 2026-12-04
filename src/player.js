@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { makeFigure, animate, checkTex } from './human.js';
+import { makeHero } from './chars.js';
 import { resolve, solid, floorAt } from './collide.js';
 import { bankX, BRIDGE as B, SPAWN, X1, Z0, Z1 } from './data.js';
 import { POLES } from './world.js';
@@ -14,13 +15,14 @@ export function poles(p, rad) {
 }
 
 export class Player {
-  constructor(scene, camera, dom) {
+  constructor(scene, camera, dom, kit = null, lite = false) {
     this.camera = camera; this.pos = new THREE.Vector3(SPAWN[0], 0, SPAWN[1]); this.vel = new THREE.Vector3(); this.vy = 0;
     this.heading = -PI / 2; this.yaw = PI / 2; this.pitch = .16; this.dist = 6.5; this.cd = 6.5; this.keys = {}; this.joy = { x: 0, y: 0 }; this.run = false; this.walk = false; this.speed = 0; this.edge = 0;
     this.zone = null; this.ride = false; this.car = null; // zone: a separate area (Dakshineswar); ride: on the ferry
     this.root = new THREE.Group(); scene.add(this.root);
-    // the protagonist: a boy in a white checked shirt and black trousers
-    this.rig = makeFigure({ top: '#ffffff', bottom: '#151518', hair: '#120d0a', skin: '#a06d49', shoe: '#1c1410', map: checkTex(), s: .96, hi: true }); this.root.add(this.rig.g); this.stepN = 0;
+    // the protagonist: from the model, a cream linen suit over an aqua shirt and dark glasses (chars.js);
+    // drawn, a boy in a white checked shirt and black trousers
+    this.rig = (kit && makeHero(kit, lite)) || makeFigure({ top: '#ffffff', bottom: '#151518', hair: '#120d0a', skin: '#a06d49', shoe: '#1c1410', map: checkTex(), s: .96, hi: true }); this.root.add(this.rig.g); this.stepN = 0; this.tt = 0; this.combo = 0;
     addEventListener('keydown', e => { if (e.repeat) return; this.keys[e.code] = true; if (e.code === 'KeyX') this.walk = !this.walk; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); });
     addEventListener('keyup', e => { this.keys[e.code] = false; });
     addEventListener('blur', () => { this.keys = {}; });
@@ -29,9 +31,13 @@ export class Player {
     addEventListener('mousemove', e => { if (document.pointerLockElement === dom || drag) { this.lookT = 1.2; this.yaw -= e.movementX * .0026; this.pitch = Math.max(-.3, Math.min(1.35, this.pitch + e.movementY * .0022)); } });
     dom.addEventListener('wheel', e => { this.dist = Math.max(2.5, Math.min(22, this.dist * (e.deltaY > 0 ? 1.1 : .9))); e.preventDefault(); }, { passive: false });
   }
-  knock(fx, fz) { if (this.car || this.ride || this.held || this.down > 0) return false; this.down = 3.6; this.vel.set(fx * 5, 0, fz * 5); this.keys = {}; return true; }
+  knock(fx, fz) { if (this.car || this.ride || this.held || this.down > 0) return false; this.down = 3.6; this.vel.set(fx * 5, 0, fz * 5); this.keys = {}; this.rig.play?.('hitrecieve', 1.3); return true; }
   hit() { // a punch, straight ahead
     if (this.car || this.ride || this.held || this.down > 0 || this.punchT > 0) return; this.punchT = .32;
+    if (this.rig.play) { // the model throws a combination: right jab, left hook, then a kick, if the blows come quickly
+      this.combo = this.tt - (this.lastHit ?? -9) < .9 ? (this.combo + 1) % 3 : 0; this.lastHit = this.tt;
+      const c = ['punch_right', 'punch_left', 'kick_right'][this.combo]; this.rig.play(c, this.rig.dur(c) / (this.combo === 2 ? .62 : .5), .05, .18);
+    }
     const fx = Math.sin(this.heading), fz = Math.cos(this.heading); this.onPunch?.(this.pos.x + fx * .9, this.pos.z + fz * .9, fx, fz);
   }
   update(dt, traffic, people) {
@@ -71,8 +77,8 @@ export class Player {
     this.speed = this.down > 0 ? 0 : Math.hypot(this.vel.x, this.vel.z);
     this.lift = Math.max(0, (this.lift || 0) - dt * 4); // a step up is climbed over a moment, not in one frame
     this.root.position.copy(p); this.root.position.y -= this.lift; this.root.rotation.y = this.heading;
-    animate(this.rig, this.speed, dt);
-    if (this.punchT > 0) { this.punchT -= dt; const k = Math.sin(Math.max(0, this.punchT) / .32 * Math.PI); this.rig.armL.rotation.x = -1.65 * k; this.rig.body.rotation.y += .35 * k; } // punch with the right hand (armL: the figure faces +z, so its right is -x), right shoulder forward
+    animate(this.rig, this.speed, dt); this.tt += dt;
+    if (this.punchT > 0) { this.punchT -= dt; if (!this.rig.play) { const k = Math.sin(Math.max(0, this.punchT) / .32 * Math.PI); this.rig.armL.rotation.x = -1.65 * k; this.rig.body.rotation.y += .35 * k; } } // drawn: punch with the right hand (armL: the figure faces +z, so its right is -x), right shoulder forward
     const st = Math.floor(this.rig.ph / PI); if (st !== this.stepN) { this.stepN = st; if (this.speed > .7 && this.grounded) this.onStep?.(this.speed > 6); }
     // orbit camera, pulled in when a wall is in the way
     const cp = Math.cos(this.pitch), dx = Math.sin(this.yaw) * cp, dy = Math.sin(this.pitch), dz = Math.cos(this.yaw) * cp, tx = p.x, ty = p.y - this.lift + 1.6, tz = p.z;

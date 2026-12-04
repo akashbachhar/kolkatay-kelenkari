@@ -1,4 +1,5 @@
 import { makeFigure, animate } from './human.js';
+import { makeCop } from './chars.js';
 import { resolve } from './collide.js';
 import { SEG } from './world.js';
 import { COPS } from './data.js';
@@ -14,7 +15,7 @@ import { PoliceCars } from './pcars.js';
 // An officer who reaches you on foot, or reaches your car while it is slow, arrests you.
 const $ = id => document.getElementById(id), SEE = 50, ESCAPE = 500, HOT = 300;
 export class Police {
-  constructor(scene, player, drive, hud, sound) {
+  constructor(scene, player, drive, hud, sound, kit = null, lite = false) {
     // the lathi, and a pool of 💥 bursts for the beating after an arrest
     this.stick = new THREE.Mesh(new THREE.CylinderGeometry(.022, .026, 1, 6).translate(0, -1.02, .05), M.wood); this.stick.castShadow = true;
     { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '104px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.fillText('💥', 64, 70);
@@ -26,7 +27,8 @@ export class Police {
       for (let d = 25 + R() * 60; d < L - 12; d += 100 + R() * 70) { const sd = R() < .5 ? 1 : -1, o = s.w / 2 + 1.1; COPS.posts.push({ x: s.ax + tx * d + tz * sd * o, z: s.az + tz * d - tx * sd * o, ry: Math.atan2(-tz * sd, tx * sd) }); }
     }
     this.o = COPS.posts.map(p => ({ x: p.x, z: p.z, hx: p.x, hz: p.z, ry: p.ry ?? R() * 6, rig: null, chase: false, back: false }));
-    this.pool = []; for (let i = 0; i < 14; i++) { const r = makeFigure({ ...COPS.look, skin: ['#8d5a3b', '#a36f48', '#7a4a2e'][i % 3], s: .98 + (i % 3) * .03 }); r.g.visible = false; scene.add(r.g); this.pool.push(r); }
+    // officers from the model (chars.js: white uniform, cap, a lathi in hand) or drawn
+    this.pool = []; for (let i = 0; i < 14; i++) { const o = { ...COPS.look, skin: ['#8d5a3b', '#a36f48', '#7a4a2e'][i % 3], s: .98 + (i % 3) * .03 }, r = kit ? makeCop(kit, o, lite) : makeFigure(o); r.g.visible = false; scene.add(r.g); this.pool.push(r); }
     this.cars = new PoliceCars(drive.tr, player, this, sound);
     $('retry').addEventListener('click', e => { e.stopPropagation(); this.release(); window.kkLock?.(); });
   }
@@ -46,7 +48,7 @@ export class Police {
     document.exitPointerLock?.();
     if (!o?.rig) { let bd = 1e9; for (const q of this.o) if (q.rig && !(q.down > 0)) { const d = Math.hypot(q.x - this.pl.pos.x, q.z - this.pl.pos.z); if (d < bd) { bd = d; o = q; } } }
     if (!o?.rig) { document.exitPointerLock?.(); $('busted').classList.add('on'); return; }
-    o.chase = false; o.back = false; o.rig.armL.add(this.stick); this.beat = { o, t: 0, hits: 0 }; // the lathi comes out
+    o.chase = false; o.back = false; if (!o.rig.stick) o.rig.armL.add(this.stick); this.beat = { o, t: 0, hits: 0, sw: -1 }; // the lathi comes out (a model officer has his in hand)
   }
   burst(x, y, z, n) { // a few 💥 of different sizes around the point
     for (let i = 0; i < n; i++) { const f = this.fx.find(q => q.t >= q.life) || this.fx[0]; f.t = 0; f.life = .45 + Math.random() * .25; f.s = .35 + Math.random() * (i ? .8 : 1.2); f.sp.position.set(x + (Math.random() - .5) * .9, y + (Math.random() - .3) * .7, z + (Math.random() - .5) * .9); f.sp.visible = true; }
@@ -57,14 +59,18 @@ export class Police {
     if (d > 1) { o.x += dx / d * Math.min(d - 1, 6 * dt); o.z += dz / d * Math.min(d - 1, 6 * dt); }
     g.position.set(o.x, 0, o.z); g.rotation.y = Math.atan2(dx, dz); pl.heading = Math.atan2(-dx, -dz);
     const HIT = .55, ph = (b.t % HIT) / HIT, n = Math.floor(b.t / HIT);
-    if (b.hits < 5) { o.rig.armL.rotation.x = ph < .55 ? -2.9 * (ph / .55) : -2.9 + 2.5 * Math.min(1, (ph - .55) / .15); o.rig.body.rotation.x = ph > .55 ? .25 : 0; }
+    if (b.hits < 5) {
+      if (o.rig.play) { if (n !== b.sw) { b.sw = n; o.rig.play('swordslash', o.rig.dur('swordslash') / (HIT * 1.05), .05, .08); } } // a model officer swings with the clip, one blow a beat
+      else { o.rig.armL.rotation.x = ph < .55 ? -2.9 * (ph / .55) : -2.9 + 2.5 * Math.min(1, (ph - .55) / .15); o.rig.body.rotation.x = ph > .55 ? .25 : 0; }
+    }
+    if (o.rig.anim) animate(o.rig, 0, dt);
     if (n > b.hits - 1 && b.t > .3 && b.hits < 5 && ph > .7) {
-      b.hits++; this.snd.lathi(); this.snd.yelp(p.x, p.z);
+      b.hits++; this.snd.lathi(); this.snd.yelp(p.x, p.z); pl.rig.play?.('hitrecieve', 1.6, .04, .12);
       this.burst(p.x, 1.45 - (b.hits > 3 ? .9 : 0), p.z, 2 + (Math.random() * 3 | 0));
       if (b.hits === 5) b.fall = b.t;
     }
     const r = pl.rig; r.body.rotation.x = b.fall ? 0 : (ph > .7 && ph < .9 ? -.25 : 0);
-    if (b.fall) { const k = Math.min(1, (b.t - b.fall) / .4); r.g.rotation.x = -Math.PI / 2 * k; r.g.position.y = .14 * k; o.rig.armL.rotation.x = -.4; o.rig.body.rotation.x = 0; }
+    if (b.fall) { const k = Math.min(1, (b.t - b.fall) / .4); r.g.rotation.x = -Math.PI / 2 * k; r.g.position.y = .14 * k; if (!o.rig.play) o.rig.armL.rotation.x = -.4; o.rig.body.rotation.x = 0; }
     if (b.fall && b.t - b.fall > 1.4 && !b.shown) { b.shown = true; document.exitPointerLock?.(); $('busted').classList.add('on'); }
   }
 

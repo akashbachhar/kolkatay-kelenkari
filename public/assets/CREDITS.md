@@ -10,10 +10,15 @@ copied from three.js (Basis Universal, Apache-2.0).
 | `basis/basis_transcoder.wasm` | https://github.com/mrdoob/three.js/tree/r170/examples/jsm/libs/basis | Apache-2.0 (Basis Universal) | KTX2 transcoder shipped with three.js |
 | `hdri/evening_1k.hdr` | https://polyhaven.com/a/venice_sunset | CC0 1.0 | "Venice Sunset" by Greg Zaal; 1k file, sun capped at 40 |
 | `hdri/evening_512.hdr` | https://polyhaven.com/a/venice_sunset | CC0 1.0 | "Venice Sunset" by Greg Zaal; reduced from the 1k file, sun capped at 40 |
-| `people/dress.glb` | https://poly.pizza/m/zMyPlQXBzq | CC0 1.0 | "Woman in Dress" by Quaternius; parts joined into one mesh, recoloured in the game; clips: idle, run, walk |
-| `people/man.glb` | https://poly.pizza/m/HMnuH5geEG | CC0 1.0 | "Man" by Quaternius; parts joined into one mesh, recoloured in the game; clips: idle, run, walk |
-| `people/suit.glb` | https://poly.pizza/m/mQnGoME1ez | CC0 1.0 | "Man in Suit" by Quaternius; parts joined into one mesh, recoloured in the game; clips: idle, run, walk |
-| `people/woman.glb` | https://poly.pizza/m/jpKRgGDxhk | CC0 1.0 | "Woman Casual" by Quaternius; parts joined into one mesh, recoloured in the game; clips: idle, run, walk |
+| `people/dress.glb` | https://poly.pizza/m/zMyPlQXBzq | CC0 1.0 | "Woman in Dress" by Quaternius; parts joined into one mesh, recoloured in the game; clips: idle, punch, run, sitting, swordslash, walk |
+| `people/dress_lo.glb` | https://poly.pizza/m/zMyPlQXBzq | CC0 1.0 | "Woman in Dress" by Quaternius; simplified to 892 triangles for the standing crowd |
+| `people/hero.glb` | https://poly.pizza/m/JFrLIKqvCH | CC0 1.0 | "Business Man" by Quaternius; parts joined into one mesh, recoloured in the game; clips: death, hitrecieve, idle, idle_neutral, interact, kick_right, punch_left, punch_right, run, walk |
+| `people/man.glb` | https://poly.pizza/m/HMnuH5geEG | CC0 1.0 | "Man" by Quaternius; parts joined into one mesh, recoloured in the game; clips: idle, punch, run, sitting, swordslash, walk |
+| `people/man_lo.glb` | https://poly.pizza/m/HMnuH5geEG | CC0 1.0 | "Man" by Quaternius; simplified to 926 triangles for the standing crowd |
+| `people/suit.glb` | https://poly.pizza/m/mQnGoME1ez | CC0 1.0 | "Man in Suit" by Quaternius; parts joined into one mesh, recoloured in the game; clips: idle, punch, run, sitting, swordslash, walk |
+| `people/suit_lo.glb` | https://poly.pizza/m/mQnGoME1ez | CC0 1.0 | "Man in Suit" by Quaternius; simplified to 1028 triangles for the standing crowd |
+| `people/woman.glb` | https://poly.pizza/m/jpKRgGDxhk | CC0 1.0 | "Woman Casual" by Quaternius; parts joined into one mesh, recoloured in the game; clips: idle, punch, run, sitting, swordslash, walk |
+| `people/woman_lo.glb` | https://poly.pizza/m/jpKRgGDxhk | CC0 1.0 | "Woman Casual" by Quaternius; simplified to 1388 triangles for the standing crowd |
 | `props/bag_256.ktx2` | https://polyhaven.com/a/trashbag | CC0 1.0 | "Trashbag" by Benny Weimer; colour map, 256px; rubbish bags on the footpath |
 | `props/bag_512.ktx2` | https://polyhaven.com/a/trashbag | CC0 1.0 | "Trashbag" by Benny Weimer; colour map, 512px; rubbish bags on the footpath |
 | `props/bench_256.ktx2` | https://polyhaven.com/a/painted_wooden_bench | CC0 1.0 | "Painted Wooden Bench" by Kirill Sannikov; colour map, 256px; the wooden benches of a roadside adda |

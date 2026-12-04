@@ -87,7 +87,8 @@ async function start() {
 
   const world = buildWorld(scene); await prog(62, 'Putting taxis on the road…');
   const traffic = new Traffic(scene); await prog(76, 'Filling the streets…');
-  const player = new Player(scene, camera, renderer.domElement), hud = new Hud(), people = new People(scene, folk, roams, TOUCH ? 26 : 48, TOUCH, prepPeople(await peopleP)), sound = new Sound(music);
+  const pk = prepPeople(await peopleP); // the people models (chars.js), or null: then everyone is drawn (human.js)
+  const player = new Player(scene, camera, renderer.domElement, pk, TOUCH), hud = new Hud(), people = new People(scene, folk, roams, TOUCH ? 26 : 48, TOUCH, pk), sound = new Sound(music);
   let police; player.onStep = fast => sound.step(fast);
   player.onPunch = (x, z, fx, fz) => { // a person or an officer within reach falls; any officer within 50 m makes it a case
     const who = people.hitAt(x, z, fx, fz, sound), cop = who ? null : police.hitAt(x, z, fx, fz); sound.punch(!!(who || cop));
@@ -98,7 +99,7 @@ async function start() {
   for (const k of ['x', 'z']) if (Q.has(k)) player.pos[k] = +Q.get(k);
   for (const k of ['yaw', 'pitch', 'dist', 'heading']) if (Q.has(k)) player[k] = +Q.get(k);
   const drive = new Drive(player, traffic, sound, hud, camera, people);
-  police = new Police(scene, player, drive, hud, sound); player.police = police; drive.police = police;
+  police = new Police(scene, player, drive, hud, sound, pk, TOUCH); player.police = police; drive.police = police;
   const puja = new Puja(scene, player, sound, camera);
   window.kk = { props, race: RACE, drive, puja, police, player, scene, camera, renderer, hud, sound, people, traffic, ferry };
 

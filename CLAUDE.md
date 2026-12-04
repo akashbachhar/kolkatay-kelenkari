@@ -25,8 +25,8 @@ and all sound and music is synthesised with Web Audio. Real CC0 assets are being
 | `src/trees.js` | trees by species (rain tree, krishnachura, radhachura, banyan, debdaru, coconut palm): one geometry each, one canvas atlas, instanced per 350 m square in a `LOD` (desktop swaps to the phone version past 300 m); species is picked from the spot's position, so it never changes. Leaf clumps get ragged edges in the shader and sway in the wind (`TREE_T`). `world.js` replays the old trees' `R()` draws before calling it |
 | `src/props.js` | street props (chairs, bench, crates, sacks, rubbish bags, tyre, drums, electric box, stool, clay pots) in small groups against house fronts, placed with their own seed (`rng(4242)`, not `R()`) after the people are made; each is a collider. One `InstancedMesh` per model, refilled with the ones within 110 m (phones 60 m) every 6 m the camera moves. `kk.props.items` lists them all |
 | `src/landmarks.js`, `src/landmarks2.js` | every landmark; `site(name, bengali, [x,z], rot, radius, (k, c) => …)` places one; `onRoad(...)` + `row(...)` line shops along a road |
-| `src/human.js` | procedural people (`makeFigure`, `bake` for static poses, `animate`) |
-| `src/chars.js` | people from models: Quaternius' animated men and women (`public/assets/people/*.glb`), one skinned mesh each whose parts carry a slot (skin, top, bottom, hair) recoloured per person from `look()`; walk, run and idle blended by speed. Used for the pavement walkers and garden visitors; police, the player, the baked crowd and drivers stay drawn (`human.js`). `?people=0` or a failed load: all drawn |
+| `src/human.js` | procedural people (`makeFigure`, `bake` for static poses, `animate`, `look()` picks clothes); the fallback when the models do not load |
+| `src/chars.js` | people from models (`public/assets/people/*.glb`), one skinned mesh each whose parts carry a slot (skin, top, bottom, hair, shirt, tie) recoloured per person from `look()`. `rig()`: walk and run share one stride phase (no foot sliding as they blend); `play(clip)` lays a one-off clip over it (upper body only while moving: rigs made with `split`). Rigs keep the drawn figures' handles (`armL`, `armR`, `foreL`, `foreR`, `body`, `head`) as plain objects whose rotation is added to the clip in the figure's frame, so code that poses drawn people poses these too. `makeHero` (the protagonist: cream linen suit, aqua shirt, sunglasses; jab, hook, kick, hit reaction), `makeCop` (white uniform, cap and lathi fixed to bones; the lathi swing is the sword-slash clip), `makePerson` (walkers, visitors, turned-out drivers), `bakeModel` (the standing crowd: a low-poly copy posed from a clip frame, `POSES`). `?people=0` or a failed load: all drawn (`human.js`). Vehicle riders, the ferry passengers and the jockey stay drawn |
 | `src/horse.js` | racehorse and jockey |
 | `src/traffic.js` | vehicles on a road graph (taxi, bus, double-decker, tram, rickshaw, bike, police car); only vehicles within 380 m are drawn |
 | `src/drive.js` | driving any vehicle, first-person cockpit, crashes |
@@ -78,9 +78,12 @@ and all sound and music is synthesised with Web Audio. Real CC0 assets are being
   means no props. Add a model by adding a row to `PROPS` in the tool and using its name in a group in `props.js`.
 - People: `node assets.mjs people` takes four Quaternius models from poly.pizza (man, man in suit, woman in dress, woman in
   tunic and trousers; same 31-bone skeleton), joins each into one skinned mesh with `COLOR_0` and `_SLOT`, turns bare legs
-  into trousers or a full-length dress, keeps the walk/run/idle clips and compresses with meshopt (`MeshoptDecoder` in
-  `loadPeople()`). The files keep a 100× scale on the mesh node: measure people only after `skeleton.update()`, and never
-  call `pose()` on the loaded model (it bakes that scale into the bones).
+  into trousers or a full-length dress, keeps the walk/run/idle/punch/swordslash/sitting clips and compresses with meshopt
+  (`MeshoptDecoder` in `loadPeople()`). It also writes `<name>_lo.glb`, half the triangles and no clips (the full model's clips
+  drive it: same bones), for the baked crowd; the models are flat-shaded, so normals are dropped to weld before simplifying.
+  `hero.glb` is "Business Man" (62-bone skeleton, its four parts on four skins merged onto one). The files keep a 100× scale
+  on the mesh node: measure people only after `skeleton.update()`, and never call `pose()` on the loaded model (it bakes that
+  scale into the bones). Gameplay never reads the clips: punch reach and timing, the arrest and its five blows are as before.
 - Keep the map fixed: `R()` is one seeded sequence for the whole city. When the downloaded textures replace painted ones, `initMats`
   skips the exact number of random draws the painted ones would have used (`skip(717790)`, `skip(100600)`). If you change the painted
   road/paving/grass/ground code, re-measure those counts, or buildings and trees will move.

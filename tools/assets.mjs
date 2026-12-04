@@ -117,33 +117,62 @@ const PEOPLE = [
   ['jpKRgGDxhk', '51d5abdd-bb87-4b8d-9967-21738ffb8437', 'woman', 'Woman Casual'],
 ];
 const slotOf = n => /skin/i.test(n) ? 1 : /shirt|dress|jacket/i.test(n) ? 2 : /pant/i.test(n) ? 3 : /hair/i.test(n) ? 4 : 0;
+// the clips each walker keeps; the standing crowd is posed from frames of these on the low-poly copies (same bones, so those carry no clips)
+const KEEP = ['walk', 'run', 'idle', 'punch', 'swordslash', 'sitting'], KEEP_LO = [];
+// the protagonist (stage 6): Quaternius' "Business Man" (CC0), a suit jacket over a shirt and tie, on the 62-bone skeleton with
+// punches, kicks and a hit reaction. Parts carry slots the game colours: 1 skin, 2 jacket, 3 trousers, 4 hair, 5 shirt, 6 tie
+const HERO = ['JFrLIKqvCH', 'e599abbe-7d73-488c-9d7e-3ead281e705c', 'hero', 'Business Man'];
+const heroSlot = (m, part) => /skin/i.test(m) ? 1 : /suit/i.test(m) ? (/legs/i.test(part) ? 3 : 2) : /hair|eyebrow/i.test(m) ? 4 : /white/i.test(m) ? 5 : /tie/i.test(m) ? 6 : 0;
+const HERO_KEEP = ['idle', 'idle_neutral', 'walk', 'run', 'punch_left', 'punch_right', 'kick_right', 'hitrecieve', 'death', 'interact'];
+// join every skinned part of a model into one primitive (one draw call), with each part's colour in COLOR_0 and its slot in _SLOT.
+// Parts may sit on separate skins over the same bones: their joint numbers are mapped onto the first skin's
+function joinSkinned(doc, name, slot, legs = 0) {
+  const root = doc.getRoot(), nodes = root.listNodes().filter(n => n.getMesh() && n.getSkin()), skin = nodes[0].getSkin(), J0 = skin.listJoints();
+  const P = [], N = [], J = [], Wt = [], C = [], S = [], I = []; let base = 0, tris = 0;
+  for (const n of nodes) {
+    const js = n.getSkin().listJoints(), map = js.map(j => { const k = J0.indexOf(j) >= 0 ? J0.indexOf(j) : J0.findIndex(q => q.getName() === j.getName()); if (k < 0) throw new Error(`${name}: bone ${j.getName()} not on the first skin`); return k; });
+    if (n.getMatrix().some((v, i) => Math.abs(v - (i % 5 === 0 ? 1 : 0)) > 1e-5)) console.log(`  note: ${name} part ${n.getName()} has its own transform`);
+    for (const p of n.getMesh().listPrimitives()) {
+      const m = p.getMaterial(), col = m.getBaseColorFactor(), sl = slot(m.getName(), n.getName()), pa = p.getAttribute('POSITION'), na = p.getAttribute('NORMAL'), ja = p.getAttribute('JOINTS_0'), wa = p.getAttribute('WEIGHTS_0'), ix = p.getIndices(), cnt = pa.getCount();
+      for (let i = 0; i < cnt; i++) { P.push(...pa.getElement(i, [])); N.push(...na.getElement(i, [])); J.push(...ja.getElement(i, []).map(j => map[j])); Wt.push(...wa.getElement(i, [])); C.push(col[0], col[1], col[2]); S.push(sl); }
+      const k = ix ? ix.getCount() : cnt; for (let i = 0; i < k; i++) I.push(base + (ix ? ix.getScalar(i) : i)); base += cnt; tris += k / 3;
+    }
+  }
+  if (legs) { // bare legs (skin below the knee-length hem) take the trousers' or the dress's colour. Up is whichever of y, z is taller
+    const ext = [0, 1, 2].map(c => { let lo = 1e9, hi = -1e9; for (let i = c; i < P.length; i += 3) { lo = Math.min(lo, P[i]); hi = Math.max(hi, P[i]); } return [lo, hi]; }), up = ext[2][1] - ext[2][0] > ext[1][1] - ext[1][0] ? 2 : 1, [lo, hi] = ext[up];
+    for (let i = 0; i < S.length; i++) if (S[i] === 1 && P[i * 3 + up] < lo + (hi - lo) * .47) S[i] = legs; }
+  const buf = root.listBuffers()[0], acc = (t, a) => doc.createAccessor().setType(t).setArray(a).setBuffer(buf);
+  const pr = doc.createPrimitive().setAttribute('POSITION', acc('VEC3', new Float32Array(P))).setAttribute('NORMAL', acc('VEC3', new Float32Array(N)))
+    .setAttribute('JOINTS_0', acc('VEC4', new Uint16Array(J))).setAttribute('WEIGHTS_0', acc('VEC4', new Float32Array(Wt)))
+    .setAttribute('COLOR_0', acc('VEC3', new Float32Array(C))).setAttribute('_SLOT', acc('SCALAR', new Float32Array(S))).setIndices(acc('SCALAR', new Uint16Array(I)));
+  const mesh = doc.createMesh(name).addPrimitive(pr), mat = doc.createMaterial(name).setRoughnessFactor(.8); pr.setMaterial(mat);
+  nodes[0].setMesh(mesh).setName(name); for (const n of nodes.slice(1)) n.dispose();
+  for (const t of root.listTextures()) t.dispose();
+  return tris;
+}
+const clipName = a => a.getName().replace(/^.*\|/, '').replace(/^(Man|Female)_/, '').toLowerCase();
+const keepClips = (doc, keep) => { for (const a of doc.getRoot().listAnimations()) { const k = clipName(a); if (keep.includes(k)) a.setName(k); else { for (const s of a.listSamplers()) s.dispose(); /* their keyframe accessors can be shared with kept clips: prune() drops the orphans */ for (const c of a.listChannels()) c.dispose(); a.dispose(); } } };
 const JOBS = {
   async people() {
-    await MeshoptEncoder.ready;
+    await MeshoptEncoder.ready; await MeshoptSimplifier.ready;
     const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
-    for (const [pid, uuid, name, title, legs = 0] of PEOPLE) {
-      const doc = await io.read(await get(`https://static.poly.pizza/${uuid}.glb`, `people/${pid}.glb`)), root = doc.getRoot();
-      const nodes = root.listNodes().filter(n => n.getMesh() && n.getSkin()), skin = nodes[0].getSkin();
-      if (nodes.some(n => n.getSkin() !== skin)) throw new Error(name + ': parts on different skins');
-      const P = [], N = [], J = [], Wt = [], C = [], S = [], I = []; let base = 0, tris = 0;
-      for (const n of nodes) for (const p of n.getMesh().listPrimitives()) {
-        const m = p.getMaterial(), col = m.getBaseColorFactor(), sl = slotOf(m.getName()), pa = p.getAttribute('POSITION'), na = p.getAttribute('NORMAL'), ja = p.getAttribute('JOINTS_0'), wa = p.getAttribute('WEIGHTS_0'), ix = p.getIndices(), cnt = pa.getCount();
-        if (n.getMatrix().some((v, i) => Math.abs(v - (i % 5 === 0 ? 1 : 0)) > 1e-5)) console.log(`  note: ${name} part ${n.getName()} has its own transform`);
-        for (let i = 0; i < cnt; i++) { P.push(...pa.getElement(i, [])); N.push(...na.getElement(i, [])); J.push(...ja.getElement(i, [])); Wt.push(...wa.getElement(i, [])); C.push(col[0], col[1], col[2]); S.push(sl); }
-        const k = ix ? ix.getCount() : cnt; for (let i = 0; i < k; i++) I.push(base + (ix ? ix.getScalar(i) : i)); base += cnt; tris += k / 3;
+    for (const [pid, uuid, name, title, legs = 0] of [...PEOPLE, HERO]) {
+      const hero = name === 'hero', doc = await io.read(await get(`https://static.poly.pizza/${uuid}.glb`, `people/${pid}.glb`)), root = doc.getRoot();
+      const tris = joinSkinned(doc, name, hero ? heroSlot : slotOf, legs);
+      await doc.transform(prune(), prune(), weld(), dedup());
+      // the standing crowd (hundreds of people baked into district meshes) is posed from a lighter copy of each model
+      if (!hero) {
+        const lo = await io.readBinary(await io.writeBinary(doc)); keepClips(lo, KEEP_LO);
+        // the models are flat-shaded (every face its own vertices), so drop the normals and weld by position, or nothing can collapse; the game makes flat normals again
+        for (const p of lo.getRoot().listMeshes()[0].listPrimitives()) p.setAttribute('NORMAL', null);
+        await lo.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: .5, error: .02, lockBorder: false }), resample({ tolerance: 2e-4 }), prune(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
+        const lt = lo.getRoot().listMeshes()[0].listPrimitives()[0].getIndices().getCount() / 3;
+        await put(`people/${name}_lo.glb`, Buffer.from(await io.writeBinary(lo)));
+        credit(`people/${name}_lo.glb`, `https://poly.pizza/m/${pid}`, `"${title}" by Quaternius; simplified to ${lt} triangles for the standing crowd`);
+        console.log(`  ${name}_lo: ${lt} triangles`);
       }
-      if (legs) { // bare legs (skin below the knee-length hem) take the trousers' or the dress's colour. Up is whichever of y, z is taller
-        const ext = [0, 1, 2].map(c => { let lo = 1e9, hi = -1e9; for (let i = c; i < P.length; i += 3) { lo = Math.min(lo, P[i]); hi = Math.max(hi, P[i]); } return [lo, hi]; }), up = ext[2][1] - ext[2][0] > ext[1][1] - ext[1][0] ? 2 : 1, [lo, hi] = ext[up];
-        for (let i = 0; i < S.length; i++) if (S[i] === 1 && P[i * 3 + up] < lo + (hi - lo) * .47) S[i] = legs; }
-      const buf = root.listBuffers()[0], acc = (t, a) => doc.createAccessor().setType(t).setArray(a).setBuffer(buf);
-      const pr = doc.createPrimitive().setAttribute('POSITION', acc('VEC3', new Float32Array(P))).setAttribute('NORMAL', acc('VEC3', new Float32Array(N)))
-        .setAttribute('JOINTS_0', acc('VEC4', new Uint16Array(J))).setAttribute('WEIGHTS_0', acc('VEC4', new Float32Array(Wt)))
-        .setAttribute('COLOR_0', acc('VEC3', new Float32Array(C))).setAttribute('_SLOT', acc('SCALAR', new Float32Array(S))).setIndices(acc('SCALAR', new Uint16Array(I)));
-      const mesh = doc.createMesh(name).addPrimitive(pr), mat = doc.createMaterial(name).setRoughnessFactor(.8); pr.setMaterial(mat);
-      nodes[0].setMesh(mesh).setName(name); for (const n of nodes.slice(1)) n.dispose();
-      for (const a of root.listAnimations()) { const k = a.getName().replace(/^.*\|/, '').replace(/^(Man|Female)_/, '').toLowerCase(); if (['walk', 'run', 'idle'].includes(k)) a.setName(k); else a.dispose(); }
-      for (const t of root.listTextures()) t.dispose();
-      await doc.transform(prune(), prune(), weld(), dedup(), resample({ tolerance: 2e-4 }), prune(), meshopt({ encoder: MeshoptEncoder, level: 'medium' })); // EXT_meshopt_compression: the game decodes it
+      keepClips(doc, hero ? HERO_KEEP : KEEP);
+      await doc.transform(resample({ tolerance: 2e-4 }), prune(), meshopt({ encoder: MeshoptEncoder, level: 'medium' })); // EXT_meshopt_compression: the game decodes it
       const anims = root.listAnimations().map(a => a.getName());
       await put(`people/${name}.glb`, Buffer.from(await io.writeBinary(doc)));
       credit(`people/${name}.glb`, `https://poly.pizza/m/${pid}`, `"${title}" by Quaternius; parts joined into one mesh, recoloured in the game; clips: ${anims.join(', ')}`);

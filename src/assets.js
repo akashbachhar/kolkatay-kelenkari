@@ -36,7 +36,8 @@ export async function loadProps(renderer, lite) {
 export async function loadPeople() {
   try {
     const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), out = {};
-    await Promise.all(['man', 'suit', 'dress', 'woman'].map(async n => { out[n] = await L.loadAsync(`${ASSETS}people/${n}.glb`); }));
+    // the four walkers, their low-poly copies for the standing crowd (`man_lo`…), and the protagonist (`hero`)
+    await Promise.all(['man', 'suit', 'dress', 'woman', 'man_lo', 'suit_lo', 'dress_lo', 'woman_lo', 'hero'].map(async n => { out[n] = await L.loadAsync(`${ASSETS}people/${n}.glb`); }));
     return out;
   } catch (e) { console.warn('people models not loaded, using the drawn ones', e); return null; }
 }

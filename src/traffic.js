@@ -35,7 +35,7 @@ function bust(o, x, y, z) {
   if (o.woman) L.push(tint(new THREE.SphereGeometry(.06, 5, 4).translate(-.13, .6, 0), o.hair));
   return mergeGeometries(L).translate(x, y, z);
 }
-const BOY = { top: '#f6f6f3', skin: '#a06d49', hair: '#120d0a' }, DRV = () => ({ ...look(R, false), top: '#b9a77a' });
+const BOY = { top: '#e9dfc8', skin: '#a06d49', hair: '#120d0a' }, DRV = () => ({ ...look(R, false), top: '#b9a77a' });
 const crowd = (xs, zs, y, p = .8) => { const L = []; for (const x of xs) for (const z of zs) if (R() < p) L.push(bust(look(R), x + rr(-.1, .1), y, z)); return L; };
 
 function taxiKit() { // Hindustan Ambassador, the Kolkata yellow cab
@@ -217,8 +217,8 @@ export class Traffic {
     // motorbikes: a rider who can be turned off; the boy rides in his place
     { const nu = g => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); return g; }, rd = o => nu(bake(o, 'ride').rotateY(PI / 2).translate(-.36, .2, 0)), cols = [M.dark, M.red, M.blue, M.dark];
       const helm = () => nu(tint(new THREE.SphereGeometry(.135, 9, 7).translate(-.3, 1.52, 0), '#22252b'));
-      const PK = PARKED.filter(q => q.k === 5); if (PK.length) mk(bikeKit(false, M.dark), PK.length, .98, .34, park(PK, car(5, 9.5, 13)), { boy: rd({ top: '#ffffff', bottom: '#151518', hair: '#120d0a', skin: '#a06d49', shoe: '#1c1410', s: .96, ultra: false }) }); // standing at the kerb, no rider
-      cols.forEach((c, j) => mk(bikeKit(false, c), 5, .98, .34, car(5, 9.5, 13), { drv: mergeGeometries([rd({ ...look(R, false), s: .97 }), helm()]), boy: rd({ top: '#ffffff', bottom: '#151518', hair: '#120d0a', skin: '#a06d49', shoe: '#1c1410', s: .96, ultra: false }) })); }
+      const PK = PARKED.filter(q => q.k === 5); if (PK.length) mk(bikeKit(false, M.dark), PK.length, .98, .34, park(PK, car(5, 9.5, 13)), { boy: rd({ top: '#e9dfc8', bottom: '#ddd2ba', hair: '#120d0a', skin: '#a06d49', shoe: '#1c1410', full: true, s: .96, ultra: false }) }); // standing at the kerb, no rider
+      cols.forEach((c, j) => mk(bikeKit(false, c), 5, .98, .34, car(5, 9.5, 13), { drv: mergeGeometries([rd({ ...look(R, false), s: .97 }), helm()]), boy: rd({ top: '#e9dfc8', bottom: '#ddd2ba', hair: '#120d0a', skin: '#a06d49', shoe: '#1c1410', full: true, s: .96, ultra: false }) })); }
     mk(policeKit(), 5, 2.2, .96, () => ({ k: 6, own: true, hide: true, live: 1, x: 1e6, z: 1e6, a: 0, e: E[0], s: 0, vmax: 0 }));
     mk(tramKit(), 4, 9, 1.25, i => ({ k: 2, r: tr, i: 0, s: tr.len * (.1 + i * .22), dir: i % 2 ? 1 : -1, side: i % 2 ? 1 : -1, vmax: 6.5 }));
     for (const v of this.v) if (v.k === 1) { v.tag = busTag(v.route); scene.add(v.tag); }
