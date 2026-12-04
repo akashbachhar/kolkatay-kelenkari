@@ -7,7 +7,7 @@
 //    one-off clips (a punch, a kick, a lathi swing) take over the upper body, and the legs too when standing.
 //  - the standing crowd (hawkers, shopkeepers, customers, spectators) is baked (bakeModel()): a low-poly copy of each model
 //    is posed from a frame of a clip, coloured and merged by district in people.js.
-// Rigs keep the drawn figures' handles armL, armR, foreL, foreR, body, head (human.js) as plain objects whose rotation is
+// Rigs keep the drawn figures' handles armL, armR, foreL, foreR, body, head, legL, legR, shinL, shinR (human.js) as plain objects whose rotation is
 // added on top of the clip, in the figure's own frame, so code that poses the drawn people (the puja, the police, the
 // drivers) poses these too. If the models do not load, the drawn people are used everywhere.
 import * as THREE from 'three';
@@ -29,6 +29,7 @@ function bonesOf(scene) {
   scene.updateMatrixWorld(true); const by = n => scene.getObjectByName(n), x = n => by(n)?.getWorldPosition(v3).x ?? 0;
   const R = x('UpperArmL') < x('UpperArmR') ? 'L' : 'R', L = R === 'L' ? 'R' : 'L';
   return { armL: 'UpperArm' + R, armR: 'UpperArm' + L, foreL: 'LowerArm' + R, foreR: 'LowerArm' + L, body: 'Abdomen', head: 'Head',
+    legL: 'UpperLeg' + R, legR: 'UpperLeg' + L, shinL: 'LowerLeg' + R, shinR: 'LowerLeg' + L,
     handL: by('Palm' + R) ? 'Palm' + R : 'Wrist' + R, handR: by('Palm' + L) ? 'Palm' + L : 'Wrist' + L };
 }
 
@@ -105,7 +106,7 @@ const cupGeo = H => shape(new THREE.CylinderGeometry(.05 * H / 1.72, .036 * H / 
 const ACC = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55 });
 
 // the drawn figures' handles, laid over the clip: each handle's rotation turns its bone about its joint, in the figure's frame
-const HANDLES = ['body', 'head', 'armL', 'armR', 'foreL', 'foreR'];
+const HANDLES = ['body', 'head', 'armL', 'armR', 'foreL', 'foreR', 'legL', 'legR', 'shinL', 'shinR'];
 // H: [handle, bone, the clip's own rotation of the bone (kept so it can be put back)]. The mixer only writes a bone when the
 // clip's value changes, so a turned bone must get its clip rotation back before the next update, or the turns pile up
 function unlay(H) { for (const e of H) if (e[3]) { e[1].quaternion.copy(e[2]); e[3] = false; } }
