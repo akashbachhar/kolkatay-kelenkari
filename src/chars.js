@@ -106,11 +106,14 @@ const ACC = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55 
 
 // the drawn figures' handles, laid over the clip: each handle's rotation turns its bone about its joint, in the figure's frame
 const HANDLES = ['body', 'head', 'armL', 'armR', 'foreL', 'foreR'];
+// H: [handle, bone, the clip's own rotation of the bone (kept so it can be put back)]. The mixer only writes a bone when the
+// clip's value changes, so a turned bone must get its clip rotation back before the next update, or the turns pile up
+function unlay(H) { for (const e of H) if (e[3]) { e[1].quaternion.copy(e[2]); e[3] = false; } }
 function overlay(g, H) {
   let on = false; for (const [h] of H) if (h.rotation.x || h.rotation.y || h.rotation.z) { on = true; break; } if (!on) return;
   g.updateMatrixWorld(true); g.getWorldQuaternion(q1).invert();
   const pre = H.map(([h, b]) => (h.rotation.x || h.rotation.y || h.rotation.z) ? b.parent.getWorldQuaternion(new THREE.Quaternion()).premultiply(q1) : null);
-  H.forEach(([h, b], i) => { const P = pre[i]; if (!P) return; q2.setFromEuler(h.rotation); q3.copy(P).invert().multiply(q2).multiply(P); b.quaternion.premultiply(q3); });
+  H.forEach((e, i) => { const [h, b] = e, P = pre[i]; if (!P) return; (e[2] ||= new THREE.Quaternion()).copy(b.quaternion); e[3] = true; q2.setFromEuler(h.rotation); q3.copy(P).invert().multiply(q2).multiply(P); b.quaternion.premultiply(q3); });
 }
 // fix an object to a bone at a place given in the figure's frame (rest pose, metres)
 function attach(g, bone, obj, x = 0, y = 0, z = 0, rx = 0) {
@@ -148,7 +151,7 @@ export function rig(kit, n, pal, H, { lite = false, split = false } = {}) {
       if (one) { one.t += dt; if (one.t >= one.d) { W(one.as, 0); for (const a of one.as) a.stop(); one = null; } else { w = Math.min(1, one.t / one.fi, (one.d - one.t) / one.fo); wl = w * (1 - on); for (const a of one.as) a.time = one.t * one.ts; } }
       if (split) { W2(A.idle, (1 - on) * (1 - w), (1 - on) * (1 - wl)); W2(A.walk, walk * (1 - w), walk * (1 - wl)); W2(A.run, run * (1 - w), run * (1 - wl)); if (one) W2(one.as, w, wl); }
       else { W(A.idle, (1 - on) * (1 - w)); W(A.walk, walk * (1 - w)); W(A.run, run * (1 - w)); if (one) W(one.as, w); }
-      r.ph = phi * 2 * PI; r.t += dt; mixer.update(dt); overlay(g, HB);
+      r.ph = phi * 2 * PI; r.t += dt; unlay(HB); mixer.update(dt); overlay(g, HB);
     } };
   return r;
 }
@@ -167,10 +170,10 @@ export function makeCop(kit, o, lite) {
   const a = 2.69, st = attach(r.g, hand, new THREE.Mesh(lathi(), ACC), v3.x, v3.y + Math.cos(a) * .3, v3.z + Math.sin(a) * .3, a); st.castShadow = !lite; r.stick = st;
   return r;
 }
-// the protagonist: a cream linen suit over an aqua shirt, dark glasses (Quaternius' Business Man, recoloured)
+// the protagonist: a charcoal suit over an aqua shirt, dark glasses (Quaternius' Business Man, recoloured)
 export function makeHero(kit, lite) {
   const k = kit.hero; if (!k) return null; const H = HEIGHT.hero;
-  const r = rig(kit, 'hero', ['#a06d49', '#e9dfc8', '#ddd2ba', '#120d0a', '#2aa7a2', '#2aa7a2'], H, { lite, split: true });
+  const r = rig(kit, 'hero', ['#a06d49', '#26282e', '#1c1d21', '#120d0a', '#2aa7a2', '#2aa7a2'], H, { lite, split: true });
   attach(r.g, r.bone('head'), new THREE.Mesh(shadesGeo(k.head, H), ACC)); r.hero = true; return r;
 }
 

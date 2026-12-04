@@ -20,7 +20,7 @@ export class Player {
     this.heading = -PI / 2; this.yaw = PI / 2; this.pitch = .16; this.dist = 6.5; this.cd = 6.5; this.keys = {}; this.joy = { x: 0, y: 0 }; this.run = false; this.walk = false; this.speed = 0; this.edge = 0;
     this.zone = null; this.ride = false; this.car = null; // zone: a separate area (Dakshineswar); ride: on the ferry
     this.root = new THREE.Group(); scene.add(this.root);
-    // the protagonist: from the model, a cream linen suit over an aqua shirt and dark glasses (chars.js);
+    // the protagonist: from the model, a charcoal suit over an aqua shirt and dark glasses (chars.js);
     // drawn, a boy in a white checked shirt and black trousers
     this.rig = (kit && makeHero(kit, lite)) || makeFigure({ top: '#ffffff', bottom: '#151518', hair: '#120d0a', skin: '#a06d49', shoe: '#1c1410', map: checkTex(), s: .96, hi: true }); this.root.add(this.rig.g); this.stepN = 0; this.tt = 0; this.combo = 0;
     addEventListener('keydown', e => { if (e.repeat) return; this.keys[e.code] = true; if (e.code === 'KeyX') this.walk = !this.walk; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); });
