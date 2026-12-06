@@ -92,7 +92,7 @@ async function start() {
   let police; player.onStep = fast => sound.step(fast);
   player.onPunch = (x, z, fx, fz) => { // a person or an officer within reach falls; any officer within 50 m makes it a case
     const who = people.hitAt(x, z, fx, fz, sound), cop = who ? null : police.hitAt(x, z, fx, fz); sound.punch(!!(who || cop));
-    if (who) { Score.add(PTS.person, 'পাবলিক ক্যালানো'); police.offence(who.x, who.z, 'person'); }
+    if (who) { Score.add(PTS.person, 'Hit a passer-by'); police.offence(who.x, who.z, 'person'); }
   };
   const props = makeProps(scene, await propsP, TOUCH); // after the buildings, stalls and standing people, so props keep clear of them
   const ferry = new Ferry(scene, player, hud, sound); if (Q.get('zone') === 'dak') ferry.jump('dak');
@@ -111,14 +111,21 @@ async function start() {
   // before play: what earns points, the places to find, the controls
   Score.load();
   { const pgs = [...document.querySelectorAll('#intro .pg')]; let pi = -1;
-    $('places').innerHTML = LM.map(l => `<span class="${Score.found.has(l.n) ? 'ok' : ''}">${l.bn || l.n}</span>`).join('');
+    $('places').innerHTML = LM.map(l => `<span class="${Score.found.has(l.n) ? 'ok' : ''}">${l.n}</span>`).join('');
     $('ctl').innerHTML = document.querySelector('#keys .kb').innerHTML; { const t = $('ctl2'); t.id = 'ctl'; t.className = 'tc'; t.innerHTML = document.querySelector('#keys .tc').innerHTML; }
-    const page = () => { sound.start(); pi++; if (pi >= pgs.length) { ov.classList.remove('pages'); return go(); } ov.classList.add('pages'); pgs.forEach((e, i) => e.classList.toggle('on', i === pi)); $('pgno').textContent = `${Score.BN(pi + 1)} / ${Score.BN(pgs.length)}`; $('next').textContent = pi === pgs.length - 1 ? 'খেলা শুরু ▶' : 'পরের পাতা ›'; };
+    const page = () => { sound.start(); pi++; if (pi >= pgs.length) { ov.classList.remove('pages'); return go(); } ov.classList.add('pages'); pgs.forEach((e, i) => e.classList.toggle('on', i === pi)); $('pgno').textContent = `${Score.BN(pi + 1)} / ${Score.BN(pgs.length)}`; $('next').textContent = pi === pgs.length - 1 ? 'Start ▶' : 'Next ›'; };
     window.kkPage = page; $('next').onclick = page; }
   $('play').onclick = () => window.kkPage(); dom.addEventListener('click', () => { if (playing && !police.busted && document.pointerLockElement !== dom) lock(); });
   window.kkLock = lock;
-  document.addEventListener('pointerlockchange', () => { if (playing && !TOUCH && !police.busted && document.pointerLockElement !== dom) $('paused').classList.add('on'); else $('paused').classList.remove('on'); });
-  addEventListener('keydown', e => { if (e.code === 'KeyM' && playing) hud.toggleMap(); if (e.code === 'KeyC' && playing) hud.toggleHelp(); if (e.code === 'KeyP' && playing) hud.togglePlaces(); if (e.code === 'KeyN' && playing) note({ on: 'Music & sound on', nomusic: 'Music off', off: 'All sound off' }[sound.cycle()]); if (e.code === 'Enter' && !playing) window.kkPage(); });
+  // Esc (the mouse let go) pauses the whole game: the world stops, sound is suspended, and no key, click, look or zoom does
+  // anything until a click on the game takes the mouse again
+  let paused = false;
+  const pause = on => {
+    if (on === paused) return; paused = on; player.paused = drive.paused = on; $('paused').classList.toggle('on', on);
+    if (on) { player.keys = {}; player.joy.x = player.joy.y = 0; } if (sound.ctx) on ? sound.ctx.suspend() : sound.ctx.resume(); if (!on) clock.getDelta();
+  };
+  document.addEventListener('pointerlockchange', () => pause(playing && !TOUCH && !police.busted && document.pointerLockElement !== dom));
+  addEventListener('keydown', e => { if (paused) return; if (e.code === 'KeyM' && playing) hud.toggleMap(); if (e.code === 'KeyC' && playing) hud.toggleHelp(); if (e.code === 'KeyP' && playing) hud.togglePlaces(); if (e.code === 'KeyN' && playing) note({ on: 'Music & sound on', nomusic: 'Music off', off: 'All sound off' }[sound.cycle()]); if (e.code === 'Enter' && !playing) window.kkPage(); });
   const fit = () => { camera.aspect = innerWidth / innerHeight; camera.fov = innerWidth < innerHeight ? 72 : 58; camera.updateProjectionMatrix(); fx.size(); };
   addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250)); fit();
   if (Q.has('auto')) go();
@@ -151,7 +158,7 @@ async function start() {
   };
   let ft = 0, fn = 0, warm = 0; fx.auto = !Q.has('gfx');
   renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); const l = $('load'); ov.classList.remove('hide', 'pages'); $('play').style.display = 'none'; l.style.display = 'block'; l.textContent = 'The graphics ran out of memory. Close other tabs and reload.'; });
-  renderer.setAnimationLoop(() => { const raw = clock.getDelta(), dt = Math.min(.05, raw); if (window.kkManual) return; frame(dt);
+  renderer.setAnimationLoop(() => { const raw = clock.getDelta(), dt = Math.min(.05, raw); if (window.kkManual || paused) return; frame(dt);
     if (playing && fx.auto && fx.tier > 0 && document.visibilityState === 'visible' && raw < .5) { if ((warm += raw) > 1.5) { ft += raw; fn++; if (ft > 2.5) { if (fn / ft < 32) { fx.set(fx.tier - 1); gfxNote(); warm = 0; } ft = fn = 0; } } } });
   Object.assign(window.kk, { fx, collide, step: (dt, skip) => frame(dt, skip), LM, ROADS, BRIDGE, DAK, COPS, go: () => go() });
   await prog(84, 'Warming up…');

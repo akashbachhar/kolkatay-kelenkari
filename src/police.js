@@ -36,13 +36,13 @@ export class Police {
     if (this.busted || this.pl.ride || this.cool > 0) return;
     if (!this.o.some(o => Math.hypot(o.x - x, o.z - z) < reach)) return;
     this.cool = 1.5; this.cases++; if (this.cases === 1) this.origin = [x, z];
-    Score.add(PTS.case, 'কেস খেলে');
+    Score.add(PTS.case, 'New case');
     if (this.cases >= 3 && !this.hot) this.hot = HOT;
     this.wanted = true; this.snd.whistle(); this.stars();
-    this.hud.toast(`<small>${['', 'CASE 1', 'CASE 2', 'CASE 3'][Math.min(3, this.cases)]} · পুলিশ দেখে ফেলেছে!</small>${what === 'steal' ? 'Police saw you steal a car' : what === 'officer' ? 'You hit a police officer!' : `Police saw you hit a ${what}`}`);
+    this.hud.toast(`<small>${['', 'CASE 1', 'CASE 2', 'CASE 3'][Math.min(3, this.cases)]}</small>${what === 'steal' ? 'Police saw you steal a car' : what === 'officer' ? 'You hit a police officer!' : `Police saw you hit a ${what}`}`);
   }
   stars() { const n = Math.min(3, this.cases); document.querySelectorAll('#wanted i').forEach((e, i) => e.classList.toggle('on', i < n)); }
-  clear(msg) { if (msg && this.cases > 0) Score.add(PTS.dropped, 'কেস খারিজ'); this.wanted = false; this.cases = 0; this.hot = 0; this.stars(); for (const o of this.o) if (o.chase) { o.chase = false; o.back = true; } if (msg) this.hud.toast(msg); }
+  clear(msg) { if (msg && this.cases > 0) Score.add(PTS.dropped, 'Cases dropped'); this.wanted = false; this.cases = 0; this.hot = 0; this.stars(); for (const o of this.o) if (o.chase) { o.chase = false; o.back = true; } if (msg) this.hud.toast(msg); }
   arrest(o) {
     this.busted = true; this.clear(); Score.add(-PTS.busted, 'ধরা পড়লে'); if (this.pl.car) this.dr.toggle(true); this.pl.held = true; this.pl.keys = {}; this.pl.vel.set(0, 0, 0); this.snd.whistle();
     document.exitPointerLock?.();
@@ -74,7 +74,7 @@ export class Police {
     if (b.fall && b.t - b.fall > 1.4 && !b.shown) { b.shown = true; document.exitPointerLock?.(); $('busted').classList.add('on'); }
   }
 
-  knock(o, fx, fz) { Score.add(PTS.cop, 'পুলিশ ক্যালানো'); o.down = 6; o.fx = fx; o.fz = fz; this.snd.yelp(o.x, o.z); this.offence(o.x, o.z, 'officer'); }
+  knock(o, fx, fz) { Score.add(PTS.cop, 'Hit a police officer'); o.down = 6; o.fx = fx; o.fz = fz; this.snd.yelp(o.x, o.z); this.offence(o.x, o.z, 'officer'); }
   hitAt(x, z, fx, fz) { let best = null, bd = .95; for (const o of this.o) { if (!o.rig || o.down > 0) continue; const d = Math.hypot(o.x - x, o.z - z); if (d < bd) { bd = d; best = o; } } if (best) this.knock(best, fx * 2.2, fz * 2.2); return best; }
   carHit(v) { // a moving car knocks down any officer it touches
     const sp = v.sp; if (Math.abs(sp) < 1.5) return 0; const c = Math.cos(v.a), s = Math.sin(v.a); let n = 0;
@@ -131,8 +131,8 @@ export class Police {
       if (away) { for (const o of this.o) if (o.chase) { o.chase = false; o.back = true; } } else if (this.was) this.origin = [p.x, p.z];
       this.was = away;
       if (away) { if (this.hot && (this.hot -= dt) <= 0) this.clear('x'); }
-      else if (this.hot) { if ((this.hot -= dt) <= 0) this.clear('<small>মামলা খারিজ</small>The police gave up'); }
-      else if (Math.hypot(p.x - this.origin[0], p.z - this.origin[1]) > ESCAPE) this.clear('<small>মামলা খারিজ</small>The police lost you');
+      else if (this.hot) { if ((this.hot -= dt) <= 0) this.clear('<small>CASES DROPPED</small>The police gave up'); }
+      else if (Math.hypot(p.x - this.origin[0], p.z - this.origin[1]) > ESCAPE) this.clear('<small>CASES DROPPED</small>The police lost you');
       if (this.wanted && !away && this.cases < 3 && (this.sir -= dt) < 0) { this.sir = .5; this.snd.siren(); }
     }
   }

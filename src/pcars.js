@@ -21,8 +21,14 @@ export class PoliceCars {
     const out = []; for (let i = b.id; i >= 0; i = prev[i]) out.unshift([N[i].x, N[i].z]); return out;
   }
   plan(c, tx, tz) { const p = this.route(this.node(c.x, c.z), this.node(tx, tz)); if (p.length > 1 && Math.hypot(p[1][0] - c.x, p[1][1] - c.z) < Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]) + 4) p.shift(); p.push([tx, tz]); c.path = p; c.re = 1.6; }
-  place(c, far) { // bring a car on at a junction out of sight of the player, already pointing along the way to him
-    const p = this.pl.pos, cand = this.nodes.filter(n => { const d = Math.hypot(n.x - p.x, n.z - p.z); return d > (far ? 170 : 120) && d < (far ? 330 : 260) && !this.cars.some(o => o !== c && !o.hide && Math.hypot(o.x - n.x, o.z - n.z) < 30); });
+  place(c, far) { // bring a car on at a junction near the player but out of his sight, already pointing along the way to him
+    // (60–170 m: they used to come on 120–330 m away and took far too long to arrive). Hidden: a building between the two.
+    // When he is driving fast, junctions ahead of him first, so the car cuts him off instead of trailing behind
+    const p = this.pl.pos, car = this.pl.car, fx = car ? Math.cos(car.a) : 0, fz = car ? -Math.sin(car.a) : 0, fast = car && Math.abs(car.sp) > 8;
+    const hidden = (n, d) => { for (let s = 6; s < d - 4; s += 5) if (solid(p.x + (n.x - p.x) * s / d, 1.5, p.z + (n.z - p.z) * s / d)) return true; return false; };
+    const ok = this.nodes.filter(n => { const d = Math.hypot(n.x - p.x, n.z - p.z); return d > (far ? 70 : 60) && d < (far ? 170 : 150) && !this.cars.some(o => o !== c && !o.hide && Math.hypot(o.x - n.x, o.z - n.z) < 30); });
+    const hid = ok.filter(n => hidden(n, Math.hypot(n.x - p.x, n.z - p.z))), ahead = fast ? hid.filter(n => (n.x - p.x) * fx + (n.z - p.z) * fz > 0) : [];
+    const cand = ahead.length ? ahead : hid.length ? hid : ok;
     const n = cand.length ? cand[(Math.random() * cand.length) | 0] : this.node(COPS.hq?.[0] ?? p.x + 200, COPS.hq?.[1] ?? p.z);
     Object.assign(c, { x: n.x, z: n.z, sp: 6, st: 'chase', hide: false, stuck: 0, rev: 0, near: 0, kt: 0, jam: 0, ck: 0, cx: undefined, cz: undefined }); this.plan(c, p.x, p.z);
     const q = c.path[Math.min(1, c.path.length - 1)]; c.a = Math.atan2(-(q[1] - c.z), q[0] - c.x);
@@ -48,7 +54,7 @@ export class PoliceCars {
     const pl = this.pl, p = pl.pos, car = pl.car, busted = this.po.busted; this.t += dt; want = away ? 0 : Math.min(MAXC, want);
     const live = this.cars.filter(c => c.st === 'chase');
     if (!busted) {
-      if (live.length < want && (this.spawnT -= dt) <= 0) { const c = this.cars.find(q => q.st !== 'chase'); if (c) { this.recall(c); this.place(c, live.length > 0); this.spawnT = 3.5; } }
+      if (live.length < want && (this.spawnT -= dt) <= 0) { const c = this.cars.find(q => q.st !== 'chase'); if (c) { this.recall(c); this.place(c, live.length > 0); this.spawnT = 1.2; } } // each new case's car joins within a second or so
       if (live.length > want) for (const c of live.slice(want)) { c.st = 'return'; this.recall(c); c.path = null; }
     }
     const pv = car ? Math.abs(car.sp) : pl.speed || 0, pfx = car ? Math.cos(car.a) : Math.sin(pl.heading), pfz = car ? -Math.sin(car.a) : Math.cos(pl.heading);
@@ -68,7 +74,7 @@ export class PoliceCars {
       }
       chasing++; nearest = Math.min(nearest, d);
       if (busted) { c.sp *= 1 - Math.min(1, 5 * dt); continue; }
-      if (d > 460 || (c.jam >= 3 && d > 90)) { this.recall(c); this.place(c, true); c.jam = 0; continue; } // lost him, or wedged somewhere out of sight: come in again from nearer
+      if (d > 360 || (c.jam >= 3 && d > 90)) { this.recall(c); this.place(c, true); c.jam = 0; continue; } // lost him, or wedged somewhere out of sight: come in again from nearer
       if (c.out) { // parked, officers on foot; if he gets away they pile back in
         c.sp *= 1 - Math.min(1, 6 * dt); c.roll = 0;
         if (d > 55 || (car && pv > 9 && d > 26 && !pinned)) { this.recall(c); c.near = 0; c.re = 0; }
@@ -79,7 +85,7 @@ export class PoliceCars {
       if (d < 15 && (!car || pv < 3.2 || pinned)) { c.sp *= 1 - Math.min(1, 8 * dt); c.roll = 0; if ((c.near += dt) > (car ? .6 : .3)) this.deploy(c); continue; } else c.near = Math.max(0, c.near - dt);
       // where to aim: straight at him when there is a clear run, otherwise along the roads
       let clear = d < 55; if (clear) for (let s = 4; s < d - 2; s += 4) if (solid(c.x + (p.x - c.x) * s / d, 1, c.z + (p.z - c.z) * s / d)) { clear = false; break; }
-      let ax, az, vmax = 24;
+      let ax, az, vmax = d > 90 ? 30 : 24; // flat out while still far off
       if (clear) { const lead = car ? Math.min(14, pv * .55) + (d < 30 && pv > 6 ? 5 : 0) : 0; ax = p.x + pfx * lead; az = p.z + pfz * lead; c.path = null; if (!car) vmax = d < 22 ? 9 : 16; else if (d < 9 && pv < 6) vmax = 5; }
       else { if (!c.path || (c.re -= dt) <= 0) this.plan(c, p.x, p.z); while (c.path.length > 1 && Math.hypot(c.path[0][0] - c.x, c.path[0][1] - c.z) < 11) c.path.shift(); [ax, az] = c.path[0]; }
       this.drive(c, ax, az, vmax, dt);

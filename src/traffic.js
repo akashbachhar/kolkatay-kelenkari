@@ -38,9 +38,16 @@ function bust(o, x, y, z) {
 const BOY = { top: '#26282e', skin: '#a06d49', hair: '#120d0a' }, DRV = () => ({ ...look(R, false), top: '#b9a77a' });
 const crowd = (xs, zs, y, p = .8) => { const L = []; for (const x of xs) for (const z of zs) if (R() < p) L.push(bust(look(R), x + rr(-.1, .1), y, z)); return L; };
 
-function taxiKit() { // Hindustan Ambassador, the Kolkata yellow cab
+// inside: the player's own cab for first person, without the dark lid over the cabin and the stand-in seats (drive.js fits it out)
+export function taxiKit(inside = false) { // Hindustan Ambassador, the Kolkata yellow cab
   const k = new Kit(), Y = M.yellow, CH = M.chrome, sp = (a, b, c) => new THREE.SphereGeometry(1, 14, 10).scale(a, b, c);
   k.loft(Y, [[-2.2, .5, .52, .84], [-2.1, .7, .4, .97], [-1.75, .8, .32, 1.04], [-1, .85, .29, 1.05], [.7, .85, .29, 1.04], [1.3, .83, .3, 1], [1.85, .78, .34, .95], [2.08, .68, .42, .88], [2.17, .5, .5, .8]], 4, 24);
+  if (inside) { // the body is one closed shape up to the sill: cut the cabin out of its top so the seats and the floor show
+    const list = k.parts.get(Y), g = list[list.length - 1], p = g.attributes.position.array, keep = [];
+    for (let i = 0; i < p.length; i += 9) { const x = (p[i] + p[i + 3] + p[i + 6]) / 3, y = (p[i + 1] + p[i + 4] + p[i + 7]) / 3, z = (p[i + 2] + p[i + 5] + p[i + 8]) / 3; if (!(y > .9 && Math.abs(z) < .8 && x > -1.5 && x < .95)) keep.push(i / 9); }
+    const out = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(g.attributes)) { const s = a.itemSize, arr = new a.array.constructor(keep.length * 3 * s); keep.forEach((t, j) => arr.set(a.array.subarray(t * 3 * s, t * 3 * s + 3 * s), j * 3 * s)); out.setAttribute(n, new THREE.BufferAttribute(arr, s)); }
+    list[list.length - 1] = out;
+  }
   k.add(Y, sp(.78, .12, .52), 1.4, .96, 0); // bonnet crown
   for (const s of [-1, 1]) {
     k.add(Y, sp(.6, .2, .2), 1.62, .84, s * .67); k.add(Y, sp(.6, .19, .17), -1.55, .8, s * .71); // wings
@@ -55,7 +62,9 @@ function taxiKit() { // Hindustan Ambassador, the Kolkata yellow cab
   k.box(CH, .13, .11, 1.72, 2.24, .36, 0); k.box(CH, .13, .11, 1.72, -2.25, .38, 0); for (const z of [-.45, .45]) { k.box(CH, .08, .22, .07, 2.3, .32, z); k.box(CH, .08, .22, .07, -2.31, .34, z); }
   k.loft(M.cglass, [[-1.5, .6, .8, 1.08], [-1.12, .715, .8, 1.5], [-.6, .74, .8, 1.57], [.3, .74, .8, 1.57], [.72, .715, .8, 1.5], [1.1, .64, .8, 1.06]], 4, 20);
   k.loft(Y, [[-1.22, .6, 1.42, 1.5], [-1.06, .715, 1.45, 1.56], [-.6, .755, 1.5, 1.6], [.3, .755, 1.5, 1.6], [.68, .72, 1.45, 1.56], [.82, .6, 1.42, 1.5]], 3, 20);
-  k.box(M.dark, 2.35, .03, 1.42, -.2, 1.035, 0); k.box(M.seatr, .12, .34, 1.34, -.08, 1.03, 0); k.box(M.seatr, .14, .36, 1.34, -1.02, 1.03, 0); k.box(M.dark, .22, .1, 1.3, .86, 1.03, 0);
+  // the fare meter on the left front wing, by the windscreen, with its flag up (for hire)
+  k.box(M.dark, .12, .17, .15, 1.16, .97, -.56); k.box(M.P.cream, .005, .07, .11, 1.098, 1.05, -.56); k.beam(CH, [1.16, 1.14, -.56], [1.16, 1.3, -.56], .012); k.box(M.red, .015, .08, .13, 1.16, 1.24, -.49);
+  if (!inside) { k.box(M.dark, 2.35, .03, 1.42, -.2, 1.035, 0); k.box(M.seatr, .12, .34, 1.34, -.08, 1.03, 0); k.box(M.seatr, .14, .36, 1.34, -1.02, 1.03, 0); k.box(M.dark, .22, .1, 1.3, .86, 1.03, 0); }
   k.box(Y, .34, .13, .15, .1, 1.6, 0); k.sign('WB 04 F 1947', .5, .13, 2.315, .415, 0, PI / 2, '#f4f1e8', '#141414'); k.sign('WB 04 F 1947', .5, .13, -2.325, .435, 0, -PI / 2, '#f4f1e8', '#141414');
   return k;
 }
@@ -226,9 +235,16 @@ export class Traffic {
   }
   put(v) {
     // only vehicles within sight are drawn: each kind's instances are packed into the first s.n slots every frame
-    const m = this.m, s = v.set, far = v.hide || (v.x - this.px) ** 2 + (v.z - this.pz) ** 2 > 380 * 380; if (v.tag) v.tag.visible = !far; if (far) return; const idx = s.n++;
+    const s = v.set, far = v.hide || (v.x - this.px) ** 2 + (v.z - this.pz) ** 2 > 380 * 380; if (v.tag) v.tag.visible = !far; if (far) { v.slot = -1; return; }
+    v.slot = s.n++; this.draw(v);
+  }
+  // the player's vehicle again, after drive.js has moved it this frame: otherwise it is drawn where it was a frame ago and the
+  // hero (seated after the move) sits ahead of it and turned further, sliding off a bike in every turn
+  redraw(v) { if (!(v.slot >= 0)) return; this.draw(v); const s = v.set; for (const im of [...s.ims, ...(s.fr || []), s.drv, s.pas, s.boy]) if (im) im.instanceMatrix.needsUpdate = true; }
+  draw(v) {
+    const m = this.m, s = v.set, idx = v.slot;
     m.position.set(v.x, 0, v.z); m.rotation.set(v.roll || 0, v.a, 0); m.updateMatrix();
-    for (const im of s.ims) im.setMatrixAt(idx, m.matrix);
+    for (const im of s.ims) im.setMatrixAt(idx, v.inside ? ZERO : m.matrix); // v.inside: first person in a taxi, whose open cabin drive.js draws instead
     if (v.tag) { v.tag.position.set(v.x, 0, v.z); v.tag.rotation.set(v.roll || 0, v.a, 0); }
     if (s.drv) s.drv.setMatrixAt(idx, v.own ? ZERO : m.matrix); if (s.boy) s.boy.setMatrixAt(idx, v.me && !v.hero ? m.matrix : ZERO); // v.hero: the hero model sits there instead (drive.js)
     if (s.fr) { const f = Math.floor(((v.ph || 0) / (PI * 2)) * s.fr.length) % s.fr.length; s.fr.forEach((im, i) => im.setMatrixAt(idx, i === f ? m.matrix : ZERO)); }

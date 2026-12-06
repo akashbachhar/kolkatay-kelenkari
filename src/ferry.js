@@ -45,7 +45,7 @@ export class Ferry {
   start() {
     const to = this.at === 'city' ? 'dak' : 'city'; this.run = { legs: to === 'dak' ? [this.P1, this.P2] : [this.R2, this.R1], i: 0, s: 0, el: 0, to };
     { const pl = this.pl; this.c0 = [pl.dist, pl.pitch]; pl.dist = 13; pl.pitch = .5; } // a high view over the launch, clear of its awning and funnel
-    this.pl.ride = true; this.snd.ship(); this.hud.toast(to === 'dak' ? '<small>FERRY</small>Babughat → Dakshineswar<i>বাবুঘাট → দক্ষিণেশ্বর</i>' : '<small>FERRY</small>Dakshineswar → Babughat<i>দক্ষিণেশ্বর → বাবুঘাট</i>');
+    this.pl.ride = true; this.snd.ship(); this.hud.toast(to === 'dak' ? '<small>FERRY</small>Babughat → Dakshineswar' : '<small>FERRY</small>Dakshineswar → Babughat');
   }
   update(dt, t, playing) {
     const pl = this.pl, r = this.run;

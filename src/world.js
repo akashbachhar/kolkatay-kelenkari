@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { lean, M, T, R, rr, pick, PI, surface, TINT, isLite, wallPatch } from './kit.js';
+import { lean, M, T, R, rr, pick, PI, surface, TINT, isLite, wallPatch, rng } from './kit.js';
 import { plantTrees, TREE_T } from './trees.js';
 import { TILE } from './assets.js';
 import { BANK, RIVER_W, WATER_Y, bankX, ROADS, MAIDAN, TRAM, X0, X1, Z0, Z1, LAT0, LON0, DAK } from './data.js';
@@ -105,7 +105,12 @@ export function buildWorld(scene) {
   // neighbours along a street overlap, and walls or roofs on the very same plane flicker (z-fighting): every building is set back
   // and raised by a small step in turn, so no two share a plane (a counter, not R(), so nothing else in the city moves)
   let nb = 0;
-  const fill = (x0, x1, z0, z1, far) => { for (let gx = x0 + 16; gx < x1 - 10; gx += 27) for (let gz = z0 + 16; gz < z1 - 10; gz += 27) {
+  // rnd: the random numbers (R, the city's sequence, unless given); lanes: leave a grid of streets (where there are no real roads);
+  // solid: colliders; tk: where the roof water tanks go
+  const fill = (x0, x1, z0, z1, far, { rnd = R, lanes = false, solid = true, tk = tanks } = {}) => {
+    const rr = (a, b) => a + rnd() * (b - a), pick = a => a[(rnd() * a.length) | 0], R = rnd; // the same draws as kit.js's rr/pick
+    for (let gx = x0 + 16, ix = 0; gx < x1 - 10; gx += 27, ix++) for (let gz = z0 + 16, iz = 0; gz < z1 - 10; gz += 27, iz++) {
+    if (lanes && (ix % 5 === 2 || iz % 4 === 1)) continue;
     let x = gx + rr(-5, 5), z = gz + rr(-5, 5);
     const w = rr(15, 24), d = rr(13, 22), nr = nearestRoad(x, z), stag = nb++ % 3;
     let rot = 0;
@@ -130,21 +135,44 @@ export function buildWorld(scene) {
     }
     const rc = [.42 * t, .41 * t, .4 * t];
     for (const i of [0, 1, 2, 0, 2, 3]) { RF.p.push(C[i][0], h, C[i][1]); RF.n.push(0, 1, 0); RF.u.push(0, 0); RF.c.push(...rc); }
-    if (!west) { addBox(x, z, w, d, rot, h); if (R() < .6) tanks.push([x + rr(-3, 3), h, z + rr(-3, 3)]); }
+    if (!west) { if (solid) addBox(x, z, w, d, rot, h); if (R() < .6) tk.push([x + rr(-3, 3), h, z + rr(-3, 3)]); }
   } };
   fill(X0, X1, Z0, Z1); fill(DAK.bx - RIVER_W - 330, DAK.bx + 520, DAK.z - 430, DAK.z + 430, true);
   // with the real plaster (stage 3): every painted house gets its grain and relief, monsoon stains and drips under the ledges;
   // the office block less; the glass towers none. Shop fronts get dirt along the bottom, roofs their stains
   const wp = (mt, o) => S?.plaster ? wallPatch(mt, { set: S.plaster, tile: TILE.plaster, ...o }) : mt;
-  FB.forEach((o, i) => { const f = T.fac[i], mt = new THREE.MeshStandardMaterial(f.orm ? { map: f.map, normalMap: f.normalMap, roughnessMap: f.orm, metalnessMap: f.orm, roughness: 1, metalness: 1, emissive: '#ffffff', emissiveMap: f.emissiveMap, emissiveIntensity: 2.6, vertexColors: true } : { map: f.map, vertexColors: true, roughness: i === 3 ? .35 : .9, metalness: i === 3 ? .3 : 0 });
-    add(geo(o), i === 3 ? mt : wp(mt, i === 2 ? { k: .25, grime: .55, floors: true } : { k: .38, grime: 1, floors: true }), true); });
-  add(geo(SH), wp(new THREE.MeshStandardMaterial(T.shops.emissiveMap ? { map: T.shops.map, emissive: '#ffffff', emissiveMap: T.shops.emissiveMap, emissiveIntensity: 1.1, roughness: .8 } : { map: T.shops.map, roughness: .85 }), { set: null, grime: .55 }), true);
-  add(geo(RF), wp(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 }), { k: .45, grime: .9 }), true);
+  const FM = FB.map((o, i) => { const f = T.fac[i], mt = new THREE.MeshStandardMaterial(f.orm ? { map: f.map, normalMap: f.normalMap, roughnessMap: f.orm, metalnessMap: f.orm, roughness: 1, metalness: 1, emissive: '#ffffff', emissiveMap: f.emissiveMap, emissiveIntensity: 2.6, vertexColors: true } : { map: f.map, vertexColors: true, roughness: i === 3 ? .35 : .9, metalness: i === 3 ? .3 : 0 });
+    return i === 3 ? mt : wp(mt, i === 2 ? { k: .25, grime: .55, floors: true } : { k: .38, grime: 1, floors: true }); });
+  const SM = wp(new THREE.MeshStandardMaterial(T.shops.emissiveMap ? { map: T.shops.map, emissive: '#ffffff', emissiveMap: T.shops.emissiveMap, emissiveIntensity: 1.1, roughness: .8 } : { map: T.shops.map, roughness: .85 }), { set: null, grime: .55 });
+  const RM = wp(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 }), { k: .45, grime: .9 });
+  const emit = () => { FB.forEach((o, i) => { if (o.p.length) add(geo(o), FM[i], true); Object.assign(o, A()); }); if (SH.p.length) add(geo(SH), SM, true); if (RF.p.length) add(geo(RF), RM, true); Object.assign(SH, A()); Object.assign(RF, A()); };
+  emit();
+  // ── north of the city to Dakshineswar (Cossipore, Baranagar; Howrah, Bally across the river): the same old low houses in
+  // blocks between a grid of lanes, so the ferry ride and the view north are not open ground. Seen, never walked (past the city
+  // limit): no colliders. Its own random numbers, so the city's sequence is untouched; its own meshes, so from the city it is
+  // culled when not in view and never drawn into the shadows
+  const gz0 = DAK.z + 430, gz1 = Z0, gx0 = DAK.bx - 870, gx1 = DAK.bx + 850, gtk = [], gtr = [], grnd = rng(7311);
+  fill(gx0, gx1, gz0, gz1, true, { rnd: grnd, lanes: true, solid: false, tk: gtk }); emit();
+  { // the lanes: asphalt strips along the gaps in the grid, both banks, not over the river
+    const L = { p: [], n: [], u: [] }, tr = rng(919), strip = (ax, az, bx, bz, w) => { const l = Math.hypot(bx - ax, bz - az); if (l < 20) return; const nx = -(bz - az) / l * w / 2, nz = (bx - ax) / l * w / 2;
+      for (const [x, z] of [[ax - nx, az - nz], [bx - nx, bz - nz], [bx + nx, bz + nz], [ax - nx, az - nz], [bx + nx, bz + nz], [ax + nx, az + nz]]) { L.p.push(x, .03, z); L.n.push(0, 1, 0); L.u.push(x / 8, z / 8); }
+      for (let s = 25; s < l - 11; s += sp) for (const sd of [-1, 1]) if (tr() < pt) { const t = s / l, k = sd * 1.75; gtr.push([ax + (bx - ax) * t + nx * k, az + (bz - az) * t + nz * k, .8 + tr() * .5]); } }; // trees along the sides
+    let sp = 50, pt = .3; // a tree here and there along the lanes (they are most of what this district costs to draw)
+    const east = bankX(gz0) + 26, westE = bankX(gz0) - RIVER_W - 14;
+    for (let gx = gx0 + 16, ix = 0; gx < gx1 - 10; gx += 27, ix++) if (ix % 5 === 2 && (gx > east || gx < westE)) strip(gx, gz0, gx, gz1 + 8, 9);
+    for (let gz = gz0 + 16, iz = 0; gz < gz1 - 10; gz += 27, iz++) if (iz % 4 === 1) { const b = bankX(gz); strip(gx0, gz, b - RIVER_W - 14, gz, 9); strip(b + 26, gz, gx1, gz, 9); }
+    // the riverside roads, along the embankment on both banks, more trees on them
+    sp = 20; pt = .45;
+    for (let z = gz0; z < gz1; z += 40) { const z2 = Math.min(gz1 + 8, z + 40), b1 = bankX(z), b2 = bankX(z2); strip(b1 + 15, z, b2 + 15, z2, 10); strip(b1 - RIVER_W - 15, z, b2 - RIVER_W - 15, z2, 10); }
+    add(geo(L), decal(new THREE.MeshStandardMaterial({ color: '#4b4a48', roughness: .92, side: THREE.DoubleSide }), 8)); // (the trees are planted with the city's, below)
+  }
   const dm = new THREE.Object3D(), inst = (g, mat, list, fn, shadow = true) => { const im = new THREE.InstancedMesh(g, mat, list.length); list.forEach((e, i) => { fn(e, i, im); dm.updateMatrix(); im.setMatrixAt(i, dm.matrix); }); im.castShadow = shadow; im.receiveShadow = true; im.frustumCulled = false; scene.add(im); return im; };
   // the same, split into 350 m squares so that only what is near the camera is drawn; key(e) gives an item's [x, z]
   const instC = (g, mat, list, fn, key, shadow = true) => { const cells = new Map(); let last = null; list.forEach((e, i) => { const q = key(e); if (q) last = Math.floor(q[0] / 350) + ',' + Math.floor(q[1] / 350); (cells.get(last) || cells.set(last, []).get(last)).push([e, i]); });
     for (const l of cells.values()) { const im = new THREE.InstancedMesh(g, mat, l.length); l.forEach(([e, i], j) => { fn(e, j, im); dm.updateMatrix(); im.setMatrixAt(j, dm.matrix); }); im.castShadow = shadow; im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im); } };
-  inst(new THREE.CylinderGeometry(.9, .9, 1.7, 6).translate(0, .85, 0), M.dark, tanks, e => { dm.position.set(e[0], e[1], e[2]); dm.rotation.set(0, 0, 0); dm.scale.setScalar(1); }, false);
+  const tankG = new THREE.CylinderGeometry(.9, .9, 1.7, 6).translate(0, .85, 0), tankF = e => { dm.position.set(e[0], e[1], e[2]); dm.rotation.set(0, 0, 0); dm.scale.setScalar(1); };
+  inst(tankG, M.dark, tanks, tankF, false);
+  if (gtk.length) { const im = inst(tankG, M.dark, gtk, tankF, false); im.frustumCulled = true; im.computeBoundingSphere(); } // the north's, culled when out of view
 
   // ── trees: Maidan, avenues, gardens
   const mb = MAIDAN.reduce((b, p) => [Math.min(b[0], p[0]), Math.max(b[1], p[0]), Math.min(b[2], p[1]), Math.max(b[3], p[1])], [1e9, -1e9, 1e9, -1e9]);
@@ -164,7 +192,7 @@ export function buildWorld(scene) {
   // picks a green only when the tree was not a flame tree), so everything built after this stays where it was.
   for (let i = 0; i < trees.length * 9; i++) R();
   for (let i = 0; i < trees.length; i++) { R(); if (R() >= .06) R(); R(); R(); }
-  plantTrees(scene, trees, isLite()); anims.push(t => { TREE_T.value = t; });
+  plantTrees(scene, trees.concat(gtr), isLite()); // the lane trees of the north added only here: the draws above count the city's own anims.push(t => { TREE_T.value = t; });
   const lg = mergeGeometries([new THREE.CylinderGeometry(.09, .13, 7.5, 6).translate(0, 3.75, 0), new THREE.BoxGeometry(2.2, .12, .12).translate(1, 7.4, 0), new THREE.BoxGeometry(.9, .16, .36).translate(2.1, 7.3, 0)]);
   POLES.list = lamps.map(l => ({ x: l[0], z: l[1], down: false }));
   POLES.im = inst(lg, M.P.tin, lamps, e => { dm.position.set(e[0], 0, e[1]); dm.rotation.set(0, e[2], 0); dm.scale.setScalar(1); }, false);

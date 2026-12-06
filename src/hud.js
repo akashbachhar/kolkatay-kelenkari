@@ -28,8 +28,8 @@ export class Hud {
   toggleHelp(v) { this.help = v ?? !this.help; $('keys').classList.toggle('on', this.help); if (this.help && this.open) this.toggleMap(); if (this.help) this.togglePlaces(false); }
   togglePlaces(v) { // every place, ticked once found, and the count
     this.pl = v ?? !this.pl; const e = $('plist'); e.classList.toggle('on', this.pl); if (!this.pl) return; if (this.open) this.toggleMap(); if (this.help) this.toggleHelp(false);
-    e.firstElementChild.textContent = `খুঁজে পেয়েছ ${Score.BN(LM.filter(l => Score.found.has(l.n)).length)} / ${Score.BN(LM.length)}`;
-    $('places2').innerHTML = LM.map(l => `<span class="${Score.found.has(l.n) ? 'ok' : ''}">${l.bn || l.n}</span>`).join('');
+    e.firstElementChild.textContent = `Found ${LM.filter(l => Score.found.has(l.n)).length} / ${LM.length}`;
+    $('places2').innerHTML = LM.map(l => `<span class="${Score.found.has(l.n) ? 'ok' : ''}">${l.n}</span>`).join('');
   }
   toggleMap() { if (!this.open && this.help) this.toggleHelp(false); if (!this.open && this.pl) this.togglePlaces(false); this.open = !this.open; this.big.style.display = this.open ? 'block' : 'none'; this.n = 0; }
   update(pl) {
@@ -68,7 +68,7 @@ export class Hud {
         }
       }
       g.textAlign = 'left'; g.font = '600 11px system-ui'; const lg = [['#d99a1c', 'Landmark'], ['#2a5bd7', 'Metro'], ['#1b2a55', 'Police']]; g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(8, c.height - 26, 230, 20);
-      { const t = `খুঁজে পেয়েছ ${Score.BN(pts.length)} / ${Score.BN(LM.length)}`; g.font = '700 14px "Baloo Da 2",system-ui'; const w = g.measureText(t).width + 16; g.fillStyle = 'rgba(23,19,15,.85)'; g.fillRect(c.width - w - 8, c.height - 30, w, 24); g.fillStyle = '#f2c118'; g.fillText(t, c.width - w, c.height - 17); g.font = '600 11px system-ui'; }
+      { const t = `Found ${pts.length} / ${LM.length}`; g.font = '700 14px system-ui'; const w = g.measureText(t).width + 16; g.fillStyle = 'rgba(23,19,15,.85)'; g.fillRect(c.width - w - 8, c.height - 30, w, 24); g.fillStyle = '#f2c118'; g.fillText(t, c.width - w, c.height - 17); g.font = '600 11px system-ui'; }
       lg.forEach(([col, t], i) => { g.fillStyle = col; g.beginPath(); g.arc(18 + i * 78, c.height - 16, 4.5, 0, 7); g.fill(); g.fillStyle = '#222'; g.fillText(t, 26 + i * 78, c.height - 16); });
       g.beginPath(); g.arc(mx(p.x) * s, mz(p.z) * s, 6, 0, 7); g.fillStyle = '#c0261c'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
     }

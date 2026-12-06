@@ -17,19 +17,20 @@ export function poles(p, rad) {
 export class Player {
   constructor(scene, camera, dom, kit = null, lite = false) {
     this.camera = camera; this.pos = new THREE.Vector3(SPAWN[0], 0, SPAWN[1]); this.vel = new THREE.Vector3(); this.vy = 0;
-    this.heading = -PI / 2; this.yaw = PI / 2; this.pitch = .16; this.dist = 6.5; this.cd = 6.5; this.keys = {}; this.joy = { x: 0, y: 0 }; this.run = false; this.walk = false; this.speed = 0; this.edge = 0;
+    this.heading = -PI / 2; this.yaw = PI / 2; this.pitch = .16; this.dist = 5.3; this.cd = 5.3; /* two wheel notches closer than the old 6.5 */ this.keys = {}; this.joy = { x: 0, y: 0 }; this.run = false; this.walk = false; this.speed = 0; this.edge = 0;
     this.zone = null; this.ride = false; this.car = null; // zone: a separate area (Dakshineswar); ride: on the ferry
     this.root = new THREE.Group(); scene.add(this.root);
     // the protagonist: from the model, a charcoal suit over an aqua shirt and dark glasses (chars.js);
     // drawn, a boy in a white checked shirt and black trousers
     this.rig = (kit && makeHero(kit, lite)) || makeFigure({ top: '#ffffff', bottom: '#151518', hair: '#120d0a', skin: '#a06d49', shoe: '#1c1410', map: checkTex(), s: .96, hi: true }); this.root.add(this.rig.g); this.stepN = 0; this.tt = 0; this.combo = 0;
-    addEventListener('keydown', e => { if (e.repeat) return; this.keys[e.code] = true; if (e.code === 'KeyX') this.walk = !this.walk; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); });
+    // paused (Esc, main.js): no key, button, look or zoom does anything until you click back in
+    addEventListener('keydown', e => { if (e.repeat || this.paused) return; this.keys[e.code] = true; if (e.code === 'KeyX') this.walk = !this.walk; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); });
     addEventListener('keyup', e => { this.keys[e.code] = false; });
     addEventListener('blur', () => { this.keys = {}; });
     let drag = false;
-    dom.addEventListener('mousedown', e => { if (e.button !== 0) return; if (document.pointerLockElement === dom) this.hit(); else drag = true; }); dom.addEventListener('contextmenu', e => e.preventDefault()); addEventListener('mouseup', () => drag = false);
-    addEventListener('mousemove', e => { if (document.pointerLockElement === dom || drag) { this.lookT = 1.2; this.yaw -= e.movementX * .0026; this.pitch = Math.max(-.3, Math.min(1.35, this.pitch + e.movementY * .0022)); } });
-    dom.addEventListener('wheel', e => { this.dist = Math.max(2.5, Math.min(22, this.dist * (e.deltaY > 0 ? 1.1 : .9))); e.preventDefault(); }, { passive: false });
+    dom.addEventListener('mousedown', e => { if (e.button !== 0 || this.paused) return; if (document.pointerLockElement === dom) this.hit(); else drag = true; }); dom.addEventListener('contextmenu', e => e.preventDefault()); addEventListener('mouseup', () => drag = false);
+    addEventListener('mousemove', e => { if (!this.paused && (document.pointerLockElement === dom || drag)) { this.lookT = 1.2; this.yaw -= e.movementX * .0026; this.pitch = Math.max(-.3, Math.min(1.35, this.pitch + e.movementY * .0022)); } });
+    dom.addEventListener('wheel', e => { e.preventDefault(); if (this.paused) return; this.dist = Math.max(2.5, Math.min(22, this.dist * (e.deltaY > 0 ? 1.1 : .9))); e.preventDefault(); }, { passive: false });
   }
   knock(fx, fz) { if (this.car || this.ride || this.held || this.down > 0) return false; this.down = 3.6; this.vel.set(fx * 5, 0, fz * 5); this.keys = {}; this.rig.play?.('hitrecieve', 1.3); return true; }
   hit() { // a punch, straight ahead

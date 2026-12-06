@@ -1,6 +1,6 @@
 // Points and discovered places. They last for one visit: a reload starts again from zero.
 const KEY = 'kk-save-v1', $ = id => document.getElementById(id);
-const BN = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+const BN = n => String(n); // numbers on screen: plain English digits (it once wrote Bengali numerals)
 export const PTS = { cop: 100, person: 10, car: 50, pole: 30, case: 200, dropped: 300, busted: 500, taxi: 20, bus: 30, place: 300, puja: 1000 };
 export const Score = {
   pts: 0, found: new Set(), BN,
@@ -13,5 +13,5 @@ export const Score = {
     e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump');
     w.textContent = `${n < 0 ? '−' : '+'}${BN(Math.abs(n))} ${why}`; w.style.color = n < 0 ? '#ff8a7a' : ''; w.classList.add('on'); clearTimeout(this.tt); this.tt = setTimeout(() => w.classList.remove('on'), 2600);
   },
-  find(l) { if (this.found.has(l.n)) return false; this.found.add(l.n); this.add(PTS.place, 'নতুন জায়গা · ' + (l.bn || l.n)); return true; },
+  find(l) { if (this.found.has(l.n)) return false; this.found.add(l.n); this.add(PTS.place, 'New place · ' + l.n); return true; },
 };
