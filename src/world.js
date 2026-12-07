@@ -5,7 +5,7 @@ import { plantTrees, TREE_T } from './trees.js';
 import { TILE } from './assets.js';
 import { BANK, RIVER_W, WATER_Y, bankX, ROADS, MAIDAN, TRAM, X0, X1, Z0, Z1, LAT0, LON0, DAK } from './data.js';
 import { addBox, addCirc } from './collide.js';
-import { buildLandmarks, clears, trees, anims } from './landmarks.js';
+import { buildLandmarks, clears, keeps, trees, anims } from './landmarks.js';
 
 export const POLES = { list: [], im: null }; // lamp posts, which a car can knock down
 export const SEG = [];
@@ -186,6 +186,11 @@ export function buildWorld(scene) {
       if (lampHere) lamps.push([x, z, Math.atan2(-tx * sd, -tz * sd)]);
       else if (r.w >= 14 && R() < .5 && !inClear(x, z, 0)) trees.push([x, z, rr(.7, 1)]);
     }
+  }
+  // a tree on a later landmark's ground (keeps: Nandan) is moved behind it, not dropped, so the count below stays the same
+  for (const t of trees) for (const k of keeps) {
+    const dx = t[0] - k.x, dz = t[1] - k.z, lx = dx * k.c - dz * k.s, lz = dx * k.s + dz * k.c;
+    if (Math.abs(lx) < k.hw + 2 && Math.abs(lz) < k.hd + 2) { const bz = -k.hd - 4 - Math.abs(lx) % 3; t[0] = k.x + lx * k.c + bz * k.s; t[1] = k.z - lx * k.s + bz * k.c; }
   }
   // trees by species (trees.js). The old three-blob trees drew random numbers from the city's seeded sequence:
   // draw exactly as many here (per tree: trunk turn, 2 × 4 for the side blobs, then 3 blob turns and a colour test that

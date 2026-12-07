@@ -103,6 +103,11 @@ function shadesGeo(hb, H) {
 }
 const lathi = () => shape(new THREE.CylinderGeometry(.016, .02, .95, 6), '#6b4a2b', 0, 0, 0);
 const cupGeo = H => shape(new THREE.CylinderGeometry(.05 * H / 1.72, .036 * H / 1.72, .09 * H / 1.72, 8), '#7e2a16'); // a fired-clay bhaar, darker than any skin
+// a cinema popcorn tub: red and white stripes, heaped yellow on top
+export const tubGeo = H => { const k = H / 1.72, ring = [];
+  for (let i = 0; i < 8; i++) { const a = i * PI / 4, g = shape(new THREE.BoxGeometry(.046 * k, .13 * k, .012 * k), i % 2 ? '#f4efe6' : '#c8202a'); g.rotateY(a); g.translate(Math.sin(a) * .05 * k, 0, Math.cos(a) * .05 * k); ring.push(g); }
+  return merge([...ring, shape(new THREE.CylinderGeometry(.05 * k, .05 * k, .01, 8), '#c8202a', 0, -.065 * k, 0), shape(new THREE.SphereGeometry(.058 * k, 8, 4, 0, PI * 2, 0, PI / 2), '#f3d06a', 0, .055 * k, 0)]);
+};
 const ACC = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55 });
 
 // the drawn figures' handles, laid over the clip: each handle's rotation turns its bone about its joint, in the figure's frame
@@ -183,6 +188,7 @@ export function makeHero(kit, lite) {
 const POSES = {
   stand: [['idle', 0], ['idle', .35], ['idle', .7]],
   tea: [['idle', .2, { armL: [-.5, 0, .45], foreL: [-2.4, 0, 0] }]], // elbow down by the chest, the cup up under the chin
+  popcorn: [['idle', .2, { armL: [-.35, 0, .3], foreL: [-1.3, 0, 0] }]], // the tub held at the waist, forearm level
   teasit: [['sitting', .5, { armL: [-.5, 0, .45], foreL: [-2.4, 0, 0] }, .28]],
   sit: [['sitting', .5, null, .28]], ride: [['sitting', .5, { armL: [-1.1, 0, 0], armR: [-1.1, 0, 0] }, .35]],
   pull: [['walk', .1], ['walk', .6]],
@@ -218,6 +224,7 @@ export function bakeModel(kit, o, pose = 'stand') {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals(); // flat: every face has its own corners
   const extra = [g];
   if ((pose === 'tea' || pose === 'teasit') && p.hand) extra.push(cupGeo(H).translate(p.hand.x * H, p.hand.y * H + .07, p.hand.z * H + .03)); // the bhaar held up in the fist
+  if (pose === 'popcorn' && p.hand) extra.push(tubGeo(H).translate(p.hand.x * H, p.hand.y * H + .05, p.hand.z * H + .05));
   if (o.cap) extra.push(capGeo(kit[n].head, H, o.cap).translate(p.dHead.x * H, p.dHead.y * H, p.dHead.z * H));
   return extra.length > 1 ? merge(extra) : g;
 }

@@ -12,7 +12,7 @@ export class People {
     // hawkers, shopkeepers, customers, spectators: all baked into a single mesh
     // (posed from the models when they loaded, chars.js; the seeded look() draws are the same either way, so the city does not move)
     this.kit = kit; this.lite = lite; this.folk = folk;
-    const m4 = new THREE.Matrix4(), list = folk.map(f => { const o = { ...look(R, f.woman ?? (R() < .35)), ...f.o }; return (kit ? bakeModel(kit, o, f.pose) : bake(o, f.pose)).applyMatrix4(m4.makeRotationY(f.ry).setPosition(f.x, f.y || 0, f.z)); });
+    const m4 = new THREE.Matrix4(), list = folk.map(f => { const q = f.o?.rng || R, o = { ...look(q, f.woman ?? (q() < .35)), ...f.o }; /* Nandan's crowd brings its own random numbers: the city's sequence is untouched */ return (kit ? bakeModel(kit, o, f.pose) : bake(o, f.pose)).applyMatrix4(m4.makeRotationY(f.ry).setPosition(f.x, f.y || 0, f.z)); });
     // merged by district (300 m squares), so only the crowd near the camera is drawn
     { const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 }), cells = new Map(); folk.forEach((f, i) => { const k = Math.floor(f.x / 300) + ',' + Math.floor(f.z / 300); (cells.get(k) || cells.set(k, []).get(k)).push(list[i]); });
       for (const l of cells.values()) { const me = new THREE.Mesh(lean(mergeGeometries(l)), mat); me.castShadow = !lite; scene.add(me); } }
