@@ -6,6 +6,7 @@ import { bikeKit } from './traffic.js';
 import { makeHorse } from './horse.js';
 import { gardenMats, raceGrounds } from './gardens.js';
 import { dakshineswarTemples } from './real/dakshineswar.js';
+import { stPauls } from './real/stpauls.js';
 
 // Second batch of places: Park Street, the markets, metro entrances, College Street, gully cricket, Dakshineswar.
 export function buildMore({ site, stall, portico, ringTrees, fence, LM, anims }) {
@@ -159,6 +160,7 @@ export function buildMore({ site, stall, portico, ringTrees, fence, LM, anims })
   // ───────── St. Paul's Cathedral: Indo-Gothic, with the Canterbury-style central tower
   site("St. Paul's Cathedral", 'সেন্ট পলস ক্যাথিড্রাল', ll(22.5443, 88.346), -PI / 2, 60, (k, c) => {
     c.clear(72, 100, 0, 4); k.box(M.grass, 66, .1, 96, 0, 0, 4); k.box(M.gravel, 7, .14, 16, 0, 0, 44);
+    c.ghost((k, c) => { // the old cathedral (rebuilt in real/stpauls.js)
     const W = M.white, G = M.glass;
     k.box(W, 17, 15, 58, 0, 0, -2); k.prism(M.roof, 58, 12, 0, 15, -2, false); k.box(W, 17.6, .5, 58.4, 0, 14.6, -2);
     for (const s of [-1, 1]) {
@@ -179,8 +181,8 @@ export function buildMore({ site, stall, portico, ringTrees, fence, LM, anims })
     for (const s of [-1, 1]) { k.cyl(W, 1.5, 1.5, 24, s * 10, 0, 29.5, 8); k.cone(W, 1.6, 6.5, s * 10, 24, 29.5, 8); k.gwins(M.dark, s * 9.05, 31.6, s * 9.05, 36.6, 1, 3.6, 6.2, 0, .4); }
     k.box(W, 18, 7.6, 8, 0, 0, 34); k.gwins(M.dark, -7.5, 38.05, 7.5, 38.05, 3, 3.6, 6.2, 0, .4); k.wins(W, -8.6, 37.8, 8.6, 37.8, 9, 1, 1, 7.6, .5);
     k.cyl(W, 8.5, 8.5, 14, 0, 0, -31, 8); k.cone(M.roof, 8.9, 5, 0, 14, -31, 8);
+    c.box(0, -2, 19.5, 60); c.box(0, -6, 45, 13); c.box(0, 34, 18, 8); c.circ(0, -31, 8.6); }); c.later(k => stPauls(k)); c.zone(50, 82, 0, -1);
     k.cols(M.steel, -12.6, 47, -5.4, 47, 2, .1, 3, 0); k.sign("ST. PAUL'S CATHEDRAL · 1847\nসেন্ট পলস ক্যাথিড্রাল", 8, 1.8, -9, 2.3, 47, 0, '#1d3b2a', '#f3e9c8');
-    c.box(0, -2, 19.5, 60); c.box(0, -6, 45, 13); c.box(0, 34, 18, 8); c.circ(0, -31, 8.6);
     ringTrees(c, 60, 92, 13); c.roam(44, 8, 0, 44, 4); for (let i = 0; i < 5; i++) c.person(rr(-18, 18), rr(40, 48), rr(0, 6), R() < .5);
   });
 
