@@ -26,6 +26,8 @@ and all sound and music is synthesised with Web Audio. Real CC0 assets are being
 | `src/props.js` | street props (chairs, bench, crates, sacks, rubbish bags, tyre, drums, electric box, stool, clay pots) in small groups against house fronts, placed with their own seed (`rng(4242)`, not `R()`) after the people are made; each is a collider. One `InstancedMesh` per model, refilled with the ones within 110 m (phones 60 m) every 6 m the camera moves. `kk.props.items` lists them all |
 | `src/landmarks.js`, `src/landmarks2.js` | every landmark; `site(name, bengali, [x,z], rot, radius, (k, c) => …)` places one; `onRoad(...)` + `row(...)` line shops along a road |
 | `src/nandan.js` | Nandan film centre (Maidan's SE corner, by A.J.C. Bose Road): hall, canvas-painted posters (original designs: পাগলু, পথের পাঁচালী, চারুলতা), box-office queue, popcorn cart, benches, 42 people. Built last and draws only its own `rng`: folk with `o.rng` skip the city's `R()` (people.js), and `c.keep()` moves seeded Maidan trees off it instead of dropping them (world.js), so the layout does not move. `?nandan=0` leaves it out (for budget comparisons) |
+| `src/metro.js` | Metro Cinema on Chowringhee (Art Deco, 1935): the cream front, the fluted central tower stepping up to the neon METRO, the blade sign at the corner, the marquee with its bulbs and hoardings, two shops, the lobby (open doors, box office, chandelier, the grand staircase to the circle's landing), the auditorium along S.N. Banerjee Road (pilasters, exits, hoardings, roof plant). Posters are made-up films painted on canvases. A later landmark (below) |
+| `src/quest.js` | Quest Mall, about 100 m north of its real site (the map ends first), facing Park Circus along a new avenue (Syed Amir Ali Avenue): a glass box behind a white ceramic jaali screen (alpha-tested canvas, casting patterned shadows), lit floors of shops, the atrium with its escalators, boutiques, the entrance and canopy, a forecourt with drop-off, palms, fountain, benches; the avenue lined with shophouses. The avenue is not in `ROADS` (no traffic, not on the minimap). Shop names are made up. A later landmark (below) |
 | `src/human.js` | procedural people (`makeFigure`, `bake` for static poses, `animate`, `look()` picks clothes); the fallback when the models do not load |
 | `src/chars.js` | people from models (`public/assets/people/*.glb`), one skinned mesh each whose parts carry a slot (skin, top, bottom, hair, shirt, tie) recoloured per person from `look()`. `rig()`: walk and run share one stride phase (no foot sliding as they blend); `play(clip)` lays a one-off clip over it (upper body only while moving: rigs made with `split`). Rigs keep the drawn figures' handles (`armL`, `armR`, `foreL`, `foreR`, `body`, `head`) as plain objects whose rotation is added to the clip in the figure's frame, so code that poses drawn people poses these too. `makeHero` (the protagonist: charcoal suit, aqua shirt, sunglasses; jab, hook, kick, hit reaction), `makeCop` (white uniform, cap and lathi fixed to bones; the lathi swing is the sword-slash clip), `makePerson` (walkers, visitors, turned-out drivers), `bakeModel` (the standing crowd: a low-poly copy posed from a clip frame, `POSES`). `?people=0` or a failed load: all drawn (`human.js`). Bus passengers are baked models too (`traffic.riders()`); the other vehicle riders, the ferry passengers and the jockey stay drawn |
 | `src/horse.js` | racehorse and jockey |
@@ -53,7 +55,7 @@ and all sound and music is synthesised with Web Audio. Real CC0 assets are being
 - Phones (`TOUCH` in `main.js`) run plain rendering with no sun shadows, half-size textures and mono music.
 - At load, every mesh and texture is uploaded to the GPU, then CPU copies are freed. Keep that pass for anything new.
 - Static crowds, trees and shops are merged or instanced and chunked by area so far ones are culled. Do the same for new repeated things.
-- Check new work with `kk.renderer.info.render` (calls, triangles) and texture memory; aim for under about 1 M triangles drawn and under about 100 MB of texture on phones.
+- Check new work with `kk.renderer.info.render` (calls, triangles) and texture memory; aim for under about 2 M triangles drawn and under about 200 MB of texture on phones (doubled: realism comes first, as long as phones still load).
 
 ## Adding real assets (the next step)
 - Put files in `public/assets/…` and load them by URL (`/assets/...`), or import them from `src/` to get hashed file names.
@@ -90,6 +92,11 @@ and all sound and music is synthesised with Web Audio. Real CC0 assets are being
 - Keep the map fixed: `R()` is one seeded sequence for the whole city. When the downloaded textures replace painted ones, `initMats`
   skips the exact number of random draws the painted ones would have used (`skip(717790)`, `skip(100600)`). If you change the painted
   road/paving/grass/ground code, re-measure those counts, or buildings and trees will move.
+- Later landmarks (`metro.js`, `quest.js`) replace seeded houses without moving anything: `c.cut(w, d, ox, oz)` in `site()` marks ground whose
+  houses are still drawn for (every `R()` call happens) but not built; until `settle()` (`collide.js`, called in `main.js` once police and puja
+  are built) each stays solid as a ghost, and the landmark's own colliders and its crowd's wait (`late`), so props and crowds placed while the
+  city is built land as before. Props that stood against a cut house are dropped afterwards. Build them only from their own `rng`, pass
+  `o` to `c.roam` and `{ rng }` to people, never add trees. `?later=0` leaves them out (budget comparisons).
 
 ## Workflow
 - Push to `main` to deploy. Commit messages describe the change in plain words.

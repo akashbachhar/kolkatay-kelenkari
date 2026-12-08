@@ -102,6 +102,7 @@ async function start() {
   const drive = new Drive(player, traffic, sound, hud, camera, people);
   police = new Police(scene, player, drive, hud, sound, pk, TOUCH); player.police = police; drive.police = police;
   const puja = new Puja(scene, player, sound, camera);
+  collide.settle(); // everything is placed: the houses Metro and Quest replaced stop being solid, their own walls start (collide.js)
   window.kk = { props, race: RACE, drive, puja, police, player, scene, camera, renderer, hud, sound, people, traffic, ferry };
 
   let playing = false; const dom = renderer.domElement, ov = $('overlay');

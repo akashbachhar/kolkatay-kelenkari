@@ -4,7 +4,7 @@ import { makeFigure, animate, bake, look } from './human.js';
 import { makePerson, bakeModel } from './chars.js';
 import { lean, R } from './kit.js';
 import { SEG, POLES } from './world.js';
-import { addCirc, hits, resolve, floorAt } from './collide.js';
+import { addCirc, hits, resolve, floorAt, late } from './collide.js';
 
 const PI = Math.PI, BODY = .28, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), lerpA = (a, b, t) => a + wrap(b - a) * t;
 export class People {
@@ -16,7 +16,7 @@ export class People {
     // merged by district (300 m squares), so only the crowd near the camera is drawn
     { const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 }), cells = new Map(); folk.forEach((f, i) => { const k = Math.floor(f.x / 300) + ',' + Math.floor(f.z / 300); (cells.get(k) || cells.set(k, []).get(k)).push(list[i]); });
       for (const l of cells.values()) { const me = new THREE.Mesh(lean(mergeGeometries(l)), mat); me.castShadow = !lite; scene.add(me); } }
-    for (const f of folk) addCirc(f.x, f.z, .24, (f.y || 0) + 1.7, f.y || 0); // standing people are in the way too
+    for (const f of folk) (f.late ? late : g => g())(() => addCirc(f.x, f.z, .24, (f.y || 0) + 1.7, f.y || 0)); // standing people are in the way too (a later landmark's after settle(), collide.js)
     // walkers and visitors (police at Lalbazar too): from the Quaternius models when they loaded (chars.js), else drawn
     const rig = ov => { const o = ov ? { ...look(Math.random, false), ...ov } : look(), r = kit ? makePerson(kit, o, lite) : makeFigure(o); r.g.visible = false; scene.add(r.g); return [r, o]; };
     this.w = []; // pavement walkers

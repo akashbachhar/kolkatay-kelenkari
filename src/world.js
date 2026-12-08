@@ -4,8 +4,8 @@ import { lean, M, T, R, rr, pick, PI, surface, TINT, isLite, wallPatch, rng } fr
 import { plantTrees, TREE_T } from './trees.js';
 import { TILE } from './assets.js';
 import { BANK, RIVER_W, WATER_Y, bankX, ROADS, MAIDAN, TRAM, X0, X1, Z0, Z1, LAT0, LON0, DAK } from './data.js';
-import { addBox, addCirc } from './collide.js';
-import { buildLandmarks, clears, keeps, trees, anims } from './landmarks.js';
+import { addBox, addCirc, ghostBox } from './collide.js';
+import { buildLandmarks, clears, keeps, trees, anims, cuts, inCut } from './landmarks.js';
 
 export const POLES = { list: [], im: null }; // lamp posts, which a car can knock down
 export const SEG = [];
@@ -123,6 +123,9 @@ export function buildWorld(scene) {
     if (x < be + 30 && x > be - RIVER_W - 18) continue;
     if (!west && inPoly(MAIDAN, x, z)) continue;
     if (inClear(x, z, 13)) continue;
+    // on a later landmark's ground (cuts): every draw below still happens, so nothing else moves, but the house is not built;
+    // until settle() it stays solid as a ghost, so what is placed against walls while the city is built lands as before
+    const cut = cuts.length > 0 && [-.5, 0, .5].some(a => [-.5, 0, .5].some(b => { const lx = a * w, lz = b * d; return inCut(x + lx * Math.cos(rot) + lz * Math.sin(rot), z - lx * Math.sin(rot) + lz * Math.cos(rot), 1); }));
     const lat = LAT0 - z / 49770, lon = LON0 + x / 46260, old = far || west || lon > 88.3605 || (lat > 22.5745 && lon > 88.352) || lat > 22.583;
     let f = old ? 2 + (R() * 4 | 0) : 3 + (R() * 6 | 0), st = old ? pick([0, 1, 4, 5, 0, 1]) : pick([2, 2, 5, 0, 1, 4, 3]);
     if (!old && R() < .07) { f = 12 + (R() * 12 | 0); st = pick([3, 3, 2]); } else if (st === 3) f += 3;
@@ -131,11 +134,11 @@ export function buildWorld(scene) {
     const t = rr(.7, 1.04), col = [t * rr(.95, 1.04), t, t * rr(.92, 1.02)];
     for (let i = 0; i < 4; i++) {
       const a = C[i], b = C[(i + 1) % 4], bays = Math.max(1, Math.round((i % 2 ? w : d) / 3.2)), u0 = (R() * 4 | 0) / 4, s0 = (R() * 8 | 0) / 8;
-      quad(FB[st], a, b, 3.3, h, u0, u0 + bays / 4, 0, (f - 1) / 4, col); quad(SH, a, b, 0, 3.3, s0, s0 + bays / 8, 0, 1, [1, 1, 1]);
+      if (!cut) { quad(FB[st], a, b, 3.3, h, u0, u0 + bays / 4, 0, (f - 1) / 4, col); quad(SH, a, b, 0, 3.3, s0, s0 + bays / 8, 0, 1, [1, 1, 1]); }
     }
     const rc = [.42 * t, .41 * t, .4 * t];
-    for (const i of [0, 1, 2, 0, 2, 3]) { RF.p.push(C[i][0], h, C[i][1]); RF.n.push(0, 1, 0); RF.u.push(0, 0); RF.c.push(...rc); }
-    if (!west) { if (solid) addBox(x, z, w, d, rot, h); if (R() < .6) tk.push([x + rr(-3, 3), h, z + rr(-3, 3)]); }
+    if (!cut) for (const i of [0, 1, 2, 0, 2, 3]) { RF.p.push(C[i][0], h, C[i][1]); RF.n.push(0, 1, 0); RF.u.push(0, 0); RF.c.push(...rc); }
+    if (!west) { if (solid) (cut ? ghostBox : addBox)(x, z, w, d, rot, h); if (R() < .6) { const tp = [x + rr(-3, 3), h, z + rr(-3, 3)]; if (!cut) tk.push(tp); } }
   } };
   fill(X0, X1, Z0, Z1); fill(DAK.bx - RIVER_W - 330, DAK.bx + 520, DAK.z - 430, DAK.z + 430, true);
   // with the real plaster (stage 3): every painted house gets its grain and relief, monsoon stains and drips under the ledges;

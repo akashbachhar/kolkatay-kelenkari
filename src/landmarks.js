@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { Kit, M, PI, R, rr, pick } from './kit.js';
 import { ll, bankX, BRIDGE as B, ROADS, RIVER_W, WATER_Y } from './data.js';
-import { addBox, addCirc } from './collide.js';
+import { addBox, addCirc, late } from './collide.js';
 import { buildMore } from './landmarks2.js';
 import { buildNandan } from './nandan.js';
+import { buildMetro } from './metro.js';
+import { buildQuest } from './quest.js';
 
 export const LM = [];      // discoverable places {n, bn, x, z, r}
 export const clears = [];  // keep-out rectangles for filler buildings
@@ -11,26 +13,30 @@ export const trees = [];   // [x, z, scale]
 export const roams = [], GH = {}, anims = []; // wander areas, ghat frames, per-frame animations
 export const folk = [];    // standing people: {x, z, ry, woman, pose, o}
 export const keeps = [];   // rectangles the Maidan's seeded trees are moved out of (world.js), not left out: their number is part of the sequence
+export const cuts = [];    // rectangles where a later landmark replaces the seeded houses (metro.js, quest.js): they are still drawn for, never built
+export const inCut = (x, z, m = 0) => cuts.some(c => { const dx = x - c.x, dz = z - c.z; return Math.abs(dx * c.c - dz * c.s) < c.hw + m && Math.abs(dx * c.s + dz * c.c) < c.hd + m; });
 
 const V2 = (a) => a.map(p => new THREE.Vector2(p[0], p[1]));
 
 export function buildLandmarks(scene) {
+  let lateOn = false; // a later landmark (metro.js, quest.js): its colliders wait for settle() (collide.js), its crowd's too (people.js)
   function site(n, bn, pos, ry, r, fn) {
-    const [x, z] = pos, k = new Kit(), cs = Math.cos(ry), sn = Math.sin(ry);
+    const [x, z] = pos, k = new Kit(), cs = Math.cos(ry), sn = Math.sin(ry), put = lateOn ? late : f => f();
     const W = (lx, lz) => [x + lx * cs + lz * sn, z - lx * sn + lz * cs];
     const c = {
       W,
       roam: (w, d, ox = 0, oz = 0, n = 6, o) => { const p = W(ox, oz); roams.push({ x: p[0], z: p[1], hw: w / 2, hd: d / 2, c: cs, s: sn, n, o }); },
-      box: (lx, lz, w, d, h = 60, r2 = 0) => { const p = W(lx, lz); addBox(p[0], p[1], w, d, ry + r2, h); },
-      circ: (lx, lz, rad, h = 60) => { const p = W(lx, lz); addCirc(p[0], p[1], rad, h); },
+      box: (lx, lz, w, d, h = 60, r2 = 0) => { const p = W(lx, lz); put(() => addBox(p[0], p[1], w, d, ry + r2, h)); },
+      circ: (lx, lz, rad, h = 60) => { const p = W(lx, lz); put(() => addCirc(p[0], p[1], rad, h)); },
+      cut: (w, d, ox = 0, oz = 0) => { const p = W(ox, oz); cuts.push({ x: p[0], z: p[1], hw: w / 2, hd: d / 2, c: cs, s: sn }); },
       clear: (w, d, ox = 0, oz = 0) => { const p = W(ox, oz); clears.push({ x: p[0], z: p[1], hw: w / 2, hd: d / 2, c: cs, s: sn }); },
       keep: (w, d, ox = 0, oz = 0) => { const p = W(ox, oz); keeps.push({ x: p[0], z: p[1], hw: w / 2, hd: d / 2, c: cs, s: sn }); },
       tree: (lx, lz, s = 1) => trees.push([...W(lx, lz), s]),
-      person: (lx, lz, r2 = 0, woman, pose, o, y = 0) => { const p = W(lx, lz); folk.push({ x: p[0], z: p[1], y, ry: ry + r2, woman, pose, o }); },
+      person: (lx, lz, r2 = 0, woman, pose, o, y = 0) => { const p = W(lx, lz); folk.push({ x: p[0], z: p[1], y, ry: ry + r2, woman, pose, o, late: lateOn }); },
     };
     k.cl = [];
     fn(k, c);
-    for (const [box, lx, lz, a, b, r2, y0, top, nf] of k.cl) { const p = W(lx, lz); box ? addBox(p[0], p[1], a, b, ry + r2, top, y0, nf) : addCirc(p[0], p[1], a, top, y0, nf); } // every solid part blocks or can be stood on
+    const cl = k.cl; put(() => { for (const [box, lx, lz, a, b, r2, y0, top, nf] of cl) { const p = W(lx, lz); box ? addBox(p[0], p[1], a, b, ry + r2, top, y0, nf) : addCirc(p[0], p[1], a, top, y0, nf); } }); // every solid part blocks or can be stood on
     const g = k.build(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
     if (n) LM.push({ n, bn, x, z, r });
   }
@@ -436,4 +442,6 @@ export function buildLandmarks(scene) {
   site(null, null, [0, 0], 0, 0, (k) => { for (let i = 0; i < 22; i++) { const z = rr(-1250, 1150); boat(k, bankX(z) - (R() < .5 ? rr(22, 68) : rr(140, 186)), z, rr(0, 3)); } });
   buildMore({ site, stall, portico, ringTrees, fence, boat, LM, anims, clears });
   if (!/nandan=0/.test(location.search)) buildNandan(site); // the film centre, built last and without the city's random numbers (nandan.js)
+  // Metro Cinema and Quest Mall: built after it, on ground the seeded houses held (cuts), from their own random numbers
+  if (!/later=0/.test(location.search)) { lateOn = true; buildMetro(site); buildQuest(site); lateOn = false; } // ?later=0 leaves them out (budget comparisons)
 }
