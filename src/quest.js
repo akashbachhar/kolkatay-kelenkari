@@ -134,7 +134,7 @@ export function buildQuest(site) {
       k.box(Wt, .5, 7, .5, x1, 0, F + .25); }
     // the entrance: doors set back, a revolving door either side, the canopy out over the drop-off on two slim columns
     { const ex = 3.5, ew = 15, ez = F - 2;
-      k.box(M.marble, ew, .12, 4, ex, 0, F - 1); for (const s of [-1, 1]) { k.cyl(tg, 1.4, 1.4, 3, ex + s * 5, .12, ez + .4, 18); k.cyl(frame, 1.45, 1.45, .15, ex + s * 5, 3.1, ez + .4, 18); for (let a = 0; a < 4; a++) k.add(M.cglass, new THREE.BoxGeometry(2.7, 2.8, .04), ex + s * 5, 1.55, ez + .4, a * PI / 4); }
+      k.box(M.marble, ew, .12, 4, ex, 0, F - 1); for (const s of [-1, 1]) { k.cyl(tg, 1.4, 1.4, 3, ex + s * 5, .12, ez + .4, 18); c.circ(ex + s * 5, ez + .4, 1.4, 3.2); k.cyl(frame, 1.45, 1.45, .15, ex + s * 5, 3.1, ez + .4, 18); for (let a = 0; a < 4; a++) k.add(M.cglass, new THREE.BoxGeometry(2.7, 2.8, .04), ex + s * 5, 1.55, ez + .4, a * PI / 4); }
       for (const s of [-1, 1]) k.box(tg, 1.6, 3.4, .06, ex + s * 2.2, .12, ez); k.box(frame, 6, .12, .14, ex, 3.5, ez); // sliding doors, standing open in the middle
       for (const s of [-1, 1]) { k.box(Cn, .4, 9, 2, ex + s * (ew / 2 + .2), 0, F - 1); }
       k.box(Wt, 18, .5, 9, ex, 7.2, F + 3.5); k.box(tg, 17, .05, 8, ex, 7.7, F + 3.5); // the canopy, glass on top

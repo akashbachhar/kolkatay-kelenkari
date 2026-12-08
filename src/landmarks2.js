@@ -9,6 +9,7 @@ import { dakshineswarTemples } from './real/dakshineswar.js';
 import { stPauls } from './real/stpauls.js';
 import { birlaPlanetarium } from './real/birla.js';
 import { presidency } from './real/presidency.js';
+import { block } from './real/arch.js';
 
 // Second batch of places: Park Street, the markets, metro entrances, College Street, gully cricket, Dakshineswar.
 export function buildMore({ site, stall, portico, ringTrees, fence, LM, anims }) {
@@ -374,6 +375,8 @@ export function buildMore({ site, stall, portico, ringTrees, fence, LM, anims })
     strip(gardenMats().turf, -5.8, 5.8); // a turf course, mown in stripes, between white rails
     for (let i = 0; i < 96; i++) { const t0 = i / 96 * PI * 2, t1 = (i + 1) / 96 * PI * 2; // white running rails on posts, inside and out
       for (const o of [-6.4, 6.4]) { const a = at(t0, o), b = at(t1, o); k.beam(M.white, [a[0], 1.05, a[1]], [b[0], 1.05, b[1]], .08); k.beam(M.white, [a[0], .6, a[1]], [b[0], .6, b[1]], .05); k.cyl(M.white, .05, .05, 1.1, a[0], 0, a[1], 5); } }
+    c.later(k => { for (let i = 0; i < 96; i++) { if (i % 24 === 12) continue; const t0 = i / 96 * PI * 2, t1 = (i + 1) / 96 * PI * 2; // the rails block, but for four gaps to get on and off the course
+      for (const o of [-6.4, 6.4]) { const a = at(t0, o), b = at(t1, o), dx = b[0] - a[0], dz = b[1] - a[1]; block(k, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(dx, dz) + .1, .2, 0, 1.15, Math.atan2(-dz, dx)); } } });
     { const a = at(0, -5.8), b = at(0, 5.8); k.beam(M.lineT, [a[0], .03, a[1] - .15], [b[0], .03, b[1] - .15], .05); } // the finishing line
     { const p = c.W(0, 0); Object.assign(RACE, { x: p[0], z: p[1], a: A + 7.4, b: B + 7.4 }); }
     k.cyl(M.white, .1, .1, 5, 92.6, 0, 0, 6); k.add(M.red, new THREE.CylinderGeometry(.6, .6, .08, 14).rotateX(PI / 2), 92.6, 4.6, 0);

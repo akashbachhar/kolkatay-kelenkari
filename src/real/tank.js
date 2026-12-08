@@ -77,7 +77,7 @@ function trident(k, D, P, x, z, ry) {
 function bench(k, x, z, ry) {
   const C = mats().conc, c = Math.cos(ry), s = Math.sin(ry);
   for (const u of [-.75, .75]) k.add(C, new THREE.BoxGeometry(.14, .42, .45), x + c * u, .21, z - s * u, ry);
-  k.add(C, new THREE.BoxGeometry(1.9, .08, .48), x, .46, z, ry); k.add(C, new THREE.BoxGeometry(1.9, .36, .07), x + s * -.24, .7, z + c * -.24, ry);
+  k.add(C, new THREE.BoxGeometry(1.9, .08, .48), x, .46, z, ry); k.add(C, new THREE.BoxGeometry(1.9, .36, .07), x + s * -.24, .7, z + c * -.24, ry); block(k, x - s * .03, z - c * .03, 1.9, .56, 0, .88, ry);
 }
 
 // ── one tank: water pw × pd; the railing round rw × rd (the water's edge when they're the same); gates { s, t, w, ghat }; lamps, benches

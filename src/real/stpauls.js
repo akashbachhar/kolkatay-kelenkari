@@ -148,6 +148,7 @@ function cathedral(k, D) {
   crenel(k, [-9, PZ + PD - .2], [9, PZ + PD - .2], PH + .6, .7);
   for (const s of [-1, 1]) { crenel(k, [s * 8.8, PZ], [s * 8.8, PZ + PD], PH + .6, .7); pinnacle(k, D, s * 8.8, PH + .6, PZ + PD - .2, .5, 3.4); }
   k.add(M_WOOD(), new THREE.ShapeGeometry(pointed(3.4, 5.4), D ? 8 : 3), 0, 0, PZ + .03); for (const s of [-1, 1]) k.add(M_WOOD(), new THREE.ShapeGeometry(pointed(1.6, 3.4), 4), s * 5, 0, PZ + .03); // the doors
+  block(k, 0, PZ - .25, 17.6, .5, 0, PH + .6); // the shut doors' wall
   if (D) k.add(W, new THREE.ExtrudeGeometry(hood(3.4, .22), { depth: .14, bevelEnabled: false, curveSegments: 6 }), 0, 5.4 - .866 * 3.4, PZ);
   for (const [x, w] of [[-8.4, 1.2], [-3, 2.4], [3, 2.4], [8.4, 1.2]]) block(k, x, PZ + PD - .35, w, .7, 0, PH + .6);
   for (const s of [-1, 1]) for (const z of [PZ + 1.15, PZ + PD - 1.15]) block(k, s * 8.65, z, .7, 2.3, 0, PH + .6);

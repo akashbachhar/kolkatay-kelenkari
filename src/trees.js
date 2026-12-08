@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng, lean } from './kit.js';
-import { addCirc } from './collide.js';
+import { addCirc, late } from './collide.js';
 
 // Kolkata's trees, by species: the rain tree (shirish) that shades the Maidan, krishnachura (red) and radhachura (yellow)
 // in flower, the banyan with its hanging roots, the tall narrow debdaru that lines avenues and compounds, and coconut palms.
@@ -114,7 +114,8 @@ function species(lite) {
   { const p = [limb([0, 0, 0], [0, 3.2, 0], 1, .7, 9)];
     for (let i = 0; i < 4; i++) { const a = i * PI / 2 + q(); p.push(limb([0, 2.8, 0], [Math.cos(a) * 3.6, 5.6, Math.sin(a) * 3.6], .45, .2, 6)); }
     leafy(p, 3.2, 0, 7.4, 0, .55, false, 0, 6.6, 0); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + q() * .4, r = 4 + q() * .6; leafy(p, 2.4 + q() * .5, Math.cos(a) * r, 6.2 + q() * .8, Math.sin(a) * r, .6, false, 0, 6.6, 0); }
-    for (let i = 0; i < (lite ? 8 : 22); i++) { const a = q() * TAU, r = 1.6 + q() * 3.4, x = Math.cos(a) * r, z = Math.sin(a) * r, end = q() < .45 ? 0 : 1 + q() * 2.6, w = q() < .2 ? .14 : .035 + q() * .03; p.push(limb([x, 5.6, z], [x + (q() - .5) * .4, end, z + (q() - .5) * .4], w * .8, w, lite ? 3 : 4)); }
+    out.roots = []; // the roots that reach the ground block (in the tree's frame: x, z, radius)
+    for (let i = 0; i < (lite ? 8 : 22); i++) { const a = q() * TAU, r = 1.6 + q() * 3.4, x = Math.cos(a) * r, z = Math.sin(a) * r, end = q() < .45 ? 0 : 1 + q() * 2.6, w = q() < .2 ? .14 : .035 + q() * .03, ex = x + (q() - .5) * .4, ez = z + (q() - .5) * .4; p.push(limb([x, 5.6, z], [ex, end, ez], w * .8, w, lite ? 3 : 4)); if (!end) out.roots.push([ex, ez, Math.max(w, .1)]); }
     crown(p, lite ? 5 : 12, 0, 6.6, 0, 5.2, 1.4, 2.8, .15);
     out.banyan = mergeGeometries(p); }
   // debdaru: a tall, narrow spire of drooping foliage, almost to the ground
@@ -128,7 +129,7 @@ function species(lite) {
     const top = pts[5]; for (let i = 0; i < (lite ? 8 : 13); i++) p.push(frond(i / (lite ? 8 : 13) * TAU + q() * .3, 3.8 + q() * .8, top));
     if (!lite) for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; p.push(clump(q, .17, top[0] + Math.cos(a) * .25, top[1] - .25, top[2] + Math.sin(a) * .25, 1, 0)); p.at(-1).attributes.kk.array.fill(0); p.at(-1).attributes.color.array.fill(.45); }
     out.palm = mergeGeometries(p); }
-  for (const k in out) lean(out[k]); // packed normals and colours, memory copy freed once on the card
+  for (const k in out) if (k !== 'roots') lean(out[k]); // packed normals and colours, memory copy freed once on the card
   return out;
 }
 
@@ -169,6 +170,10 @@ export function plantTrees(scene, trees, lite) {
     const k = kind || (h < .4 ? 'rain' : h < .53 ? 'flame' : h < .6 ? 'gold' : h < .72 ? 'banyan' : h < .9 ? 'debdaru' : 'palm');
     const sc = k === 'banyan' ? s * .9 : k === 'debdaru' ? s * (.85 + h2 * .3) : k === 'palm' ? s * (.9 + h2 * .25) : s;
     (by[k] ||= []).push([x, z, sc, h2]); addCirc(x, z, TRUNK[k] * sc, 5);
+    // late (after props and people are placed, so nothing moves): the debdaru's foliage reaches the ground, the banyan's roots stand in it
+    if (k === 'debdaru') late(() => addCirc(x, z, 1.05 * sc, 12));
+    if (k === 'banyan') { const w = .9 + (h2 * 7 % 1) * .25, sx = sc * w, sz = sc * (2 - w) * .98, c = Math.cos(h2 * 40), sn = Math.sin(h2 * 40);
+      late(() => { for (const [rx, rz, r] of G.roots) { const X = rx * sx, Z = rz * sz; addCirc(x + X * c + Z * sn, z - X * sn + Z * c, r * sc, 5); } }); }
   }
   const dm = new THREE.Object3D();
   for (const [k, list] of Object.entries(by)) {
@@ -180,7 +185,7 @@ export function plantTrees(scene, trees, lite) {
       for (const [geo, d] of Lo ? [[G[gk], 0], [Lo[gk], 300]] : [[G[gk], 0]]) lod.addLevel(mk(geo, l, cx, cz), d);
     }
     function mk(geo, l, cx, cz) {
-      const im = new THREE.InstancedMesh(geo, mat, l.length);
+      const im = new THREE.InstancedMesh(geo, mat, l.length); im.name = "tree:" + k;
       l.forEach(([x, z, s, h2], i) => { dm.position.set(x - cx, 0, z - cz); dm.rotation.set(0, h2 * 40, 0); const w = .9 + (h2 * 7 % 1) * .25; dm.scale.set(s * w, s * (.92 + (h2 * 13 % 1) * .18), s * (2 - w) * (k === 'palm' ? 1 : .98)); dm.updateMatrix(); im.setMatrixAt(i, dm.matrix); im.setColorAt(i, tints[Math.floor(h2 * 97) % tints.length]); });
       im.castShadow = !lite; im.receiveShadow = true; im.computeBoundingSphere(); return im;
     }

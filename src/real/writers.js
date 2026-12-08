@@ -34,7 +34,7 @@ function block2(k, D, q, cx, w, z0, z1, h, cols, pedW, pedH) {
   // the ground floor: an arcade standing out in front, arches into a shaded porch
   const n = cols - 1, pw = w - 2, open = Array.from({ length: n }, (_, i) => ({ x: -pw / 2 + pw * (i + .5) / n, w: Math.min(3.2, pw / n * .62), h: 4.2, y: 0 }));
   archWall(k, tr, pw, G1, 1.2, cx, 0, z1 + 2.4, 0, open, rmat('void'), 1.05, D);
-  for (let i = 0; i <= n; i++) { const px = cx - pw / 2 + pw * i / n, pwid = i === 0 || i === n ? (pw / n - open[0].w) / 2 : pw / n - open[0].w; block(k, px + (i === 0 ? pwid / 2 : i === n ? -pwid / 2 : 0), z1 + 1.8, pwid, 1.2, 0, G1); }
+  block(k, cx, z1 + 1.8, pw, 1.2, 0, G1); // the arches are shut by the dark backs in them, so the whole arcade blocks
   k.add(tr, new THREE.BoxGeometry(pw, .5, 2.6), cx, G1 + .25, z1 + 1.3); // the floor of the portico over the arcade
   balustrade(k, tr, [cx - pw / 2, z1 + 2.3], [cx + pw / 2, z1 + 2.3], G1 + .5, .9, D, pw / n);
   for (let i = 0; i < cols; i++) { const x = cx - pw / 2 + pw * i / n; column(k, rmat('plasterW'), x, z1 + 1.6, G1 + .5, TOP - G1 - .5, .5, 'corinthian', D); }

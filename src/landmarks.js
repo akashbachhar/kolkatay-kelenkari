@@ -29,6 +29,7 @@ import { kcDas } from './real/kcdas.js';
 import { fortWilliam } from './real/fort.js';
 import { collegeHall } from './real/colleges.js';
 import { parkStreetGate } from './real/parkst.js';
+import { post, block } from './real/arch.js';
 
 export const LM = [];      // discoverable places {n, bn, x, z, r}
 export const clears = [];  // keep-out rectangles for filler buildings
@@ -409,6 +410,7 @@ export function buildLandmarks(scene) {
     for (let t = 0; t < 6; t++) { const x = -5.5 + t * 2.2; k.box(M.steel, 1.8, .05, 1, x, 1, 5.7);
       for (let i = 0; i < 15; i++) { const px = x - .64 + (i % 5) * .32, pz = 5.4 + (i / 5 | 0) * .3; t % 3 === 1 ? k.box(M.cream, .22, .12, .2, px, 1.05, pz) : t % 3 === 2 ? k.add(M.orange, new THREE.SphereGeometry(.11, 8, 6), px, 1.16, pz) : k.add(M.rosh, new THREE.SphereGeometry(.13, 10, 8), px, 1.18, pz); } }
     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { k.add(M.clay, new THREE.SphereGeometry(.42, 10, 8).scale(1, .82, 1), s * (7.4 - (i === 2 ? .45 : i * .9)), i === 2 ? 1.02 : .36, 6.9); }
+    c.later(k => { for (const s of [-1, 1]) { post(k, s * 7.4, 6.9, .45, 0, 1.4); post(k, s * 6.5, 6.9, .45, 0, .7); } }); // the pots block (late, so nothing placed moves)
     c.person(-3, 4.7, 0, false, 'stand', { top: '#f4f4f0', bottom: '#e8e4da' }); c.person(3.4, 4.7, 0, false, 'stand', { top: '#f4f4f0' });
     c.person(-2, 7.6, PI, true); c.person(.6, 7.5, PI); c.person(4, 7.8, 2.8, true); c.person(-5.5, 7.5, 3.4);
     c.ghost((k, c) => c.box(0, -1, 16, 10)); c.box(0, 5.7, 13.4, 1.3, 1.6); c.zone(18, 12, 0, -1);
