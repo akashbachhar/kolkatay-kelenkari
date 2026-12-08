@@ -258,6 +258,6 @@ export function buildWorld(scene) {
     cm.position.y = 2600; cm.userData.noAO = true; cm.renderOrder = -1; cm.frustumCulled = false; scene.add(cm); world_clouds = cm; }
 
   const wb = M.water.bumpMap;
-  const hd = houseDetail(scene, HS, isLite());
+  const hd = houseDetail(scene, HS, isLite(), { poles: POLES.list, road: nearestRoad }); // (the lamp posts and roads: for the wires)
   return { update(t, p) { hd.update(p); wb.offset.set(t * .004, t * .011); if (world_clouds) { if (p) world_clouds.position.set(p.x, 2600, p.z); world_clouds.rotation.y = t * .0015; } }, water };
 }
