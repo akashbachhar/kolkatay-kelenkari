@@ -19,6 +19,7 @@ import { marblePalace } from './real/marble.js';
 import { rajBhavan } from './real/rajbhavan.js';
 import { prinsepMemorial } from './real/prinsep.js';
 import { newMarket } from './real/newmarket.js';
+import { jorasanko } from './real/jorasanko.js';
 
 export const LM = [];      // discoverable places {n, bn, x, z, r}
 export const clears = [];  // keep-out rectangles for filler buildings
@@ -346,12 +347,13 @@ export function buildLandmarks(scene) {
   });
   site('Jorasanko Thakurbari', 'জোড়াসাঁকো ঠাকুরবাড়ি', ll(22.5851, 88.3597), 0, 45, (k, c) => {
     c.clear(62, 52, 0, 2); const X = M.redOx;
+    c.ghost((k, c) => { // the old house, lawn and bust (rebuilt in real/jorasanko.js)
     k.box(X, 52, 11, 14, 0, 0, -12); for (const s of [-1, 1]) { k.box(X, 13, 11, 26, s * 19.5, 0, 8); k.wins(M.green, s * 14, 21.05, s * 25, 21.05, 3, 1.8, 3, 2); k.wins(M.green, s * 14, 21.05, s * 25, 21.05, 3, 1.8, 3, 7); k.cols(M.white, s * 12.6, -4, s * 12.6, 20, 7, .3, 5, 0); k.cols(M.white, s * 12.6, -4, s * 12.6, 20, 7, .3, 4.6, 5.6); k.box(M.white, 1.2, .5, 26, s * 12.6, 5.2, 8); }
     k.box(M.white, 53, .8, 15, 0, 11, -12); k.cols(M.white, -12, -4.4, 12, -4.4, 8, .3, 5, 0); k.cols(M.white, -12, -4.4, 12, -4.4, 8, .3, 4.6, 5.6); k.box(M.white, 26, .5, 1.2, 0, 5.2, -4.4);
     k.wins(M.green, -11, -4.95, 11, -4.95, 6, 1.8, 3, 1.4); k.wins(M.green, -11, -4.95, 11, -4.95, 6, 1.8, 3, 6.8);
     k.box(M.grass, 24, .1, 22, 0, 0, 8); k.box(M.white, 1.6, 2, 1.6, 0, 0, 10); k.dome(M.bronze, .7, 0, 2.6, 10, 1.4, 10); k.cyl(M.bronze, .7, .8, .6, 0, 2, 10);
-    k.sign('জোড়াসাঁকো ঠাকুরবাড়ি\nRabindra Bharati Museum', 10, 2, 0, 11.9, -4.8, 0, '#7a1f1a', '#f1e2b0');
-    c.box(0, -12, 52, 14); for (const s of [-1, 1]) c.box(s * 19.5, 8, 13, 26); c.circ(0, 10, 1.2, 4);
+    c.box(0, -12, 52, 14); for (const s of [-1, 1]) c.box(s * 19.5, 8, 13, 26); c.circ(0, 10, 1.2, 4); }); c.later(k => jorasanko(k)); c.zone(58, 46, 0, 2);
+    k.sign('জোড়াসাঁকো ঠাকুরবাড়ি\nRabindra Bharati Museum', 6.2, 1.7, 0, 11.4, -4.35, 0, '#7a1f1a', '#f1e2b0');
   });
 
   // ───────── K.C. Das, the rosogolla shop at Esplanade: the long red banner over a glass-fronted sweet counter
