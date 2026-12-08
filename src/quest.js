@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { M, PI, rng, FONT, canvas, isLite } from './kit.js';
+import { mapRoads } from './landmarks.js';
 
 // Quest Mall (2013) on Syed Amir Ali Avenue, south of Park Circus: a glass box 90 m long and 35 m high behind a white ceramic
 // jaali screen, the screen broken asymmetrically where the atrium shows through, luxury shops along the ground floor, the
@@ -71,6 +72,8 @@ export function buildQuest(site) {
     const q = rng(2013), rr = (a, b) => a + q() * (b - a), pk = a => a[(q() * a.length) | 0];
     const HW = 45, F = 25, B = -25, H = 35, FL = [0, 9, 13.4, 17.8, 22.2, 26.6, 31, H]; // half-length, front, back, height, floor levels
     const AV0 = 46, AV1 = 228; // the avenue's ends
+    mapRoads.push({ n: 'Syed Amir Ali Avenue', w: 12, p: [[X, 886], c.W(0, AV1), c.W(0, F + 12)] }); // from Park Circus to the forecourt, for the maps
+    mapRoads.push({ area: [c.W(-HW, F), c.W(HW, F), c.W(HW, B), c.W(-HW, B)] }); // and the mall's outline
     c.cut(2 * HW + 10, F - B + 25, 0, (F + 20 + B - 5) / 2); c.cut(36, AV1 - AV0 + 6, 0, (AV0 + AV1) / 2); // the mall's ground; the avenue and its shophouses
     const plane = (mat, geo, x, y, z, ry = 0) => { const p = new THREE.Mesh(geo, mat); p.position.set(x, y, z); p.rotation.y = ry; k.extras.push(p); return p; };
     const Wt = M.white, Cn = M.conc;
@@ -111,11 +114,16 @@ export function buildQuest(site) {
       edge(-HW, -5, 9, H); edge(12, HW, 14, H);
       for (let x = -HW + 3; x < HW; x += 6) if (x < -6 || x > 13) for (const y of [x < 0 ? 12 : 17, 24, 31]) k.box(frame, .12, .12, 1.6, x, y, F + .8);
     }
-    // the name, lit, on the east screen
-    { const t = tex(1024, 320, g => { g.clearRect(0, 0, 1024, 320); say(g, 'quest', 512, 170, 260, '#ffffff', { font: '"Helvetica Neue", Helvetica, Arial, sans-serif', weight: 300 }); }, 3);
-      const m = new THREE.MeshStandardMaterial({ map: t, alphaTest: .4, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 1.4, transparent: false });
-      plane(m, new THREE.PlaneGeometry(16, 5), (HW + 12) / 2 + 2, 9.5 + 2.5, F + 1.65); k.box(M.dark, 17, 5.4, .2, (HW + 12) / 2 + 2, 9.3, F + 1.5);
-      plane(m, new THREE.PlaneGeometry(8, 2.5), -HW - .32, 6, 10, -PI / 2); } // and on the end wall
+    // the name: a bold lit "quest" on a dark panel, high on the atrium where it is seen all the way down the avenue from Park
+    // Circus, again on the east screen and the end wall, and QUEST MALL in English and Bengali along the canopy's edge
+    { const t = tex(1024, 320, g => { g.fillStyle = '#16181b'; g.fillRect(0, 0, 1024, 320); g.strokeStyle = '#c9b27a'; g.lineWidth = 6; g.strokeRect(14, 14, 996, 292);
+        g.shadowColor = 'rgba(255,255,255,.85)'; g.shadowBlur = 24; say(g, 'quest', 512, 150, 230, '#ffffff', { font: '"Helvetica Neue", Helvetica, Arial, sans-serif', weight: 800 }); g.shadowBlur = 0;
+        say(g, 'M  A  L  L', 512, 268, 40, '#e2c98a', { font: '"Helvetica Neue", Helvetica, Arial, sans-serif', weight: 600 }); }, 3);
+      const m = lit(t, 1.2), sign = (w, x, y, z, ry = 0) => { plane(m, new THREE.PlaneGeometry(w, w * 320 / 1024), x, y, z, ry); };
+      sign(15, 3.5, H - 4.6, F + .2); k.box(frame, 15.4, .2, .5, 3.5, H - 7.1, F + .2); // on the atrium, over the entrance
+      sign(16, (HW + 12) / 2 + 2, 11.6, F + 1.65); k.box(M.dark, 16.4, 5.4, .2, (HW + 12) / 2 + 2, 8.9, F + 1.5);
+      sign(9, -HW - .32, 6, 10, -PI / 2);
+      k.sign('QUEST MALL · কোয়েস্ট মল', 16, .9, 3.5, 8.2, F + 8.04, 0, '#16181b', '#f3e2b0'); } // along the canopy's front
 
     // ── ground floor: the boutiques' fronts, black fascias with gold names, and the main entrance under a cantilevered canopy
     const fasc = (name, w) => { const t = tex(512, 64, g => { g.fillStyle = '#111'; g.fillRect(0, 0, 512, 64); say(g, name, 256, 34, 36, '#d9b45a', { font: 'Didot, "Bodoni MT", Georgia, serif', weight: 400, max: 480 }); }, name.length); return lit(t, .5); };

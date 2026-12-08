@@ -14,6 +14,7 @@ export const roams = [], GH = {}, anims = []; // wander areas, ghat frames, per-
 export const folk = [];    // standing people: {x, z, ry, woman, pose, o}
 export const keeps = [];   // rectangles the Maidan's seeded trees are moved out of (world.js), not left out: their number is part of the sequence
 export const cuts = [];    // rectangles where a later landmark replaces the seeded houses (metro.js, quest.js): they are still drawn for, never built
+export const mapRoads = []; // streets a later landmark lays (quest.js): on the maps and named on the HUD, but not in ROADS (no traffic; the layout stays fixed)
 export const inCut = (x, z, m = 0) => cuts.some(c => { const dx = x - c.x, dz = z - c.z; return Math.abs(dx * c.c - dz * c.s) < c.hw + m && Math.abs(dx * c.s + dz * c.c) < c.hd + m; });
 
 const V2 = (a) => a.map(p => new THREE.Vector2(p[0], p[1]));

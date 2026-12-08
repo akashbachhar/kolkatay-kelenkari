@@ -1,5 +1,8 @@
 import { ROADS, BANK, RIVER_W, MAIDAN, AREAS, X0, X1, Z0, Z1, BRIDGE as B, DAK } from './data.js';
-import { LM } from './landmarks.js';
+import { LM, mapRoads } from './landmarks.js';
+// the name of a map-only street (mapRoads) under (x, z), if on it
+const mapRoadAt = (x, z) => { for (const r of mapRoads) if (r.p) for (let i = 0; i < r.p.length - 1; i++) { const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+  if (Math.hypot(x - ax - dx * t, z - az - dz * t) < r.w / 2 + 4) return r.n; } return null; };
 import { nearestRoad } from './world.js';
 import { Score } from './score.js';
 
@@ -13,7 +16,8 @@ export class Hud {
     { const [c, g] = mk(X1 - X0, Z1 - Z0), path = (pts, close) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(mx(p[0]), mz(p[1])) : g.moveTo(mx(p[0]), mz(p[1]))); if (close) g.closePath(); };
       path([...BANK, ...BANK.map(p => [p[0] - RIVER_W, p[1]]).reverse()], true); g.fillStyle = '#8fb6c9'; g.fill();
       path(MAIDAN, true); g.fillStyle = '#b4cf95'; g.fill();
-      for (const [col, ex] of [['#b3aa97', 3], ['#fffdf6', 0]]) for (const r of ROADS) { path(r.p); g.strokeStyle = col; g.lineWidth = r.w * K * .8 + ex; g.stroke(); }
+      for (const [col, ex] of [['#b3aa97', 3], ['#fffdf6', 0]]) for (const r of ROADS.concat(mapRoads.filter(r => r.p))) { path(r.p); g.strokeStyle = col; g.lineWidth = r.w * K * .8 + ex; g.stroke(); }
+      for (const r of mapRoads) if (r.area) { path(r.area, true); g.fillStyle = '#c9bfa9'; g.fill(); g.strokeStyle = '#a89d86'; g.lineWidth = 2; g.stroke(); } // a later landmark's footprint (Quest Mall)
       g.strokeStyle = '#7d858c'; g.lineWidth = 9; g.beginPath(); g.moveTo(mx(B.x), mz(B.z)); g.lineTo(mx(B.x + B.dx * 340), mz(B.z + B.dz * 340)); g.stroke();
       g.fillStyle = '#5d7f93'; g.font = 'italic 600 30px Georgia,serif'; g.save(); g.translate(mx(-930), mz(330)); g.rotate(-1.05); g.fillText('H o o g h l y', 0, 0); g.restore(); this.city = c; }
     { OX = DAK.bx - 430; OZ = DAK.z - 330; const [c, g] = mk(720, 660), rc = (x, z, w, h, col) => { g.fillStyle = col; g.fillRect(mx(x), mz(z), w * K, h * K); };
@@ -41,7 +45,7 @@ export class Hud {
       const r = nearestRoad(p.x, p.z); let a = AREAS[0], bd = 1e9;
       for (const e of AREAS) { const d = (e.p[0] - p.x) ** 2 + (e.p[1] - p.z) ** 2; if (d < bd) { bd = d; a = e; } }
       if (!pl.ride && !pl.held) for (const l of LM) if (l.r > 0 && !Score.found.has(l.n) && Math.hypot(l.x - p.x, l.z - p.z) < Math.max(22, l.r * .8)) Score.find(l);
-      $('road').textContent = pl.ride ? 'On the Hooghly' : r.d < 12 ? r.s.n : ''; $('area').textContent = a.n;
+      $('road').textContent = pl.ride ? 'On the Hooghly' : r.d < 12 ? r.s.n : mapRoadAt(p.x, p.z) || ''; $('area').textContent = a.n;
       if (pl.edge) this.toast(pl.zone ? '<small>DAKSHINESWAR</small>Take the ferry back from the ghat' : '<small>CITY LIMIT</small>More of Kolkata is coming soon', 1);
     }
     if (n % 2 === 0) {
