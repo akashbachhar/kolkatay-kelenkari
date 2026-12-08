@@ -34,7 +34,12 @@ const SPIN = 1.5;
 const GRIP_A = Math.PI / 3, GRIPS = [.4, 1.06, .31] /* the motorbike's handlebar grips (traffic.js bikeKit), vehicle space */, ARMS = ['armL', 'foreL', 'armR', 'foreR'];
 // fingers closed round the rim or the handlebar grip: each joint bent about its own bend axis (local +z on these models). The
 // bones are set outright from the clip's pose kept at the start (never added to), so the bend cannot pile up from frame to frame
-const CURL = [.9, 1.1, .8], FINGERS = ['Index', 'Middle', 'Ring', 'Pinky'], FAX = new THREE.Vector3(0, 0, 1), Q = new THREE.Quaternion();
+// on the bike the hand is placed whole round the grip: [how far to the front of the top the middle knuckle sits, how steeply the
+// back of the hand slopes down over the grip (per unit forward), the knuckle's distance from the grip's axis]
+const BIKE_HAND = [.5, .35, .04];
+// the finger joints (bones 2, 3 and 4: bone 1 runs from the wrist across the palm) bend about their own x, the line of the
+// knuckles (y runs along the finger, z out of the back of the hand), negative towards the palm, on both hands
+const CURL = [-.6, -.85, -.6], FINGERS = ['Index', 'Middle', 'Ring', 'Pinky'], FAX = new THREE.Vector3(1, 0, 0), Q = new THREE.Quaternion();
 const _fq = new THREE.Quaternion(), _fs = new THREE.Quaternion(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Vector3(), _q = new THREE.Quaternion(), _w = new THREE.Quaternion(), _pw = new THREE.Quaternion();
 // turn bone b (about its joint, in world space) by q, then refresh it and everything below it
 function turn(b, q) { b.getWorldQuaternion(_w); b.parent.getWorldQuaternion(_pw); b.quaternion.copy(_pw.invert().multiply(q).multiply(_w)); b.updateMatrixWorld(true); }
@@ -277,19 +282,28 @@ export class Drive {
     this.ab ??= ['L', 'R'].map(h => ({ up: r.bone('arm' + h), lo: r.bone('fore' + h), wr: r.bone('hand' + h), s: r.bone('hand' + h).name.slice(-1) }));
     if (!this.ab.every(h => h.up && h.lo && h.wr)) return;
     for (const k of ARMS) r[k].rotation.set(0, 0, 0); // the handles stay out of it
-    for (const h of this.ab) { h.ref ??= [h.up.quaternion.clone(), h.lo.quaternion.clone()]; h.up.quaternion.copy(h.ref[0]); h.lo.quaternion.copy(h.ref[1]); }
+    for (const h of this.ab) { h.ref ??= [h.up.quaternion.clone(), h.lo.quaternion.clone(), h.wr.quaternion.clone()]; h.up.quaternion.copy(h.ref[0]); h.lo.quaternion.copy(h.ref[1]); h.wr.quaternion.copy(h.ref[2]); }
     this.pl.root.updateMatrixWorld(true);
     const fx = Math.cos(v.a), fz = -Math.sin(v.a), sp = w?.spin, F = new THREE.Vector3(fx, 0, fz), RT = new THREE.Vector3(-fz, 0, fx), C = sp?.localToWorld(new THREE.Vector3());
     this.ab.forEach((h, i) => {
       const sg = i ? -1 : 1; let G, out; // armL is his right hand: the +z side
-      if (bike) { // the knuckles just over the grip, the fingers closing round it from the front and underneath
+      // on the bike the hand wraps the grip: its centre gc, the side the knuckles sit on (top: u), the side the fingers close over
+      // first (front: f), and the grip's line (t = f × u, the fingers' bending axis). (At a steering wheel his arms are too short
+      // to wrap the rim from the seat, about 7 cm, so there the wrist goes to the rim and the fingers close on it.)
+      let D = null, t = null; const m2 = r.bone('Middle2' + h.s);
+      if (bike && m2) {
+        const gc = this.pl.root.localToWorld(new THREE.Vector3(GRIPS[0], GRIPS[1], sg * GRIPS[2])), u = UP, f = F;
+        t = new THREE.Vector3().crossVectors(f, u).normalize(); D = f.clone().addScaledVector(u, -BIKE_HAND[1]).normalize(); // the back of the hand sloping over the grip
+        G = gc.addScaledVector(_a.copy(u).addScaledVector(f, BIKE_HAND[0]).normalize(), BIKE_HAND[2]); // the middle knuckle on the top, a little to the front
+      } else if (bike) {
         G = this.pl.root.localToWorld(new THREE.Vector3(GRIPS[0] + .01, GRIPS[1] + .03, sg * GRIPS[2])); out = new THREE.Vector3(0, 1, 0).addScaledVector(F, .6).normalize();
       } else {
         const th = sg * GRIP_A, rim = sp.localToWorld(new THREE.Vector3(0, R * Math.cos(th), R * Math.sin(th))); out = rim.clone().sub(C).normalize(); G = rim.clone().addScaledVector(out, .025); // the knuckles, just outside the rim
       }
       const S = h.up.getWorldPosition(new THREE.Vector3()), E0 = h.lo.getWorldPosition(new THREE.Vector3()), W0 = h.wr.getWorldPosition(new THREE.Vector3());
       const A = E0.distanceTo(S), B = W0.distanceTo(E0), K = r.bone('Middle1' + h.s)?.getWorldPosition(_e).distanceTo(W0) || .08;
-      const T = G.clone().sub(_a.copy(G).sub(S).normalize().multiplyScalar(K)); // the wrist: one hand's length short of the knuckles
+      const T = D ? G.clone().addScaledVector(D, -m2.getWorldPosition(_e).distanceTo(W0)) // the wrist behind the knuckles, along the hand
+        : G.clone().sub(_a.copy(G).sub(S).normalize().multiplyScalar(K)); // the wrist: one hand's length short of the knuckles
       const L = T.distanceTo(S), d = Math.max(Math.abs(A - B) + 1e-3, Math.min(A + B - 1e-3, L)), n = T.clone().sub(S).divideScalar(L || 1);
       const x = (A * A - B * B + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, A * A - x * x));
       const pole = _b.set(0, -1, 0).addScaledVector(RT, sg * .7).addScaledVector(F, -.2); pole.addScaledVector(n, -pole.dot(n)).normalize(); // elbows down and out
@@ -299,7 +313,13 @@ export class Drive {
       turn(h.lo, _q.setFromUnitVectors(_c.copy(W1).sub(E1).normalize(), _d.copy(Tr).sub(E1).normalize()));
       // twist the forearm about its own axis so the closed fingers wrap the rim: fingertips towards the wheel's centre and forward
       const ax = _c.copy(Tr).sub(E1).normalize(), m1 = r.bone('Middle1' + h.s), m4 = r.bone('Middle4' + h.s);
-      if (m1 && m4) {
+      if (D) { // the fingers' bending axis along the bar, so closing them wraps them over its front and round under it
+        const align = (b, f, want, ax) => { f.addScaledVector(ax, -f.dot(ax)); want.addScaledVector(ax, -want.dot(ax)); if (f.lengthSq() > 1e-8 && want.lengthSq() > 1e-8) turn(b, _q.setFromAxisAngle(ax, Math.atan2(_e.crossVectors(f, want).dot(ax), f.dot(want)))); };
+        const bend = () => FAX.clone().applyQuaternion(m2.getWorldQuaternion(_fq)), WANT = t; // the curl's axis; a negative turn about t takes front to under
+        align(h.lo, bend(), WANT.clone(), ax.clone()); // the forearm turned as far as it goes, then the wrist does the rest
+        const W = h.wr.getWorldPosition(new THREE.Vector3()); turn(h.wr, _q.setFromUnitVectors(m2.getWorldPosition(_a).sub(W).normalize(), D));
+        align(h.wr, bend(), WANT.clone(), D.clone());
+      } else if (m1 && m4) {
         const f = m4.getWorldPosition(new THREE.Vector3()).sub(m1.getWorldPosition(_a)), want = _d.copy(out).negate().addScaledVector(F, .5);
         f.addScaledVector(ax, -f.dot(ax)); want.addScaledVector(ax, -want.dot(ax));
         if (f.lengthSq() > 1e-8 && want.lengthSq() > 1e-8) { const ang = Math.atan2(_e.crossVectors(f, want).dot(ax), f.dot(want)); turn(h.lo, _q.setFromAxisAngle(ax, ang)); }
@@ -324,13 +344,13 @@ export class Drive {
     for (const e of this.fk) { e.off = e.sh.worldToLocal(e.f.getWorldPosition(new THREE.Vector3())); e.rq = e.sh.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(e.f.getWorldQuaternion(new THREE.Quaternion())); }
   }
   // put the arms back as the clip had them (getting out)
-  unIk() { for (const h of this.ab || []) if (h.ref) { h.up.quaternion.copy(h.ref[0]); h.lo.quaternion.copy(h.ref[1]); h.ref = null; } }
+  unIk() { for (const h of this.ab || []) if (h.ref) { h.up.quaternion.copy(h.ref[0]); h.lo.quaternion.copy(h.ref[1]); h.wr.quaternion.copy(h.ref[2]); h.ref = null; } }
   // close or open the hands (all four fingers, three joints each)
   curl(on) {
     const r = this.pl.rig; if (!r.bone) return;
-    if (!this.fb) { this.fb = []; for (const s of 'LR') for (const f of FINGERS) for (let j = 1; j <= 3; j++) { const b = r.bone(f + j + s); if (b) this.fb.push([b, null, j - 1]); } }
+    if (!this.fb) { this.fb = []; for (const s of 'LR') for (const f of FINGERS) for (let j = 2; j <= 4; j++) { const b = r.bone(f + j + s); if (b) this.fb.push([b, null, CURL[j - 2] * (f === 'Pinky' ? .75 : f === 'Ring' ? .9 : 1)]); } } // the short fingers close less
     for (const e of this.fb) {
-      if (on) { e[1] ??= e[0].quaternion.clone(); e[0].quaternion.copy(e[1]).multiply(Q.setFromAxisAngle(FAX, CURL[e[2]])); }
+      if (on) { e[1] ??= e[0].quaternion.clone(); e[0].quaternion.copy(e[1]).multiply(Q.setFromAxisAngle(FAX, e[2])); }
       else if (e[1]) { e[0].quaternion.copy(e[1]); e[1] = null; }
     }
   }
