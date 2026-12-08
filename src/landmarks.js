@@ -16,6 +16,7 @@ import { indianMuseum } from './real/museum.js';
 import { shaheedMinar } from './real/minar.js';
 import { edenGardens } from './real/eden.js';
 import { marblePalace } from './real/marble.js';
+import { rajBhavan } from './real/rajbhavan.js';
 
 export const LM = [];      // discoverable places {n, bn, x, z, r}
 export const clears = [];  // keep-out rectangles for filler buildings
@@ -207,12 +208,14 @@ export function buildLandmarks(scene) {
   site('Raj Bhavan', 'রাজভবন', ll(22.568, 88.3478), PI, 75, (k, c) => {
     c.clear(124, 112); k.box(M.grass, 118, .1, 106, 0, 0, 0); k.box(M.gravel, 10, .14, 40, 0, 0, 34);
     const W = M.cream;
+    c.ghost(k => { // the old house (rebuilt in real/rajbhavan.js)
     k.box(W, 36, 14, 24, 0, 0, 0); k.box(W, 37, 1, 25, 0, 14, 0); k.cyl(W, 6.4, 6.8, 3, 0, 15, 0, 20); k.dome(M.tin, 6.4, 0, 18, 0, .85, 20); k.cone(M.steel, .2, 3, 0, 23.4, 0);
     portico(k, W, 0, 12, 22, 6, 10, 3.4, 6); k.box(W, 18, 1.7, 9, 0, 0, 23); k.box(W, 14, .9, 5, 0, 0, 29);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
       k.box(W, 15, 11, 15, sx * 34, 0, sz * 19); k.box(W, 16, .8, 16, sx * 34, 11, sz * 19); k.box(W, 20, 8, 5.5, sx * 20, 0, sz * 11, -sx * sz * .55);
       k.wins(M.glass, sx * 41.55, sz * 19 - 6, sx * 41.55, sz * 19 + 6, 4, 1.5, 3, 1.6); k.wins(M.glass, sx * 41.55, sz * 19 - 6, sx * 41.55, sz * 19 + 6, 4, 1.5, 3, 6.4);
     }
+    }); c.later(k => rajBhavan(k));
     for (const s of [-1, 1]) { k.box(M.stone, 1, 1.6, 106, s * 59, 0, 0); k.box(M.stone, 118, 1.6, 1, 0, 0, s * 53); k.box(W, 3, 6, 3, s * 7, 0, 53.5); k.dome(W, 1.8, s * 7, 6, 53.5); }
     k.sign('RAJ BHAVAN · রাজভবন', 9, 1.6, 0, 3.4, 54.2, 0, '#1d3b2a', '#f3e9c8');
     c.box(0, 0, 119, 107, 3); ringTrees(c, 104, 92, 13, 1.1);
