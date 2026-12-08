@@ -363,6 +363,15 @@ export function initMats(lite = false, S = null) { // S: the real ground texture
 }
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
+// the clock face all clocks share (Kit.clock)
+let CLOCK = null;
+function clockMat() {
+  const [c, g] = canvas(128, 128); g.fillStyle = '#f3ecd8'; g.beginPath(); g.arc(64, 64, 62, 0, 7); g.fill(); g.strokeStyle = '#2a2018'; g.lineWidth = 6; g.stroke();
+  for (let i = 0; i < 12; i++) { const a = i * PI / 6; g.lineWidth = i % 3 ? 2 : 5; g.beginPath(); g.moveTo(64 + Math.sin(a) * 46, 64 - Math.cos(a) * 46); g.lineTo(64 + Math.sin(a) * 55, 64 - Math.cos(a) * 55); g.stroke(); }
+  g.lineCap = 'round'; g.lineWidth = 6; g.beginPath(); g.moveTo(64, 64); g.lineTo(40, 44); g.stroke(); g.lineWidth = 4; g.beginPath(); g.moveTo(64, 64); g.lineTo(98, 40); g.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.MeshStandardMaterial({ map: t, roughness: .6 });
+}
 // Kit: build a model from primitives, merged into one mesh per material.
 export class Kit {
   constructor() { this.parts = new Map(); this.extras = []; this.cl = null; }
@@ -427,12 +436,9 @@ export class Kit {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
     return this.add(mat, g);
   }
-  clock(d, x, y, z, ry = 0) {
-    const [c, g] = canvas(128, 128); g.fillStyle = '#f3ecd8'; g.beginPath(); g.arc(64, 64, 62, 0, 7); g.fill(); g.strokeStyle = '#2a2018'; g.lineWidth = 6; g.stroke();
-    for (let i = 0; i < 12; i++) { const a = i * PI / 6; g.lineWidth = i % 3 ? 2 : 5; g.beginPath(); g.moveTo(64 + Math.sin(a) * 46, 64 - Math.cos(a) * 46); g.lineTo(64 + Math.sin(a) * 55, 64 - Math.cos(a) * 55); g.stroke(); }
-    g.lineCap = 'round'; g.lineWidth = 6; g.beginPath(); g.moveTo(64, 64); g.lineTo(40, 44); g.stroke(); g.lineWidth = 4; g.beginPath(); g.moveTo(64, 64); g.lineTo(98, 40); g.stroke();
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-    const me = new THREE.Mesh(new THREE.CircleGeometry(d / 2, 24), new THREE.MeshStandardMaterial({ map: t, roughness: .6 })); me.position.set(x, y, z); me.rotation.y = ry; this.extras.push(me); return this;
+  clock(d, x, y, z, ry = 0) { // every clock shares one face (a far model's own copy would never be uploaded before the CPU copies are freed)
+    if (!CLOCK) CLOCK = clockMat();
+    const me = new THREE.Mesh(new THREE.CircleGeometry(d / 2, 24), CLOCK); me.position.set(x, y, z); me.rotation.y = ry; this.extras.push(me); return this;
   }
   build(shadow = true) {
     const g = new THREE.Group();
