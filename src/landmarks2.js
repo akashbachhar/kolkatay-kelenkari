@@ -5,6 +5,7 @@ import { addBox, solid } from './collide.js';
 import { bikeKit } from './traffic.js';
 import { makeHorse } from './horse.js';
 import { gardenMats, raceGrounds } from './gardens.js';
+import { dakshineswarTemples } from './real/dakshineswar.js';
 
 // Second batch of places: Park Street, the markets, metro entrances, College Street, gully cricket, Dakshineswar.
 export function buildMore({ site, stall, portico, ringTrees, fence, LM, anims }) {
@@ -237,13 +238,14 @@ export function buildMore({ site, stall, portico, ringTrees, fence, LM, anims })
     // local frame: +z is the river (west), -z is inland, +x is south
     const C = M.cream, Rd = M.redOx, W = M.white;
     c.clear(236, 262, 0, -100); k.box(M.flag, 184, .12, 152, 0, 0, -80);
-    const ratna = (x, y, z, r) => { // one of the nine spires
+    const K = k, Cc = c; // (the helpers draw into another kit inside c.ghost)
+    const ratna = (x, y, z, r, k = K) => { // one of the nine spires
       k.cyl(C, r, r * 1.04, r * 1.7, x, y, z, 16);
       for (let i = 0; i < 4; i++) { const a = i * PI / 2; k.box(M.dark, r * .7, r * 1.1, .16, x + Math.sin(a) * r * .97, y + r * .3, z + Math.cos(a) * r * .97, a); }
       k.cyl(Rd, r * 1.28, r * 1.28, .22, x, y + r * 1.7, z, 16); k.dome(W, r * 1.08, x, y + r * 1.7 + .22, z, 1.45, 14);
       k.cyl(Rd, r * .3, r * .46, r * .28, x, y + r * 3.2, z, 8); k.dome(M.gold, r * .26, x, y + r * 3.45, z, 1.5, 8); k.cone(M.gold, r * .07, r * .9, x, y + r * 3.75, z, 6);
     };
-    const shiv = (x, z) => { // aat-chala Shiva temple
+    const shiv = (x, z, k = K, c = Cc) => { // aat-chala Shiva temple
       k.box(M.stone, 7.6, 1.1, 7.6, x, 0, z); k.box(W, 5.4, 4.6, 5.4, x, 1.1, z); k.box(Rd, 5.6, .3, 5.6, x, 1.1, z); k.wins(M.dark, x - .8, z - 2.72, x + .8, z - 2.72, 1, 1.5, 3.1, 1.3, .2);
       k.chala(Rd, 7.4, 1.9, x, 5.6, z, .9); k.chala(W, 7, 1.9, x, 5.72, z, .9); k.box(W, 2.9, 1.6, 2.9, x, 6.5, z); k.chala(Rd, 4.4, 1.7, x, 8, z, .6); k.chala(W, 4, 1.7, x, 8.1, z, .6);
       k.cyl(M.gold, .1, .16, 1, x, 9.7, z, 6); k.dome(M.gold, .28, x, 9.75, z, 1.3, 8); k.box(M.stone, 2.6, .55, 1.3, x, 0, z - 4.4); c.box(x, z, 7.6, 7.6, 10);
@@ -254,7 +256,8 @@ export function buildMore({ site, stall, portico, ringTrees, fence, LM, anims })
     for (const z of [-6, -20]) { k.cols(C, -9, z, 9, z, 4, .5, 6, 0); for (let i = 0; i < 4; i++) c.circ(-9 + i * 6, z, .6, 7); }
     k.box(C, 21, .9, 17, 0, 6, -13); k.box(Rd, 21.6, .3, 17.6, 0, 6.9, -13); k.chala(Rd, 22.6, 1.7, 0, 7.15, -13, .9, 18.6); k.chala(C, 22, 1.7, 0, 7.25, -13, .9, 18);
     k.sign('দক্ষিণেশ্বর কালী মন্দির\nDAKSHINESWAR KALI TEMPLE · 1855', 13, 2.2, 0, 8.5, -3.6, 0, '#7a1f1a', '#f6e7c0'); k.sign('গঙ্গা ঘাট · ফেরি · FERRY TO BABUGHAT', 11, 1.1, 0, 5.3, -21.6, PI, '#12356b', '#fff');
-    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) shiv(s * (17.6 + i * 11.2), -13);
+    c.ghost((k, c) => { // the old temples (rebuilt in real/dakshineswar.js)
+    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) shiv(s * (17.6 + i * 11.2), -13, k, c);
     // the Navaratna temple of Bhavatarini Kali, facing south
     { const x = -12, z = -80;
       k.box(M.stone, 31, .9, 31, x, 0, z); k.box(C, 27, 2.6, 27, x, .9, z); k.box(Rd, 27.4, .35, 27.4, x, 3.4, z); k.box(Rd, 27.4, .35, 27.4, x, .9, z);
@@ -263,12 +266,13 @@ export function buildMore({ site, stall, portico, ringTrees, fence, LM, anims })
       for (const s of [-1, 1]) { k.wins(M.dark, x + s * 7.52, z - 6, x + s * 7.52, z + 6, 3, 2.3, 5.2, 4.3, .2); k.wins(M.dark, x - 6, z + s * 7.52, x + 6, z + s * 7.52, 3, 2.3, 5.2, 4.3, .2); }
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.box(C, 1.3, 8, 1.3, x + sx * 7.2, 3.75, z + sz * 7.2);
       k.chala(Rd, 19.2, 1.8, x, 11.55, z, 1.1); k.chala(C, 18.5, 1.8, x, 11.7, z, 1.1);
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) ratna(x + sx * 6.4, 11.75, z + sz * 6.4, 1.65);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) ratna(x + sx * 6.4, 11.75, z + sz * 6.4, 1.65, k);
       k.box(C, 9.6, 6.6, 9.6, x, 11.8, z); k.box(Rd, 9.9, .3, 9.9, x, 17.7, z);
       for (const s of [-1, 1]) { k.wins(M.dark, x + s * 4.82, z - 3.6, x + s * 4.82, z + 3.6, 3, 1.4, 3.6, 13.3, .2); k.wins(M.dark, x - 3.6, z + s * 4.82, x + 3.6, z + s * 4.82, 3, 1.4, 3.6, 13.3, .2); }
       k.chala(Rd, 12.5, 1.3, x, 18.28, z, .8); k.chala(C, 12, 1.3, x, 18.4, z, .8);
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) ratna(x + sx * 3.9, 18.6, z + sz * 3.9, 1.3);
-      ratna(x, 19.3, z, 2.7); c.box(x, z, 27, 27); c.box(x + 16.5, z, 6, 10); }
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) ratna(x + sx * 3.9, 18.6, z + sz * 3.9, 1.3, k);
+      ratna(x, 19.3, z, 2.7, k); c.box(x, z, 27, 27); c.box(x + 16.5, z, 6, 10); }
+    }); c.later(k => dakshineswarTemples(k)); c.zone(34, 34, -12, -80);
     // Natmandir, the open hall in front of the goddess
     k.box(M.stone, 24, .8, 18, 30, 0, -80); for (const dz of [-7.5, -2.5, 2.5, 7.5]) k.cols(C, 20, -80 + dz, 40, -80 + dz, 6, .5, 6.4, .8);
     k.box(C, 24.6, 1, 18.6, 30, 7.2, -80); k.box(Rd, 25, .3, 19, 30, 8.2, -80); c.box(30, -80, 24, 18, 9);
