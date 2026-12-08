@@ -7,6 +7,7 @@ import { makeHorse } from './horse.js';
 import { gardenMats, raceGrounds } from './gardens.js';
 import { dakshineswarTemples } from './real/dakshineswar.js';
 import { stPauls } from './real/stpauls.js';
+import { birlaPlanetarium } from './real/birla.js';
 
 // Second batch of places: Park Street, the markets, metro entrances, College Street, gully cricket, Dakshineswar.
 export function buildMore({ site, stall, portico, ringTrees, fence, LM, anims }) {
@@ -190,6 +191,7 @@ export function buildMore({ site, stall, portico, ringTrees, fence, LM, anims })
   site('Birla Planetarium', 'বিড়লা তারামণ্ডল', ll(22.5457, 88.3465), PI / 2, 55, (k, c) => {
     c.clear(62, 66, 0, 2); k.box(M.grass, 58, .1, 62, 0, 0, 2); k.box(M.gravel, 8, .14, 14, 0, 0, 25);
     const W = M.white;
+    c.ghost((k, c) => { // the old planetarium (rebuilt in real/birla.js)
     k.cyl(M.stone, 18.4, 18.8, .9, 0, 0, 0, 40); k.cyl(W, 15, 15, 6.6, 0, .9, 0, 40);
     for (let i = 0; i < 24; i++) { const a = i * PI / 12 + PI / 24; k.cyl(W, .45, .52, 6.2, Math.sin(a) * 16.4, .9, Math.cos(a) * 16.4, 8); k.box(M.glass, 1.7, 3.6, .3, Math.sin(a + PI / 24) * 15.05, 2.3, Math.cos(a + PI / 24) * 15.05, a + PI / 24); }
     k.cyl(W, 17.8, 17.8, .9, 0, 7.1, 0, 40); k.add(W, new THREE.TorusGeometry(17.2, .13, 6, 48).rotateX(PI / 2), 0, 9.1, 0); k.add(W, new THREE.TorusGeometry(17.2, .1, 6, 48).rotateX(PI / 2), 0, 8.55, 0);
@@ -197,10 +199,10 @@ export function buildMore({ site, stall, portico, ringTrees, fence, LM, anims })
     k.cyl(W, 13.4, 13.8, 2.4, 0, 8, 0, 40); k.dome(W, 13.2, 0, 10.4, 0, 1, 36);
     k.box(W, 3.6, 1.5, 3.6, 0, 23.2, 0); k.box(W, 4.3, .3, 4.3, 0, 24.7, 0); k.cyl(M.gold, .13, .13, 4, 0, 25, 0, 6); for (const [r, y] of [[1.6, 26.2], [1.15, 27.2], [.7, 28.1]]) k.cyl(M.gold, r, r, .14, 0, y, 0, 16);
     portico(k, W, 0, 14.6, 11, 4, 5.9, .9, 6); k.box(M.dark, 5, 4.2, .3, 0, .9, 15.2); k.gable(W, 12.5, 2.4, 6.6, 0, 7.8, 17.8);
+    c.circ(0, 0, 18.6); c.box(0, 18, 13, 8); }); c.later(k => birlaPlanetarium(k)); c.zone(42, 50, 0, 3);
     for (const s of [-1, 1]) { k.box(W, 1.1, 6.8, 1.1, s * 4.3, 0, 31); c.box(s * 4.3, 31, 1.1, 1.1, 7); k.box(M.stone, 21, .9, .6, s * 16, 0, 31); k.box(W, 21, .14, .2, s * 16, 1.5, 31); k.wins(W, s * 6, 31, s * 26, 31, 14, .22, .9, .9, .22); c.box(s * 16, 31, 21, .6, 2); }
     for (const [y, w] of [[4.5, 11.4], [5.6, 12.2], [6.7, 13]]) k.box(W, w, .5, .8, 0, y, 31);
     k.sign('M. P. BIRLA PLANETARIUM\nবিড়লা তারামণ্ডল', 11, 2.2, 14.5, 3, 31.4, 0, '#18305e', '#fff');
-    c.circ(0, 0, 18.6); c.box(0, 18, 13, 8);
     for (let i = 0; i < 12; i++) { const a = i * PI / 6 + .3; if (Math.cos(a) < .8) c.tree(Math.sin(a) * 25, Math.cos(a) * 25, .9); }
     c.roam(40, 6, 0, 27, 4);
   });
