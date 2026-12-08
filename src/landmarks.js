@@ -10,6 +10,7 @@ import { gardenMats, victoriaGrounds, victoriaTerrace, angel, queen, lion } from
 import { victoriaHall } from './real/victoria.js';
 import { howrahBridge } from './real/howrah.js';
 import { writersBuilding } from './real/writers.js';
+import { highCourt } from './real/highcourt.js';
 
 export const LM = [];      // discoverable places {n, bn, x, z, r}
 export const clears = [];  // keep-out rectangles for filler buildings
@@ -245,12 +246,14 @@ export function buildLandmarks(scene) {
   // ───────── Calcutta High Court
   site('Calcutta High Court', 'কলকাতা হাইকোর্ট', ll(22.5683, 88.3432), 0, 60, (k, c) => {
     c.clear(86, 46, 0, 3); const Bk = M.brickD, W = M.cream;
+    c.ghost((k, c) => { // the old court (rebuilt in real/highcourt.js)
     k.box(Bk, 74, 13, 24, 0, 0, 0); k.prism(M.roof, 74, 15, 0, 13, 0); k.box(W, 74.5, .7, 24.5, 0, 6.2, 0); k.box(W, 74.5, .7, 24.5, 0, 12.6, 0);
     k.box(Bk, 11, 38, 11, 0, 0, 9); k.box(W, 12, .9, 12, 0, 24, 9); k.box(W, 12, .9, 12, 0, 38, 9); k.pyr(M.roof, 12, 12, 0, 38.9, 9);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { k.box(Bk, 1.6, 5, 1.6, sx * 5, 39, 9 + sz * 5); k.pyr(M.roof, 1.8, 3.4, sx * 5, 44, 9 + sz * 5); k.box(Bk, 6, 19, 6, sx * 36, 0, sz * 11); k.pyr(M.roof, 6.6, 7, sx * 36, 19, sz * 11); }
     for (const s of [-1, 1]) { k.wins(M.dark, s * 6.5, 12.05, s * 32.5, 12.05, 8, 2.2, 5, .5); k.wins(M.glass, s * 6.5, 12.05, s * 32.5, 12.05, 8, 1.8, 4, 7.6); }
     k.wins(M.glass, -1.2, 14.55, 1.2, 14.55, 1, 3, 9, 12); k.sign('HIGH COURT · CALCUTTA\nকলকাতা হাইকোর্ট', 11, 2.2, 0, 7.5, 14.7, 0, '#f1ecdc', '#3a2a1a');
     c.box(0, 0, 78, 28); c.box(0, 9, 11, 11);
+    }); c.later(k => highCourt(k)); c.zone(88, 36, 0, 2);
   });
 
   // ───────── College Street: Coffee House, Presidency, University, Medical College, College Square

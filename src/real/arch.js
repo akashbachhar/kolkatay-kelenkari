@@ -24,6 +24,7 @@ export function rmat(name) {
     roof: () => wallPatch(m('#8e8a83'), { set: S?.plaster, tile: TILE.plaster * 2, mode: 'detail', k: .5, grime: .8 }), // flat roofs: grey, stained
     brick: () => wallPatch(m('#ffffff'), { set: S?.brick, tile: TILE.brick, mode: 'full', gain: 1.1, grime: .45 }), // exposed red brick
     plasterY: () => wallPatch(m('#e9d6a8'), { set: S?.plaster, tile: TILE.plaster, mode: 'detail', k: .6, grime: .55 }), // cream-yellow wash
+    slate: () => wallPatch(m('#3e4145', { roughness: .78 }), { set: S?.plaster, tile: TILE.plaster * 2, mode: 'detail', k: .35, grime: .35 }), // slate roofs
     bronze: () => m('#5a4a30', { metalness: .75, roughness: .38 }),
     glassD: () => m('#20262b', { metalness: .6, roughness: .12 }), // window glass in a dark room
     void: () => m('#141210', { roughness: 1 }), // deep shadow behind an opening
@@ -92,19 +93,23 @@ export function entab(k, mat, w, x, z, y, s, dep = 0) {
 
 // ── a wall with arched (or square) openings, cut right through: w wide, h tall, t thick, its face at z (local +z out), centred on x.
 // open: [{ x, w, h, y, arch }] in the wall's own coordinates (x from the wall's centre, y from its foot). back: what is seen through
-// them, set `deep` metres behind the face (glass, a dark room). Rotated by ry about its centre
+// them, set `deep` metres behind the face (glass, a dark room). Rotated by ry about its centre. arch: true round, false square,
+// 'pointed' Gothic (equilateral: the crown 0.87 w above the springing)
+export function opening(o) {
+  const s = new THREE.Shape(), r = o.w / 2, top = o.y + o.h;
+  s.moveTo(o.x - r, o.y);
+  if (o.arch === false) { s.lineTo(o.x - r, top); s.lineTo(o.x + r, top); }
+  else if (o.arch === 'pointed') { const sp = top - .866 * o.w; s.lineTo(o.x - r, sp); s.absarc(o.x + r, sp, o.w, PI, PI * 2 / 3, true); s.absarc(o.x - r, sp, o.w, PI / 3, 0, true); }
+  else { s.lineTo(o.x - r, top - r); s.absarc(o.x, top - r, r, PI, 0, true); }
+  s.lineTo(o.x + r, o.y); s.lineTo(o.x - r, o.y); return s;
+}
 export function archWall(k, mat, w, h, t, x, y, z, ry = 0, open = [], back = null, deep = .6, D = 1) {
   const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w / 2, h); s.lineTo(-w / 2, h); s.lineTo(-w / 2, 0);
-  for (const o of open) { const p = new THREE.Path(), r = o.w / 2, top = o.y + o.h, spring = o.arch === false ? top : top - r;
-    p.moveTo(o.x - r, o.y); p.lineTo(o.x - r, spring);
-    if (o.arch === false) p.lineTo(o.x + r, top); else p.absarc(o.x, spring, r, PI, 0, true);
-    p.lineTo(o.x + r, o.y); p.lineTo(o.x - r, o.y); s.holes.push(p); }
+  for (const o of open) s.holes.push(opening(o));
   const g = new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false, curveSegments: D ? 10 : 4 }).translate(0, 0, -t);
   const c = Math.cos(ry), sn = Math.sin(ry), at = (lx, lz) => [x + lx * c + lz * sn, z - lx * sn + lz * c];
   k.add(mat, g, x, y, z, ry);
-  if (back) for (const o of open) { const [bx, bz] = at(o.x, -deep), hh = o.arch === false ? o.h : o.h - o.w / 2;
-    k.add(back, new THREE.PlaneGeometry(o.w, hh), bx, y + o.y + hh / 2, bz, ry);
-    if (o.arch !== false) k.add(back, new THREE.CircleGeometry(o.w / 2, D ? 10 : 4, 0, PI), bx, y + o.y + hh, bz, ry); }
+  if (back) { const [bx, bz] = at(0, -deep); for (const o of open) k.add(back, new THREE.ShapeGeometry(opening(o), D ? 10 : 4), bx, y, bz, ry); }
 }
 // arched openings in a row: n bays across w, each ow wide and oh tall from oy; returns the open list for archWall
 export const bays = (w, n, ow, oh, oy = 0, arch = true) => Array.from({ length: n }, (_, i) => ({ x: -w / 2 + w * (i + .5) / n, w: ow, h: oh, y: oy, arch }));
