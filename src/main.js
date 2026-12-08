@@ -142,7 +142,7 @@ async function start() {
     sound.listen(player.pos, player.yaw); traffic.update(dt, player.pos, playing ? sound : null); people.update(dt, player.pos, traffic); couples.update(dt, player.pos);
     if (playing && (oc -= dt) < 0) { oc = 1; open = !!player.zone || player.ride || nearestRoad(player.pos.x, player.pos.z).d > 45; }
     if (playing) sound.tick(dt, open, !!player.zone && !player.ride);
-    music.mood(police.busted ? 'none' : (puja.t >= 0 || player.zone) && !player.ride ? 'temple' : police.wanted ? 'chase' : 'explore');
+    music.mood(police.busted ? 'none' : (puja.t >= 0 || player.zone) && !player.ride ? 'temple' : police.wanted ? (police.cases >= 3 ? 'chase' : 'alert') : 'explore');
     ferry.update(dt, t, playing); for (const f of anims) f(t);
     if (playing) { const L = LOCKED.find(q => Math.hypot(player.pos.x - q.x, player.pos.z - q.z) < q.r), el = $('lock'); if ((L?.html || '') !== el.dataset.h) { el.dataset.h = L?.html || ''; el.innerHTML = L?.html || ''; el.classList.toggle('on', !!L); if (L) { const s = LM.find(l => l.n === 'Sonagachi'); if (s) Score.find(s); } } }
     if (playing && RACE.horses.length && Math.hypot(player.pos.x - RACE.x, player.pos.z - RACE.z) < RACE.a + 30) for (const h of RACE.horses) { // a galloping horse knocks people over

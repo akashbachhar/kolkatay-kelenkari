@@ -1,8 +1,9 @@
 // All sound is synthesised in the browser (no audio files): city hum, crowd murmur, horns, tram bell, crows, footsteps.
 
-// The soundtrack: three loops (explore, chase, temple) built by musicgen.js in a background thread while the city loads.
-// All three play together in step, silent but for the one that fits the moment; they cross-fade as the mood changes.
-const MVOL = { explore: .5, chase: .62, temple: .58 };
+// The soundtrack: four loops (explore, alert, chase, temple) built by musicgen.js in a background thread while the city loads.
+// All play together, silent but for the one that fits the moment; they cross-fade as the mood changes. Stingers (case1, case3)
+// are played once over the top when a case is opened.
+const MVOL = { explore: .56, alert: .64, chase: .74, temple: .58 }, STINGS = ['case1', 'case3'];
 export class Music {
   constructor(lite) {
     this.on = true; this.cur = null; this.want = 'explore';
@@ -11,13 +12,17 @@ export class Music {
   start(ctx, out) { if (this.ctx) return; this.ctx = ctx; this.dst = ctx.createGain(); this.dst.gain.value = this.on ? .7 : 0; this.dst.connect(out); this.attach(); }
   attach() {
     if (!this.ctx || !this.data || this.src) return; const c = this.ctx, { sr, loops } = this.data; this.src = {};
-    for (const [k, ch] of Object.entries(loops)) { const b = c.createBuffer(ch.length, ch[0].length, sr); ch.forEach((d, i) => b.copyToChannel(d, i)); const s = c.createBufferSource(); s.buffer = b; s.loop = true; const g = c.createGain(); g.gain.value = 0; s.connect(g); g.connect(this.dst); s.start(c.currentTime + .05); this.src[k] = { s, g }; }
+    this.stings = {};
+    for (const [k, ch] of Object.entries(loops)) { const b = c.createBuffer(ch.length, ch[0].length, sr); ch.forEach((d, i) => b.copyToChannel(d, i)); if (STINGS.includes(k)) { this.stings[k] = b; continue; } const s = c.createBufferSource(); s.buffer = b; s.loop = true; const g = c.createGain(); g.gain.value = 0; s.connect(g); g.connect(this.dst); s.start(c.currentTime + .05); this.src[k] = { s, g }; }
     this.data = null; this.cur = null; this.mood(this.want);
   }
-  mood(m) { // 'explore' | 'chase' | 'temple' | 'none'
-    this.want = m; if (!this.src || m === this.cur) return; const t = this.ctx.currentTime, up = m === 'chase' ? .25 : 1.2;
+  mood(m) { // 'explore' | 'alert' | 'chase' | 'temple' | 'none'
+    this.want = m; if (!this.src || m === this.cur) return; const t = this.ctx.currentTime, up = m === 'chase' || m === 'alert' ? .2 : 1.2;
     for (const [k, { g }] of Object.entries(this.src)) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(k === m ? MVOL[k] : 0, t, k === m ? up : .7); }
     this.cur = m;
+  }
+  sting(k) { // a one-off flourish over the music
+    const b = this.stings?.[k]; if (!b || !this.on) return; const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = .95; s.connect(g); g.connect(this.dst); s.start();
   }
   set(on) { this.on = on; if (this.dst) this.dst.gain.setTargetAtTime(on ? .7 : 0, this.ctx.currentTime, .3); }
 }
@@ -75,8 +80,8 @@ export class Sound {
   scrape() { const t = this.ctx?.currentTime || 0; if (t - (this.st || 0) < .3) return; this.st = t; this.noise(1300, 1.5, .035, .3); }
   yelp(x, z) { if (!this.ctx || this.muted) return; const a = this.at(x, z, .3, 60); if (!a) return; const f = 380 + Math.random() * 260; this.voice([f, f * 2.02, f * 3.01], 0, .34, a[0] * .22, a[1], 'sawtooth', 1800, .6); this.noise(170, .8, .2, .15); }
   whistle() { if (!this.ctx || this.muted) return; for (const t of [0, .16, .32]) this.voice([2850, 3080], t, .14, .03, 0, 'square', 7000); }
-  wail(d) { if (!this.ctx || this.muted) return; this.wl = !this.wl; const v = .075 / (1 + d / 45); this.voice([this.wl ? 640 : 930], 0, .44, v, 0, 'sawtooth', 2600); this.voice([this.wl ? 644 : 936], 0, .44, v * .6, 0, 'square', 1800); } // a police car's two-tone siren, louder as it closes
-  siren() { if (!this.ctx || this.muted) return; this.sn = !this.sn; this.voice([this.sn ? 660 : 880], 0, .5, .022, 0, 'triangle', 2400); }
+  wail(d) { if (!this.ctx || this.muted) return; this.wl = !this.wl; const v = .17 / (1 + d / 70); this.voice([this.wl ? 640 : 930], 0, .44, v, 0, 'sawtooth', 3200); this.voice([this.wl ? 644 : 936], 0, .44, v * .6, 0, 'square', 2200); this.voice([this.wl ? 320 : 465], 0, .44, v * .35, 0, 'sawtooth', 1200); } // a police car's two-tone siren with a horn under it, louder as it closes
+  siren() { if (!this.ctx || this.muted) return; this.sn = !this.sn; this.voice([this.sn ? 660 : 880], 0, .5, .04, 0, 'triangle', 2600); }
   punch(hit) {
     if (!this.ctx || this.muted) return;
     this.noise(700, .9, .07, .16); // the swing

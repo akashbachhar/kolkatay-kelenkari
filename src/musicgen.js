@@ -1,7 +1,8 @@
 // The soundtrack, synthesised from scratch in a background thread (no audio files).
-// Three seamless loops: 'explore' (evening Kolkata: tanpura, bansuri, sitar, soft tabla),
-// 'chase' (police on your tail: dhak and dhol, a hard bass ostinato, a fast sitar riff),
-// 'temple' (Dakshineswar: harmonium, aarti bells, kansar and conch).
+// Four seamless loops: 'explore' (evening Kolkata: tanpura, bansuri, sitar, tabla over a dholak pulse),
+// 'alert' (one or two cases: a dhol pulse, a climbing bass, a clipped sitar motif),
+// 'chase' (police cars on your tail: dhak and dhol, a hard bass ostinato, harmonium stabs, a fast sitar riff),
+// 'temple' (Dakshineswar: harmonium, aarti bells, kansar and conch). And two stingers for the first and third case.
 // Everything is written into the loop modulo its length, so tails wrap round and the loop has no seam.
 
 let SR = 24000, rnd = 1;
@@ -67,10 +68,10 @@ function kansar(gain = 1, dec = 9) { // small bell-metal cymbal
 }
 function ghanta(f = 1180, gain = 1, len = 1.6) { const n = Math.round(len * SR), o = new Float32Array(n), P = [[1, 1, 2.2], [2.76, .45, 3.4], [5.4, .22, 5], [8.93, .1, 7]]; for (let i = 0; i < n; i++) { const t = i / SR; let s = 0; for (const [m, a, d] of P) s += Math.sin(TAU * f * m * t) * a * Math.exp(-t * d); o[i] = s * gain * Math.min(1, i / 30); } return o; }
 function bass(f, dur, gain = 1, grit = 0) { const n = Math.round(dur * SR), o = new Float32Array(n); let ph = 0; for (let i = 0; i < n; i++) { const t = i / SR; ph += TAU * f / SR; const s = Math.sin(ph) + .3 * Math.sin(2 * ph) + grit * Math.tanh(Math.sin(ph) * 4) * .5; o[i] = s * Math.min(1, t / .006) * Math.exp(-t * (1.6 / dur)) * Math.min(1, (dur - t) / .03) * gain; } return o; }
-function reed(fs, dur, gain = 1, cut = 1400, swell = 0) { // harmonium: detuned pulse reeds through a soft filter
+function reed(fs, dur, gain = 1, cut = 1400, swell = 0, att = .25) { // harmonium: detuned pulse reeds through a soft filter
   const n = Math.round(dur * SR), o = new Float32Array(n), ph = fs.map(() => R()); let lp = 0, lp2 = 0; const k = 1 - Math.exp(-TAU * cut / SR);
   for (let i = 0; i < n; i++) { const t = i / SR; let s = 0; fs.forEach((f, j) => { ph[j] = (ph[j] + f * (1 + (j % 2 ? .0025 : -.0025)) / SR) % 1; s += (ph[j] < .4 ? 1 : -1) * .5 + (ph[j] * 2 - 1) * .5; }); lp += (s - lp) * k; lp2 += (lp - lp2) * k;
-    o[i] = lp2 / fs.length * Math.min(1, t / .25, (dur - t) / .4) * (1 + swell * Math.sin(TAU * t / dur * 2)) * gain; }
+    o[i] = lp2 / fs.length * Math.min(1, t / att, (dur - t) / Math.min(.4, dur * .5)) * (1 + swell * Math.sin(TAU * t / dur * 2)) * gain; }
   return o;
 }
 function conch(dur = 2.6, gain = 1) { const n = Math.round(dur * SR), o = new Float32Array(n); let ph = 0; for (let i = 0; i < n; i++) { const t = i / SR, f = 311 * (1 + .03 * Math.min(1, t / 1.2)) * (1 + .004 * Math.sin(TAU * 4.5 * t)); ph += TAU * f / SR; o[i] = (Math.sin(ph) + .55 * Math.sin(2 * ph) + .3 * Math.sin(3 * ph) + .12 * Math.sin(4 * ph)) * Math.min(1, t / .3, (dur - t) / .5) * gain; } return o; }
@@ -95,20 +96,27 @@ function finish(tr, rms = .14) { // level every loop to the same loudness, then 
   return tr;
 }
 
-// ── 'explore': Raag Khamaj at 92 bpm, 16 bars
+// ── 'explore': Raag Khamaj at 104 bpm, 16 bars: keherwa on tabla over a dholak thump and shakers, a walking bass, bansuri asks and
+// sitar answers, a sitar riff under the second phrases, cymbals lifting the second half
 function explore() {
-  const bpm = 92, B = 60 / bpm, T = new Track(64 * B);
-  for (let bar = 0; bar < 16; bar++) { const t0 = bar * 4 * B; [['P', -1], ['S', 0], ['S', 0], ['S', -1]].forEach(([s, o], j) => T.add(tanpura(hz(s, o), 3.4), t0 + j * B, .2, -.35 + j * .22)); }
-  // keherwa on tabla, eight strokes to the bar: dha ge na ti | na ka dhi na — light, with a fill every fourth bar
+  const bpm = 104, B = 60 / bpm, S16 = B / 4, T = new Track(64 * B);
+  for (let bar = 0; bar < 16; bar++) { const t0 = bar * 4 * B; [['P', -1], ['S', 0], ['S', 0], ['S', -1]].forEach(([s, o], j) => T.add(tanpura(hz(s, o), 3.2), t0 + j * B, .17, -.35 + j * .22)); }
+  // keherwa on tabla, eight strokes to the bar: dha ge na ti | na ka dhi na, with a fill every fourth bar
   const K = [['dha', 1], ['ge', .55], ['na', .7], ['ti', .45], ['na', .7], ['ka', .4], ['dhi', .85], ['na', .65]];
   for (let bar = 0; bar < 16; bar++) for (let s = 0; s < 8; s++) {
     const t = (bar * 8 + s) * B / 2, [w, v] = K[s], sw = s % 2 ? B * .04 : 0; // a slight swing
-    if (w === 'dha' || w === 'dhi') T.add(tablaDha(v), t + sw, .34, .15); else if (w === 'ge') T.add(tablaGe(v), t + sw, .34, .1); else if (w === 'na') T.add(tablaNa(588, v), t + sw, .2, .3); else T.add(tablaNa(1900, v * .7, 40), t + sw, .14, .4);
-    if (bar % 4 === 3 && s >= 4) T.add(tablaNa(1350, .5, 30), t + B / 4, .13, .45);
+    if (w === 'dha' || w === 'dhi') T.add(tablaDha(v), t + sw, .36, .15); else if (w === 'ge') T.add(tablaGe(v), t + sw, .36, .1); else if (w === 'na') T.add(tablaNa(588, v), t + sw, .22, .3); else T.add(tablaNa(1900, v * .7, 40), t + sw, .15, .4);
+    if (bar % 4 === 3 && s >= 4) { T.add(tablaNa(1350, .55, 30), t + B / 4, .15, .45); T.add(tablaNa(1650, .45, 34), t + B * 3 / 8, .12, .4); }
   }
-  // bass on the bar's root
+  // the dholak's low thump and the shakers: the pulse that makes it move
+  for (let bar = 0; bar < 16; bar++) for (let s = 0; s < 16; s++) { const t = (bar * 16 + s) * S16;
+    if (s === 0 || s === 6 || s === 8 || (s === 11 && bar % 2)) T.add(dhak(s === 0 ? .8 : .55), t, .26, -.1);
+    if (s % 2 === 0) T.add(shaker(.045, s % 4 === 0 ? 1 : .55), t + (s % 4 ? S16 * .12 : 0), .075, .5);
+    if (bar >= 8 && (s === 4 || s === 12)) T.add(kansar(.6, 16), t, .07, -.4); }
+  // a walking bass: root, the fifth on the off-beat, root, octave, and a step into the next bar
   const roots = ['S', 'P', 'M', 'S', 'P', 'P', 'M', 'S', 'S', 'P', 'M', 'P', 'M', 'M', 'P', 'S'];
-  roots.forEach((s, bar) => { const f = hz(s, -1) / (SW[s] > 1.4 ? 2 : 1); T.add(bass(f, B * 2.2, .55), bar * 4 * B, .5, -.05); T.add(bass(f, B * .9, .35), (bar * 4 + 2.5) * B, .5, -.05); });
+  roots.forEach((s, bar) => { const f = hz(s, -1) / (SW[s] > 1.4 ? 2 : 1), t0 = bar * 4 * B;
+    T.add(bass(f, B * 1.3, .6), t0, .5, -.05); T.add(bass(f * 1.5, B * .45, .4), t0 + 1.5 * B, .5, -.05); T.add(bass(f, B * .9, .5), t0 + 2 * B, .5, -.05); T.add(bass(f * 2, B * .4, .35), t0 + 3 * B, .5, -.05); T.add(bass(f * 9 / 8, B * .4, .3), t0 + 3.5 * B, .5, -.05); });
   // melody: bansuri asks, sitar answers
   const p1 = [['G', 0, 1], ['M', 0, 1], ['P', 0, 2], ['D', 0, 1], ['n', 0, 1], ['D', 0, 1], ['P', 0, 1], ['M', 0, 1.5], ['G', 0, .5], ['M', 0, 1], ['G', 0, 1], ['R', 0, 1], ['S', 0, 2.5], ['-', 0, .5]];
   const p3 = [['S', 1, 2], ['n', 0, 1], ['D', 0, 1], ['P', 0, 1], ['D', 0, 1], ['M', 0, 2], ['G', 0, 1], ['M', 0, 1], ['P', 0, 1], ['D', 0, 1], ['n', 0, 1], ['D', 0, 1], ['P', 0, 1.5], ['-', 0, .5]];
@@ -116,31 +124,73 @@ function explore() {
   const sitarLine = (notes, t0, g) => { let t = t0; for (const [s, o, d] of notes) { if (s !== '-') T.add(sitar(hz(s, o), Math.min(2.6, d * B * 2.4)), t, g, .25); t += d * B; } };
   sitarLine([['P', 0, .5], ['D', 0, .5], ['N', 0, .5], ['S', 1, 1.5], ['R', 1, 1], ['S', 1, .5], ['n', 0, .5], ['D', 0, 1], ['P', 0, 2], ['G', 0, .5], ['M', 0, .5], ['P', 0, 1], ['D', 0, .5], ['P', 0, .5], ['M', 0, 1], ['G', 0, 2], ['-', 0, 2]], 16 * B, .42);
   sitarLine([['M', 0, 1], ['G', 0, 1], ['R', 0, 1], ['G', 0, 1], ['M', 0, 2], ['P', 0, 1], ['D', 0, 1], ['n', 0, 1], ['D', 0, 1], ['P', 0, 1], ['M', 0, 1], ['G', 0, 1], ['R', 0, 1], ['S', 0, 2]], 48 * B, .4);
+  // a quick sitar riff in eighths under the bansuri's phrases (bars 4–7 and 12–15)
+  const riff = [['S', 1], ['n', 0], ['D', 0], ['P', 0], ['D', 0], ['n', 0], ['S', 1], ['G', 1]];
+  for (const b0 of [4, 12]) for (let bar = b0; bar < b0 + 4; bar++) riff.forEach(([s, o], j) => { if (bar % 2 && j > 5) return; T.add(sitar(hz(s, o), .55), (bar * 8 + j) * B / 2, .16, .4); });
   T.add(bansuri([['-', 0, .5], ['M', 0, 1.5], ['G', 0, 2], ['M', 0, 2], ['P', 0, 2], ['n', 0, 2], ['D', 0, 1], ['P', 0, 1], ['G', 0, 1], ['R', 0, 1], ['S', 0, 1.5], ['-', 0, .5]], B), 48 * B, .18, -.3); // a quiet second voice under the sitar
-  reverb(T, .55, 1.1); return finish(T, .13);
+  reverb(T, .45, 1.05); return finish(T, .14);
 }
 
-// ── 'chase': Bhairavi at 140 bpm, 16 bars — dhak, dhol, a driving bass and a fast sitar riff
+// ── 'alert': one or two cases, the police are looking. Bhairavi at 124 bpm, 16 bars: a dhol pulse with a backbeat, a pulsing bass
+// that climbs (S, then komal ga, then Ma), an uneasy drone, a clipped sitar motif, and a tabla roll into the loop's top
+function alert() {
+  const bpm = 124, B = 60 / bpm, S16 = B / 4, T = new Track(64 * B);
+  { const dur = T.N / SR, d = reed([hz('S', -1), hz('P', -1), hz('r', 0)], dur + .5, .5, 700, 0); for (let i = 0; i < d.length; i++) d[i] *= .6 + .4 * Math.sin(TAU * 2 * i / T.N - 1.5); T.add(d, 0, .26, 0); }
+  for (let bar = 0; bar < 16; bar++) for (let s = 0; s < 16; s++) { const t = (bar * 16 + s) * S16;
+    if (s === 0 || s === 8) T.add(dhak(1), t, .5, -.12); if (s === 3 || s === 11 || (s === 14 && bar % 2)) T.add(dhak(.6), t, .4, -.12);
+    if (s === 4 || s === 12) { T.add(tablaDha(1), t, .36, .12); T.add(kansar(.7, 18), t, .08, -.35); }
+    T.add(stick(s % 4 === 0 ? .8 : .35), t, .13, .35); if (s % 2 === 0) T.add(shaker(.045, s % 4 ? .6 : 1), t, .08, .5);
+    if (bar === 15 && s >= 8) T.add(tablaNa(900 + s * 60, .4 + (s - 8) * .08, 22), t, .2, .3); // the roll up into the top
+  }
+  for (let bar = 0; bar < 16; bar++) { const r = bar < 8 ? 'S' : bar < 12 ? 'g' : 'M'; for (let j = 0; j < 8; j++) T.add(bass(hz(r, -2) * (j === 7 ? 9 / 8 : 1), B * .42, j % 2 ? .6 : .9, .5), (bar * 8 + j) * B / 2, .5, 0); }
+  const motif = [['S', 1, 1], ['-', 0, 1], ['r', 1, 1], ['S', 1, 1], ['n', 0, 1], ['-', 0, 1], ['d', 0, 1], ['n', 0, 1]];
+  for (let bar = 2; bar < 16; bar++) { const up = bar >= 12 ? 1 : 0; motif.forEach(([s, o], j) => { if (s === '-' || (bar % 4 === 3 && j > 3)) return; T.add(sitar(hz(s, o + up), .35), (bar * 8 + j) * B / 2, .3, .28); });
+    if (bar % 4 === 3) [['P', 0], ['d', 0], ['n', 0], ['S', 1]].forEach(([s, o], j) => T.add(sitar(hz(s, o), .3), (bar * 8 + 4 + j) * B / 2, .28, .28)); } // a run up at each fourth bar
+  reverb(T, .32, .85); return finish(T, .155);
+}
+
+// ── 'chase': three cases and more, police cars on your tail. Bhairavi at 152 bpm, 16 bars: dhak and dhol with rolls, a hard bass
+// ostinato, harmonium stabs on the off-beats, the fast sitar riff from the second bar, an octave up for the last four
 function chase() {
-  const bpm = 140, B = 60 / bpm, S16 = B / 4, T = new Track(64 * B);
+  const bpm = 152, B = 60 / bpm, S16 = B / 4, T = new Track(64 * B);
   const LOW = [0, 3, 6, 8, 11, 14], DH = [0, 7, 8, 10];
   for (let bar = 0; bar < 16; bar++) for (let s = 0; s < 16; s++) {
     const t = (bar * 16 + s) * S16;
-    if (LOW.includes(s)) T.add(dhak(s === 0 ? 1 : .8), t, .55, -.15);
-    if (DH.includes(s)) T.add(tablaDha(.9), t, .3, .1);
-    T.add(stick(s % 4 === 0 ? 1 : s % 2 ? .45 : .7), t, .22, .35);
-    if (s === 4 || s === 12) T.add(kansar(.8, 14), t, .12, -.4);
+    if (LOW.includes(s)) T.add(dhak(s === 0 ? 1.15 : .85), t, .58, -.15);
+    if (DH.includes(s)) T.add(tablaDha(.95), t, .32, .1);
+    T.add(stick(s % 4 === 0 ? 1 : s % 2 ? .5 : .75), t, .23, .35);
+    if (s === 4 || s === 12) T.add(kansar(.85, 13), t, .14, -.4);
     T.add(shaker(.05, s % 2 ? .7 : 1), t + S16 * .02, .1, .5);
-    if (bar % 4 === 3 && s >= 12) T.add(dhak(.7), t + S16 / 2, .4, -.1); // a roll into every fourth bar
+    if (bar % 2 === 1 && s >= 12) T.add(dhak(.75), t + S16 / 2, .42, -.1); // a roll into every other bar
+    if (bar === 15 && s >= 8) T.add(tablaDha(.5 + (s - 8) * .08), t + S16 / 2, .3, .1);
   }
   const ost = ['S', 'S', 'g', 'S', 'M', 'S', 'g', 'r'];
-  for (let bar = 0; bar < 16; bar++) { const up = bar >= 8 && bar < 12 ? SW.M : 1; ost.forEach((s, j) => T.add(bass(hz(s, -2) * up, B * .48, .9, .6), (bar * 8 + j) * B / 2, .5, 0)); }
-  // tension drone: S and P on reeds, its filter breathing once per loop so there is no seam
-  { const dur = T.N / SR; const d = reed([hz('S', -1), hz('P', -1), hz('S', 0)], dur + .5, .5, 900, 0); for (let i = 0; i < d.length; i++) d[i] *= .7 + .3 * Math.sin(TAU * i / T.N - 1.5); T.add(d, 0, .35, 0); }
+  for (let bar = 0; bar < 16; bar++) { const up = bar >= 8 && bar < 12 ? SW.M : 1; ost.forEach((s, j) => T.add(bass(hz(s, -2) * up, B * .46, .95, .7), (bar * 8 + j) * B / 2, .52, 0)); }
+  { const dur = T.N / SR; const d = reed([hz('S', -1), hz('P', -1), hz('S', 0)], dur + .5, .5, 900, 0); for (let i = 0; i < d.length; i++) d[i] *= .7 + .3 * Math.sin(TAU * i / T.N - 1.5); T.add(d, 0, .3, 0); }
+  // harmonium stabs on the off-beats (from the fifth bar), the chord following the bass
+  for (let bar = 4; bar < 16; bar++) { const r = bar >= 8 && bar < 12 ? 'M' : 'S', ch = r === 'S' ? [hz('S', 0), hz('g', 0), hz('P', 0)] : [hz('M', 0), hz('d', 0), hz('S', 1)];
+    for (const s of [2, 6, 10, 14]) if (!(bar % 4 === 3 && s > 8)) T.add(reed(ch, .17, .9, 2600, 0, .008), (bar * 16 + s) * S16, .2, -.25); }
   const riff = [['S', 1], ['S', 1], ['n', 0], ['d', 0], ['P', 0], ['P', 0], ['M', 0], ['g', 0], ['r', 0], ['r', 0], ['S', 0], ['r', 0], ['g', 0], ['M', 0], ['g', 0], ['r', 0]];
-  for (let bar = 4; bar < 16; bar++) { const oct = bar >= 12 ? 1 : 0; riff.forEach(([s, o], j) => { if (bar % 2 && j > 11) return; T.add(sitar(hz(s, o + oct), .5), (bar * 16 + j) * S16, bar >= 12 ? .26 : .32, .3); }); }
-  for (let bar = 0; bar < 4; bar++) T.add(sitar(hz('S', 1), 1.8), bar * 4 * B, .4, .3);
-  reverb(T, .3, .8); return finish(T, .16);
+  for (let bar = 2; bar < 16; bar++) { const oct = bar >= 12 ? 1 : 0; riff.forEach(([s, o], j) => { if (bar % 2 && j > 11) return; T.add(sitar(hz(s, o + oct), .45), (bar * 16 + j) * S16, bar >= 12 ? .26 : .32, .3); }); }
+  for (let bar = 0; bar < 2; bar++) T.add(sitar(hz('S', 1), 1.6), bar * 4 * B, .42, .3);
+  reverb(T, .28, .8); return finish(T, .17);
+}
+
+// ── stingers, played once over the music: 'case1' when the first case is opened (a dhak blow, cymbal crash, a falling sitar
+// figure), 'case3' when the chase starts (three blows, a rising harmonium chord, a crash). Not loops: room for the tails to end
+function sting(kind) {
+  const T = new Track(kind === 'case3' ? 3.4 : 2.4), B = 60 / 124;
+  if (kind === 'case1') {
+    T.add(dhak(1.3), 0, .9, 0); T.add(tablaDha(1.1), 0, .5, .1); T.add(kansar(1, 4), 0, .3, -.3); T.add(kansar(.8, 5), .02, .25, .3);
+    [['S', 1], ['n', 0], ['d', 0], ['P', 0]].forEach(([s, o], j) => T.add(sitar(hz(s, o), .6), .12 + j * B / 4, .5, .25));
+    T.add(bass(hz('S', -2), .9, 1, .8), 0, .7, 0);
+  } else {
+    for (const [t, g] of [[0, 1.1], [B / 2, 1.1], [B, 1.4]]) { T.add(dhak(g), t, .9, 0); T.add(tablaDha(g), t, .5, .1); T.add(bass(hz('S', -2), .5, 1, .9), t, .6, 0); }
+    const sw = reed([hz('S', 0), hz('g', 0), hz('P', 0), hz('S', 1)], 1.6, 1, 2400, 0); for (let i = 0; i < sw.length; i++) sw[i] *= Math.min(1, i / sw.length * 1.6); T.add(sw, 0, .55, 0);
+    T.add(kansar(1.2, 3.5), B * 1.5, .35, -.3); T.add(kansar(1, 4), B * 1.5 + .02, .3, .3); T.add(dhak(1.5), B * 1.5, 1, 0);
+    [['P', 0], ['d', 0], ['n', 0], ['S', 1], ['r', 1], ['S', 1]].forEach(([s, o], j) => T.add(sitar(hz(s, o), .5), B * 1.5 + j * B / 4, .5, .25));
+  }
+  reverb(T, .35, .9); return finish(T, .2);
 }
 
 // ── 'temple': aarti at Dakshineswar, 66 bpm, 8 bars
@@ -158,7 +208,7 @@ function temple() {
 
 self.onmessage = e => {
   SR = e.data.sr; rnd = 7;
-  const loops = { explore: explore(), chase: chase(), temple: temple() }, out = {}, tx = [];
+  const loops = { explore: explore(), alert: alert(), chase: chase(), temple: temple(), case1: sting('case1'), case3: sting('case3') }, out = {}, tx = [];
   for (const [k, tr] of Object.entries(loops)) { if (e.data.stereo) { out[k] = [tr.L, tr.R]; tx.push(tr.L.buffer, tr.R.buffer); } else { const m = new Float32Array(tr.N); for (let i = 0; i < tr.N; i++) m[i] = (tr.L[i] + tr.R[i]) * .5; out[k] = [m]; tx.push(m.buffer); } }
   self.postMessage({ sr: SR, loops: out }, tx);
 };

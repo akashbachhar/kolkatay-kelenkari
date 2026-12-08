@@ -38,7 +38,7 @@ export class Police {
     this.cool = 1.5; this.cases++; if (this.cases === 1) this.origin = [x, z];
     Score.add(PTS.case, 'New case');
     if (this.cases >= 3 && !this.hot) this.hot = HOT;
-    this.wanted = true; this.snd.whistle(); this.stars();
+    this.wanted = true; this.snd.whistle(); this.stars(); if (this.cases === 1 || this.cases === 3) this.snd.music?.sting('case' + this.cases);
     this.hud.toast(`<small>${['', 'CASE 1', 'CASE 2', 'CASE 3'][Math.min(3, this.cases)]}</small>${what === 'steal' ? 'Police saw you steal a car' : what === 'officer' ? 'You hit a police officer!' : `Police saw you hit a ${what}`}`);
   }
   stars() { const n = Math.min(3, this.cases); document.querySelectorAll('#wanted i').forEach((e, i) => e.classList.toggle('on', i < n)); }
