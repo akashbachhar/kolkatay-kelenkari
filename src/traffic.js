@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Kit, M, PI, R, rr, FONT } from './kit.js';
+import { Kit, M, PI, R, rr, FONT, rng } from './kit.js';
+import { CARS, carKit, carPaint, isCar } from './cars.js';
+import { Signals } from './signals.js';
 import { ROADS, TRAM, BUS_ROUTES, PARKED } from './data.js';
 import { bake, look } from './human.js';
 import { bakeModel } from './chars.js';
 
 const route = p => { const cum = [0]; for (let i = 1; i < p.length; i++) cum.push(cum[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return { p, cum, len: cum.at(-1) }; };
-const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), ZERO = new THREE.Matrix4().makeScale(0, 0, 0), WHITE = new THREE.Color(1, 1, 1);
 const cz = (r, w, s = 14) => new THREE.CylinderGeometry(r, r, w, s).rotateX(PI / 2), cx = (r, w, s = 14) => new THREE.CylinderGeometry(r, r, w, s).rotateZ(PI / 2);
 
 // Road graph: vehicles drive from junction to junction and turn onto another road there,
@@ -40,8 +42,9 @@ const BOY = { top: '#26282e', skin: '#a06d49', hair: '#120d0a' }, DRV = () => ({
 const crowd = (xs, zs, y, p = .8) => { const L = []; for (const x of xs) for (const z of zs) if (R() < p) L.push(bust(look(R), x + rr(-.1, .1), y, z)); return L; };
 
 // inside: the player's own cab for first person, without the dark lid over the cabin and the stand-in seats (drive.js fits it out)
-export function taxiKit(inside = false) { // Hindustan Ambassador, the Kolkata yellow cab
-  const k = new Kit(), Y = M.yellow, CH = M.chrome, sp = (a, b, c) => new THREE.SphereGeometry(1, 14, 10).scale(a, b, c);
+// priv: a private Ambassador in the paint given (cars.js), without the taxi's livery, meter and roof sign
+export function taxiKit(inside = false, priv = null) { // Hindustan Ambassador, the Kolkata yellow cab
+  const k = new Kit(), Y = priv || M.yellow, CH = M.chrome, sp = (a, b, c) => new THREE.SphereGeometry(1, 14, 10).scale(a, b, c);
   k.loft(Y, [[-2.2, .5, .52, .84], [-2.1, .7, .4, .97], [-1.75, .8, .32, 1.04], [-1, .85, .29, 1.05], [.7, .85, .29, 1.04], [1.3, .83, .3, 1], [1.85, .78, .34, .95], [2.08, .68, .42, .88], [2.17, .5, .5, .8]], 4, 24);
   if (inside) { // the body is one closed shape up to the sill: cut the cabin out of its top so the seats and the floor show
     const list = k.parts.get(Y), g = list[list.length - 1], p = g.attributes.position.array, keep = [];
@@ -54,19 +57,19 @@ export function taxiKit(inside = false) { // Hindustan Ambassador, the Kolkata y
     k.add(Y, sp(.6, .2, .2), 1.62, .84, s * .67); k.add(Y, sp(.6, .19, .17), -1.55, .8, s * .71); // wings
     k.add(CH, cx(.155, .1), 2.16, .84, s * .64); k.add(M.lamp, new THREE.SphereGeometry(.125, 10, 6).scale(.5, 1, 1), 2.21, .84, s * .64);
     k.box(M.orange, .05, .07, .12, 2.2, .6, s * .66); k.box(M.red, .06, .24, .1, -2.14, .62, s * .6);
-    k.box(M.blue, 3, .07, .03, -.15, .72, s * .838); k.box(CH, .13, .03, .03, .38, .9, s * .84); k.box(CH, .13, .03, .03, -.62, .9, s * .84);
+    k.box(priv ? CH : M.blue, 3, priv ? .03 : .07, .03, -.15, .72, s * .838); k.box(CH, .13, .03, .03, .38, .9, s * .84); k.box(CH, .13, .03, .03, -.62, .9, s * .84);
     for (const x of [-1.34, 1.34]) { k.add(M.tyre, cz(.35, .22), x, .35, s * .75); k.add(CH, cz(.17, .24), x, .35, s * .75); }
     k.beam(Y, [1.02, 1, s * .71], [.74, 1.5, s * .7], .075); k.beam(Y, [-.12, 1, s * .77], [-.12, 1.53, s * .745], .08); k.beam(Y, [-1.43, 1.02, s * .66], [-1.1, 1.5, s * .69], .085);
-    k.sign('NO REFUSAL', .9, .15, .3, .88, s * .845, s > 0 ? 0 : PI, '#f2c118', '#27408f'); k.sign('TAXI', .32, .11, .1, 1.665, s * .08, s > 0 ? 0 : PI, '#f2c118', '#141414');
+    if (!priv) { k.sign('NO REFUSAL', .9, .15, .3, .88, s * .845, s > 0 ? 0 : PI, '#f2c118', '#27408f'); k.sign('TAXI', .32, .11, .1, 1.665, s * .08, s > 0 ? 0 : PI, '#f2c118', '#141414'); }
   }
   k.box(M.dark, .05, .24, .86, 2.17, .5, 0); for (let i = 0; i < 4; i++) k.box(CH, .06, .025, .9, 2.18, .52 + i * .06, 0); k.box(CH, .06, .3, .05, 2.19, .47, 0);
   k.box(CH, .13, .11, 1.72, 2.24, .36, 0); k.box(CH, .13, .11, 1.72, -2.25, .38, 0); for (const z of [-.45, .45]) { k.box(CH, .08, .22, .07, 2.3, .32, z); k.box(CH, .08, .22, .07, -2.31, .34, z); }
   k.loft(M.cglass, [[-1.5, .6, .8, 1.08], [-1.12, .715, .8, 1.5], [-.6, .74, .8, 1.57], [.3, .74, .8, 1.57], [.72, .715, .8, 1.5], [1.1, .64, .8, 1.06]], 4, 20);
   k.loft(Y, [[-1.22, .6, 1.42, 1.5], [-1.06, .715, 1.45, 1.56], [-.6, .755, 1.5, 1.6], [.3, .755, 1.5, 1.6], [.68, .72, 1.45, 1.56], [.82, .6, 1.42, 1.5]], 3, 20);
   // the fare meter on the left front wing, by the windscreen, with its flag up (for hire)
-  k.box(M.dark, .12, .17, .15, 1.16, .97, -.56); k.box(M.P.cream, .005, .07, .11, 1.098, 1.05, -.56); k.beam(CH, [1.16, 1.14, -.56], [1.16, 1.3, -.56], .012); k.box(M.red, .015, .08, .13, 1.16, 1.24, -.49);
+  if (!priv) { k.box(M.dark, .12, .17, .15, 1.16, .97, -.56); k.box(M.P.cream, .005, .07, .11, 1.098, 1.05, -.56); k.beam(CH, [1.16, 1.14, -.56], [1.16, 1.3, -.56], .012); k.box(M.red, .015, .08, .13, 1.16, 1.24, -.49); }
   if (!inside) { k.box(M.dark, 2.35, .03, 1.42, -.2, 1.035, 0); k.box(M.seatr, .12, .34, 1.34, -.08, 1.03, 0); k.box(M.seatr, .14, .36, 1.34, -1.02, 1.03, 0); k.box(M.dark, .22, .1, 1.3, .86, 1.03, 0); }
-  k.box(Y, .34, .13, .15, .1, 1.6, 0); k.sign('WB 04 F 1947', .5, .13, 2.315, .415, 0, PI / 2, '#f4f1e8', '#141414'); k.sign('WB 04 F 1947', .5, .13, -2.325, .435, 0, -PI / 2, '#f4f1e8', '#141414');
+  const no = priv ? 'WB 01 C 5511' : 'WB 04 F 1947'; if (!priv) k.box(Y, .34, .13, .15, .1, 1.6, 0); k.sign(no, .5, .13, 2.315, .415, 0, PI / 2, '#f4f1e8', '#141414'); k.sign(no, .5, .13, -2.325, .435, 0, -PI / 2, '#f4f1e8', '#141414');
   return k;
 }
 const wheels = (k, xs, z, r) => { for (const x of xs) for (const s of [-1, 1]) { k.add(M.tyre, cz(r, .3), x, r, s * z); k.add(M.chrome, cz(r * .45, .32), x, r, s * z); } };
@@ -243,9 +246,11 @@ export class Traffic {
     this.v = [];
     const E = graph(), tot = E.reduce((s, e) => s + e.len, 0), pe = () => { let t = R() * tot; for (const e of E) if ((t -= e.len) < 0) return e; return E[0]; }, tr = route(TRAM);
     const PM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 });
+    this.sig = new Signals(scene, E); // traffic lights at the junctions (signals.js)
     const mk = (kit, n, hl, hw, fn, occ = {}) => {
       const im = (g, m) => { const i = new THREE.InstancedMesh(g, m, n); i.castShadow = !m.transparent; i.frustumCulled = false; scene.add(i); return i; };
       const set = { ims: kit.build().children.map(m => { m.updateMatrix(); return im(m.geometry.clone().applyMatrix4(m.matrix), m.material); }) };
+      if (occ.paint) { set.paint = set.ims.find(i => i.material === occ.paint); for (let i = 0; i < n; i++) set.paint.setColorAt(i, WHITE); } // each car its own colour (draw)
       for (const key of ['drv', 'pas', 'boy']) if (occ[key]) set[key] = im(occ[key], PM); if (occ.fixed) set.ims.push(im(occ.fixed, PM)); if (occ.frames) set.fr = occ.frames.map(g => im(g, PM));
       for (let i = 0; i < n; i++) this.v.push({ set, idx: i, hl, hw, a: 0, sp: 0, x: 0, z: 0, nop: i % 3 === 0, ...fn(i) });
     };
@@ -268,6 +273,15 @@ export class Traffic {
       cols.forEach((c, j) => mk(bikeKit(false, c), 5, .98, .34, car(5, 9.5, 13), { drv: mergeGeometries([rd({ ...look(R, false), s: .97 }), helm()]), boy: rd({ top: '#26282e', bottom: '#1c1d21', hair: '#120d0a', skin: '#a06d49', shoe: '#1c1410', full: true, s: .96, ultra: false }) })); }
     mk(policeKit(), 5, 2.2, .96, () => ({ k: 6, own: true, hide: true, live: 1, x: 1e6, z: 1e6, a: 0, e: E[0], s: 0, vmax: 0 }));
     mk(tramKit(), 4, 9, 1.25, i => ({ k: 2, r: tr, i: 0, s: tr.len * (.1 + i * .22), dir: i % 2 ? 1 : -1, side: i % 2 ? 1 : -1, vmax: 6.5 }));
+    // private cars (cars.js): hatchbacks, saloons, SUVs and white Ambassadors, each in one of its kind's colours, a driver at the
+    // wheel and now and then someone beside him. Placed with their own seed after everything else, so the city's R() sequence
+    // (and with it the whole map) is exactly as before
+    { const cr = rng(5150), pe2 = () => { let t = cr() * tot; for (const e of E) if ((t -= e.len) < 0) return e; return E[0]; }, P = carPaint();
+      for (const [ks, c] of Object.entries(CARS)) {
+        const k = +ks, [sx, sy, sz] = c.seat, kit = k === 10 ? taxiKit(false, P) : carKit(k);
+        mk(kit, c.n, c.hl, c.hw, () => { const e = pe2(); return { k, e, s: cr() * e.len, vmax: c.vmax[0] + cr() * (c.vmax[1] - c.vmax[0]), col: new THREE.Color(c.cols[(cr() * c.cols.length) | 0]) }; },
+          { paint: P, drv: bust(look(cr), sx + .12, sy + .16, sz), boy: bust(BOY, sx + .12, sy + .16, sz), pas: bust(look(cr), sx + .12, sy + .16, -sz) });
+      } }
     for (const v of this.v) if (v.k === 1) { v.tag = busTag(v.route); scene.add(v.tag); }
     this.m = new THREE.Object3D(); this.m.rotation.order = 'YXZ'; this.update(0, { x: 1e6, z: 1e6 });
   }
@@ -275,6 +289,7 @@ export class Traffic {
   // aisle with a hand up on the rail, and the conductor hanging out of the door. One geometry per kind of bus, shared by all of
   // them. Math.random only: the city's sequence is not touched. Phones carry fewer
   riders(kit, lite) {
+    if (lite) this.sig.near = 130; // phones draw the traffic lights within a shorter reach
     if (!kit) return;
     this.pasD = lite ? 60 : 120; // the model passengers are about 10-20k triangles a bus: drawn only where you can see them
     const sets = new Map(); for (const v of this.v) if ((v.k === 1 || v.k === 4) && v.set.pas) sets.set(v.k, v.set);
@@ -299,12 +314,12 @@ export class Traffic {
     // passengers have slots of their own, packed like the vehicles': none in a taxi you own, none in a parked bus, and bus riders
     // only within pasD (zero-size instances would still cost their triangles)
     const bus = v.k === 1 || v.k === 4, d2 = (v.x - this.px) ** 2 + (v.z - this.pz) ** 2;
-    v.ps = s.pas && !(v.k === 0 && (v.own || v.nop)) && !(bus && (v.park || d2 > (this.pasD || 1e9) ** 2)) ? s.pn++ : -1;
+    v.ps = s.pas && !(isCar(v) && (v.own || v.nop)) && !(bus && (v.park || d2 > (this.pasD || 1e9) ** 2)) ? s.pn++ : -1;
     this.draw(v);
   }
   // the player's vehicle again, after drive.js has moved it this frame: otherwise it is drawn where it was a frame ago and the
   // hero (seated after the move) sits ahead of it and turned further, sliding off a bike in every turn
-  redraw(v) { if (!(v.slot >= 0)) return; this.draw(v); const s = v.set; for (const im of [...s.ims, ...(s.fr || []), s.drv, s.pas, s.boy]) if (im) im.instanceMatrix.needsUpdate = true; }
+  redraw(v) { if (!(v.slot >= 0)) return; this.draw(v); const s = v.set; for (const im of [...s.ims, ...(s.fr || []), s.drv, s.pas, s.boy]) if (im) im.instanceMatrix.needsUpdate = true; if (s.paint) s.paint.instanceColor.needsUpdate = true; }
   draw(v) {
     const m = this.m, s = v.set, idx = v.slot;
     m.position.set(v.x, 0, v.z); m.rotation.set(v.roll || 0, v.a, v.pitch || 0); m.updateMatrix();
@@ -313,21 +328,28 @@ export class Traffic {
     if (s.drv) s.drv.setMatrixAt(idx, v.own ? ZERO : m.matrix); if (s.boy) s.boy.setMatrixAt(idx, v.me && !v.hero ? m.matrix : ZERO); // v.hero: the hero model sits there instead (drive.js)
     if (s.fr) { const f = Math.floor(((v.ph || 0) / (PI * 2)) * s.fr.length) % s.fr.length; s.fr.forEach((im, i) => im.setMatrixAt(idx, i === f ? m.matrix : ZERO)); }
     if (s.pas && v.ps >= 0) s.pas.setMatrixAt(v.ps, m.matrix);
+    if (s.paint) s.paint.setColorAt(idx, v.col);
   }
   update(dt, p, snd) {
-    const V = this.v; this.px = p.x; this.pz = p.z;
+    const V = this.v; this.px = p.x; this.pz = p.z; this.sig.update(dt, p);
     if (!this.sets) this.sets = [...new Set(V.map(v => v.set))].map(s => ({ s, all: [...s.ims, ...(s.fr || []), s.drv, s.pas, s.boy].filter(Boolean) }));
     for (const q of this.sets) q.s.n = q.s.pn = 0;
     for (const v of V) {
       if (v.own) { this.put(v); continue; } // taken by the player: driven or parked
       // what is ahead?
       const fd = v.k === 2 ? v.dir : 1, fx = Math.cos(v.a) * fd, fz = -Math.sin(v.a) * fd, px = p.x - v.x, pz = p.z - v.z, fw = px * fx + pz * fz;
-      const man = fw > 0 && fw < v.hl + 7 && Math.abs(px * fz - pz * fx) < v.hw + 1.1; let jam = false;
+      const man = fw > 0 && fw < v.hl + 7 && Math.abs(px * fz - pz * fx) < v.hw + 1.1; let jam = false, queue = false;
+      // a red light ahead (signals.js): pull up with the nose at the stop line. A vehicle already over the line goes on
+      const e0 = v.e, stopAt = v.k !== 2 && e0.sig ? e0.len - e0.stop - v.hl : -1, red = stopAt > 2 && v.s < stopAt + .5 && this.sig.red(e0);
       if (!man && !(v.ghost > 0)) for (const o of V) {
         if (o === v) continue; const dx = o.x - v.x, dz = o.z - v.z; if (dx * dx + dz * dz > 500) continue;
-        const f = dx * fx + dz * fz; if (f > 0 && f < v.hl + o.hl + 3.2 && Math.abs(dx * fz - dz * fx) < v.hw + o.hw + .25 && (o.k === 2 || Math.cos(o.a - v.a) > -.3)) { jam = true; break; }
+        const f = dx * fx + dz * fz; if (f > 0 && f < v.hl + o.hl + 3.2 && Math.abs(dx * fz - dz * fx) < v.hw + o.hw + .25 && (o.k === 2 || Math.cos(o.a - v.a) > -.3)) { jam = true; queue = !!o.wait; break; }
       }
-      if (v.ghost > 0) v.ghost -= dt; if (jam) { if ((v.jam = (v.jam || 0) + dt) > 5) { v.ghost = 2.5; v.jam = 0; } } else v.jam = 0;
+      // a jam clears itself after 5 s (the one behind slips through), but not a queue at a red light: that waits for the green
+      // (for at most 45 s, so two vehicles can never hold each other up for ever)
+      if (queue && (v.qt = (v.qt || 0) + dt) > 45) queue = false; if (!jam) v.qt = 0;
+      v.wait = red || queue;
+      if (v.ghost > 0) v.ghost -= dt; if (jam && !queue) { if ((v.jam = (v.jam || 0) + dt) > 5) { v.ghost = 2.5; v.jam = 0; } } else v.jam = 0;
       const stop = man || jam || v.hold > 0; if (v.hold > 0) v.hold -= dt;
       if (snd && dt) { // honk at the player in the way or after a knock; otherwise the odd impatient horn, Kolkata style
         v.hk = (v.hk || 0) - dt;
@@ -335,7 +357,8 @@ export class Traffic {
         else if (v.k === 3) { if (v.hk < 0 && (man || Math.random() < dt * .05)) { snd.ring(v.x, v.z); v.hk = 3 + Math.random() * 5; } }
         else if (v.hk < 0 && (man || v.honk || Math.random() < dt * .03)) { snd.horn(v.x, v.z, v.k && v.k !== 5 ? 1 : 0, man || v.honk ? 1.5 : 1); v.hk = man ? 2.2 : v.honk ? 1.2 : 6 + Math.random() * 10; v.honk = 0; }
       }
-      v.sp += ((stop ? 0 : v.vmax) - v.sp) * Math.min(1, dt * (stop ? 6 : 1.2));
+      let want = stop ? 0 : v.vmax; if (red) want = Math.min(want, Math.sqrt(8 * Math.max(0, stopAt - v.s))); // braking evenly to the line
+      v.sp += (want - v.sp) * Math.min(1, dt * (want < v.sp ? 6 : 1.2));
       if (v.k === 3) v.ph = ((v.ph || 0) + v.sp * dt * 4.3) % (PI * 2);
       let tx, tz, ta = null;
       if (v.k === 2) { // trams shuttle along the line and wait at each terminus
@@ -345,7 +368,7 @@ export class Traffic {
         const a = r.p[i], b = r.p[i + 1], sl = r.cum[i + 1] - r.cum[i], f = (v.s - r.cum[i]) / sl, ux = (b[0] - a[0]) / sl, uz = (b[1] - a[1]) / sl;
         tx = a[0] + (b[0] - a[0]) * f + uz * 3.5 * v.side; tz = a[1] + (b[1] - a[1]) * f - ux * 3.5 * v.side; ta = Math.atan2(-uz, ux);
       } else {
-        v.s += v.sp * dt;
+        v.s += v.sp * dt; if (red && v.s > stopAt) { v.s = stopAt; v.sp = 0; }
         while (v.s > v.e.len) { v.s -= v.e.len; const o = v.e.b.out.filter(q => q !== v.e.rev); v.e = o.length ? o[(Math.random() * o.length) | 0] : v.e.rev; }
         const e = v.e, off = v.k === 3 ? e.w / 2 - 1.5 : v.k === 5 ? e.w / 2 - 2.9 : e.w / 4;
         tx = e.a.x + e.tx * v.s + e.tz * off; tz = e.a.z + e.tz * v.s - e.tx * off;
@@ -361,7 +384,7 @@ export class Traffic {
       }
       this.put(v);
     }
-    for (const q of this.sets) for (const im of q.all) { im.count = im === q.s.pas ? q.s.pn : q.s.n; im.instanceMatrix.needsUpdate = true; }
+    for (const q of this.sets) { for (const im of q.all) { im.count = im === q.s.pas ? q.s.pn : q.s.n; im.instanceMatrix.needsUpdate = true; } if (q.s.paint) q.s.paint.instanceColor.needsUpdate = true; }
   }
   // keep the player (on foot) out of vehicles
   push(p, rad, skip) {
@@ -384,7 +407,7 @@ export class Traffic {
         if (ex <= 0 || ez <= 0) continue;
         const nx = ex < ez ? Math.sign(lx || 1) : 0, nz = ex < ez ? 0 : Math.sign(lz || 1), pen = Math.min(ex, ez), wx = nx * co + nz * so, wz = -nx * so + nz * co;
         px += wx * pen; pz += wz * pen;
-        if (!o.own && o.k !== 2 && Math.abs(c.sp) > 2.5 && !(o.kt > 0)) { const m = o.k === 3 || o.k === 5 ? 1 : o.k === 0 ? .6 : .3, s = Math.abs(c.sp); o.kt = 1.2; o.kx = -wx * s * m; o.kz = -wz * s * m; o.ks = (Math.random() - .5) * s * .3 * m; o.hold = 3.5; o.sp = 0; o.honk = 1; o.hk = .3 + Math.random() * .5; }
+        if (!o.own && o.k !== 2 && Math.abs(c.sp) > 2.5 && !(o.kt > 0)) { const m = o.k === 3 || o.k === 5 ? 1 : isCar(o) ? (o.k === 9 ? .45 : .6) : .3, s = Math.abs(c.sp); o.kt = 1.2; o.kx = -wx * s * m; o.kz = -wz * s * m; o.ks = (Math.random() - .5) * s * .3 * m; o.hold = 3.5; o.sp = 0; o.honk = 1; o.hk = .3 + Math.random() * .5; }
       }
     }
     return [px, pz];

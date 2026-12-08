@@ -4,6 +4,7 @@ import { bankX, BRIDGE as B, X1, Z0, Z1, RACE } from './data.js';
 import { POLES } from './world.js';
 import { M, Kit } from './kit.js';
 import { taxiKit } from './traffic.js';
+import { CARS, carCabin, carPaint, isCar } from './cars.js';
 import { makeFigure, look } from './human.js';
 import { makePerson } from './chars.js';
 import { ICON } from './touch.js';
@@ -12,12 +13,14 @@ import { Score, PTS } from './score.js';
 // Take any taxi or bus and drive it. E/F enter or leave, W/S throttle and reverse, A/D steer, Space brake, V view, H horn.
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), $ = id => document.getElementById(id), UP = new THREE.Vector3(0, 1, 0), O3 = new THREE.Object3D(), V3 = new THREE.Vector3();
 const NAME = { 0: 'Yellow taxi', 1: 'Bus', 4: 'Double-decker bus', 5: 'Motorbike' }, BIG = v => v.k === 1 || v.k === 4;
+for (const [k, c] of Object.entries(CARS)) NAME[k] = c.name; // the private cars (cars.js)
 // where the hero sits at the wheel (vehicle space: x forward, z to the right; y the seat under his hips), and how he holds on:
 // at a steering wheel, hands forward at chest height; on a motorbike, leaning to the bars, knees up
 // The Ambassador's headliner is at 1.475 m: in the taxi he sinks into the bench, leans back on it and is drawn a little smaller
 // (CAB_S), or his head came up through the roof
 const CAB_S = .92;
 const SEAT = { 0: [.08, .62, .4], 1: [3.5, 1.35, .7], 4: [3.5, 1.24, .7], 5: [-.24, .8, 0] }; // on the bike well forward on the saddle, so his (short) arms reach the grips
+const SCALE = { 0: CAB_S }; for (const [k, c] of Object.entries(CARS)) { SEAT[k] = c.seat; SCALE[k] = c.S; } // each car's seat, and how big he is drawn there (low roofs)
 const EYE = [.09, .1]; // first person: the eyes, forward of and above the head bone (metres)
 const HOLD = {
   car: { legL: [-1.75, 0, 0], legR: [-1.75, 0, 0], shinL: [1.0, 0, 0], shinR: [1.0, 0, 0], /* knees up, feet forward on the pedals (hanging straight down they went through the floor) */ armL: [-1.1, 0, .12], armR: [-1.1, 0, -.12], foreL: [-.35, 0, 0], foreR: [-.35, 0, 0], body: [-.2, 0, 0], head: [.12, 0, 0] }, // leaning back on the bench, chin down a little
@@ -72,8 +75,8 @@ function seatCover() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2);
   return new THREE.MeshStandardMaterial({ map: t, roughness: .95 });
 }
-function taxiCabin() {
-  const g = taxiKit(true).build(), k = new Kit(), PI = Math.PI, cover = seatCover();
+function taxiCabin(P = null) { // P: the private Ambassador's paint (cars.js), else the yellow cab
+  const g = taxiKit(true, P).build(), k = new Kit(), PI = Math.PI, cover = seatCover();
   const vinyl = new THREE.MeshStandardMaterial({ color: '#4a1618', roughness: .55 }), carpet = new THREE.MeshStandardMaterial({ color: '#1d1a18', roughness: 1 });
   const fascia = new THREE.MeshStandardMaterial({ color: '#4f3220', roughness: .45 }), cream = new THREE.MeshStandardMaterial({ color: '#d9cfb8', roughness: .9 }), dial = new THREE.MeshStandardMaterial({ color: '#efe7d2', roughness: .4, emissive: '#3a3020', emissiveIntensity: .4 });
   const cyl = (r, h, s = 16) => new THREE.CylinderGeometry(r, r, h, s);
@@ -126,12 +129,14 @@ function cockpits(scene) {
       const gauge = add(new THREE.MeshStandardMaterial({ color: '#f3ecd8', roughness: .5 }), new THREE.CircleGeometry(o.r * .32, 20), o.wheel[0] + .16, o.dash[1] + o.dash[4] / 2 - .04, o.wheel[2]); gauge.rotation.y = -Math.PI / 2;
     }
     const { tilt, spin } = wheel(o); g.add(tilt);
-    g.visible = false; scene.add(g); out[k] = { g, spin, eye: o.eye, down: o.down, o };
+    g.visible = false; scene.add(g); out[k] = { g, spin, eye: o.eye, down: o.down, o, paint: o.paint };
   };
   // [x, y, z, w, h, d] boxes; wheel = centre; tilt = how far the wheel leans back towards horizontal
   mk(0, { eye: [-.04, 1.3, .4], down: .26, cabin: taxiCabin, wheel: [.56, 1.06, .4], r: .16, tilt: .45 });
   mk(1, { eye: [3.55, 2.1, .7], down: .2, wheel: [4.0, 1.78, .7], r: .27, tilt: 1.05 });
   mk(4, { eye: [3.55, 1.98, .7], down: .18, wheel: [4.0, 1.66, .7], r: .27, tilt: 1.05 });
+  // the private cars: each its own cabin, in a paint of its own that takes the colour of the car you are in (camera())
+  for (const [k, c] of Object.entries(CARS)) { const P = carPaint().clone(); mk(+k, { eye: c.eye, down: c.down, wheel: c.wheel, r: c.r, tilt: c.tilt, paint: P, cabin: +k === 10 ? () => taxiCabin(P) : () => carCabin(+k, P) }); }
   { const g = new THREE.Group(); g.visible = false; scene.add(g); out[5] = { g, spin: new THREE.Group(), eye: [.02, 1.6, 0], down: .22, bike: true }; } // on a motorbike you simply look over the bars
   return out;
 }
@@ -141,7 +146,7 @@ export class Drive {
     this.cock = cockpits(player.root.parent);
     // in third person the hero model holds a wheel of his own (the cockpit only shows in first person); it rides on his root,
     // which sits in vehicle space while he drives
-    this.wh = {}; for (const k of [0, 1, 4]) { const w = wheel(this.cock[k].o); w.tilt.visible = false; player.root.add(w.tilt); this.wh[k] = w; }
+    this.wh = {}; for (const k of [0, 1, 4, ...Object.keys(CARS).map(Number)]) { const w = wheel(this.cock[k].o); w.tilt.visible = false; player.root.add(w.tilt); this.wh[k] = w; }
     this.pl = player; this.tr = traffic; this.snd = sound; this.hud = hud; this.cam = camera; this.pp = people; this.v = null; this.near = null; this.fp = false; this.st = 0; this.look = 0; this.n = 0; this.playing = false; this.shake = 0;
     // the drivers who get turned out of their cabs
     this.dr = []; this.di = 0; for (let i = 0; i < 4; i++) { const o = { ...look(Math.random, false), top: '#b9a77a', bottom: '#3d3a33', full: true, kurta: true }, r = people?.kit ? makePerson(people.kit, o, people.lite) : makeFigure(o); r.g.visible = false; player.root.parent.add(r.g); this.dr.push(r); } // khaki: a driver's uniform (kurta: never the suit)
@@ -167,7 +172,7 @@ export class Drive {
       if (had) { // the driver is turned out and stands by his door, shaking his fist
         const r = this.dr[this.di++ % this.dr.length], off = v.hw + 1.1, fo = BIG(v) ? 3.6 : .3; r.g.visible = true; r.g.position.set(v.x + rx * off + fx * fo, 0, v.z + rz * off + fz * fo); r.t = 0; r.car = v; this.snd.yelp(v.x, v.z); this.police?.offence(v.x, v.z, 'steal', 20);
       } // an empty, parked vehicle is free to take: no case, wherever it stands
-      if (had || (v.park && !v.taken)) v.k === 0 ? Score.add(PTS.taxi, 'Stole a taxi') : v.k === 5 ? Score.add(PTS.taxi, 'Stole a bike') : Score.add(PTS.bus, 'Stole a bus');
+      if (had || (v.park && !v.taken)) v.k === 0 ? Score.add(PTS.taxi, 'Stole a taxi') : isCar(v) ? Score.add(PTS.taxi, 'Stole a car') : v.k === 5 ? Score.add(PTS.taxi, 'Stole a bike') : Score.add(PTS.bus, 'Stole a bus');
       v.taken = true;
       if (pl.rig.anim && this.hip == null) { pl.root.updateMatrixWorld(true); this.hip = pl.rig.bone('Hips').getWorldPosition(V3).y - pl.root.position.y; this.footRef(); } // how high his hips are when he stands, and how his feet hang
       v.hero = !!pl.rig.anim; // the hero model sits at the wheel (seat()); else the vehicle's own drawn bust of him shows
@@ -193,11 +198,11 @@ export class Drive {
     }
     if (!v) { if (this.n++ % 8 === 0) { const nr = this.playing && !pl.ride ? this.find() : null; if (nr !== this.near) { this.near = nr; document.body.classList.toggle('nearcar', !!nr); $('hint').textContent = nr ? `E — drive the ${NAME[nr.k].toLowerCase()}` : ''; } } return; }
     if (this.near) { this.near = null; document.body.classList.remove('nearcar'); $('hint').textContent = ''; }
-    const k = pl.keys, thr = Math.max(-1, Math.min(1, (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) - pl.joy.y)), sr = Math.max(-1, Math.min(1, (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + pl.joy.x)), brake = !!k.Space, max = v.k === 4 ? 13 : v.k === 5 ? 28 : v.k ? 15 : 25;
+    const k = pl.keys, thr = Math.max(-1, Math.min(1, (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) - pl.joy.y)), sr = Math.max(-1, Math.min(1, (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + pl.joy.x)), brake = !!k.Space, cs = CARS[v.k], max = cs ? cs.max : v.k === 4 ? 13 : v.k === 5 ? 28 : v.k ? 15 : 25;
     // a bus is heavy: slow to pick up speed, longer to stop, slow at the wheel
     const big = BIG(v), was = v.sp;
     if (brake) { if (Math.abs(v.sp) > 9 && !this.sk) { this.sk = 1; this.snd.skid(); } v.sp -= Math.sign(v.sp) * Math.min(Math.abs(v.sp), (big ? 15 : 28) * dt); }
-    else if (thr > .05) v.sp += (v.sp < 0 ? (big ? 14 : 24) : (big ? 4.2 : 9) * (1 - v.sp / max)) * thr * dt;
+    else if (thr > .05) v.sp += (v.sp < 0 ? (big ? 14 : 24) : (big ? 4.2 : cs ? cs.acc : 9) * (1 - v.sp / max)) * thr * dt;
     else if (thr < -.05) v.sp += (v.sp > 0 ? (big ? 14 : 24) : (big ? 3.5 : 6) * (1 + v.sp / 7)) * thr * dt;
     if (!brake || Math.abs(v.sp) < 2) this.sk = 0;
     v.sp -= v.sp * (Math.abs(thr) > .05 ? .12 : big ? .3 : .5) * dt; if (Math.abs(thr) < .05 && Math.abs(v.sp) < .25) v.sp = 0;
@@ -254,7 +259,7 @@ export class Drive {
     for (const [k, w] of Object.entries(this.wh)) { w.tilt.visible = !!v && +k === v.k && !this.fp; if (v) w.spin.rotation.x = (this.st || 0) * SPIN; }
     this.noHead(!!v && this.fp); this.curl(!!v);
     if (!v) { this.unIk(); this.feet(false); r.g.position.set(0, 0, 0); r.g.rotation.set(0, 0, 0); r.g.scale.setScalar(1); pl.root.rotation.order = 'XYZ'; pl.root.rotation.set(0, pl.heading, 0); return; }
-    const [sx, sy, sz] = SEAT[v.k] || SEAT[0], st = this.st || 0, S = v.k === 0 ? CAB_S : 1;
+    const [sx, sy, sz] = SEAT[v.k] || SEAT[0], st = this.st || 0, S = SCALE[v.k] || 1;
     // vehicle space, turned and leaned exactly as traffic.js draws the vehicle: yaw first, then the lean about the vehicle's own
     // forward axis (order YXZ). With the default XYZ the lean went about a fixed world axis, so on a bike he tipped out of the
     // saddle whenever the bike was not pointing along x. The figure faces +z, so it is turned to the vehicle's +x below
@@ -342,6 +347,7 @@ export class Drive {
     if (v.hero) this.seat(v);
     this.tr.redraw(v); // drawn where it is now, under the hero just seated
     for (const [k, ck] of Object.entries(this.cock)) ck.g.visible = this.fp && +k === v.k;
+    if (this.fp && v.col) this.cock[v.k]?.paint?.color.copy(v.col); // the cabin's body in this car's colour
     if (this.fp) { // first person from the driver's seat (right-hand drive), wheel turning with the steering
       const pl = this.pl, ck = this.cock[v.k], ca = Math.cos(v.a), sa = Math.sin(v.a); let [ex, ey, ez] = ck.eye;
       ck.g.position.set(v.x, 0, v.z); ck.g.rotation.set(v.roll || 0, v.a, v.pitch || 0, 'YXZ'); ck.spin.rotation.x = this.st * SPIN;
