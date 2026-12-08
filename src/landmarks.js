@@ -15,6 +15,7 @@ import { generalPostOffice } from './real/gpo.js';
 import { indianMuseum } from './real/museum.js';
 import { shaheedMinar } from './real/minar.js';
 import { edenGardens } from './real/eden.js';
+import { marblePalace } from './real/marble.js';
 
 export const LM = [];      // discoverable places {n, bn, x, z, r}
 export const clears = [];  // keep-out rectangles for filler buildings
@@ -328,12 +329,14 @@ export function buildLandmarks(scene) {
   site('Marble Palace', 'মার্বেল প্যালেস', ll(22.5823, 88.36), 0, 50, (k, c) => {
     c.clear(74, 68, 0, 10); const W = M.marble;
     k.box(M.grass, 68, .1, 62, 0, 0, 10); k.box(M.gravel, 6, .14, 30, 0, 0, 26);
+    c.ghost((k, c) => { // the old palace, fountain and statues (rebuilt in real/marble.js)
     k.box(W, 44, 12, 22, 0, 0, -8); k.box(W, 45, 1, 23, 0, 12, -8); portico(k, W, 0, 3, 34, 10, 10.5, 1.2, 5);
     for (const s of [-1, 1]) { k.wins(M.green, s * 6, 3.05, s * 21, 3.05, 4, 1.7, 3.4, 2); k.wins(M.green, s * 6, 3.05, s * 21, 3.05, 4, 1.7, 3.2, 7.6); k.wins(M.green, s * 22.05, -17, s * 22.05, 1, 5, 1.7, 3.4, 2); }
     k.cyl(W, 5, 5.2, .7, 0, 0, 24, 20); k.cyl(M.pond, 4.4, 4.4, .8, 0, 0, 24, 20); k.cyl(W, .5, .8, 2.6, 0, 0, 24); k.dome(W, .9, 0, 2.6, 24);
     for (const [x, z] of [[-16, 16], [16, 16], [-16, 32], [16, 32]]) { k.box(W, 1.4, 1.6, 1.4, x, 0, z); k.cyl(W, .3, .5, 1.8, x, 1.6, z); k.dome(W, .4, x, 3.4, z); c.circ(x, z, 1, 4); }
+    c.box(0, -6, 46, 27); c.circ(0, 24, 5.3, 2); }); c.later(k => marblePalace(k)); c.zone(50, 46, 0, 8);
     for (const s of [-1, 1]) { k.box(M.stone, 1, 1.4, 62, s * 34, 0, 10); c.box(s * 34, 10, 1, 62, 2); k.box(M.stone, 28, 1.4, 1, s * 20, 0, 41); c.box(s * 20, 41, 28, 1, 2); c.tree(s * 27, 6); c.tree(s * 27, 34); }
-    k.sign('MARBLE PALACE · মার্বেল প্যালেস', 9, 1.3, -12, 2, 41.6, 0, '#1d3b2a', '#f3e9c8'); c.box(0, -6, 46, 27); c.circ(0, 24, 5.3, 2);
+    k.sign('MARBLE PALACE · মার্বেল প্যালেস', 9, 1.3, -12, 2, 41.6, 0, '#1d3b2a', '#f3e9c8');
   });
   site('Jorasanko Thakurbari', 'জোড়াসাঁকো ঠাকুরবাড়ি', ll(22.5851, 88.3597), 0, 45, (k, c) => {
     c.clear(62, 52, 0, 2); const X = M.redOx;
