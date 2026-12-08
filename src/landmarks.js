@@ -22,6 +22,7 @@ import { newMarket } from './real/newmarket.js';
 import { jorasanko } from './real/jorasanko.js';
 import { tipuMosque } from './real/tipu.js';
 import { grandHotel } from './real/grand.js';
+import { sealdahStation } from './real/sealdah.js';
 
 export const LM = [];      // discoverable places {n, bn, x, z, r}
 export const clears = [];  // keep-out rectangles for filler buildings
@@ -317,11 +318,14 @@ export function buildLandmarks(scene) {
   // ───────── Sealdah Station
   site('Sealdah Station', 'শিয়ালদহ স্টেশন', ll(22.5678, 88.3714), -PI / 2, 95, (k, c) => {
     c.clear(150, 215, 0, -72); const W = M.cream;
+    c.ghost((k, c) => { // the old station building and canopy (rebuilt in real/sealdah.js)
     k.box(W, 130, 12, 26, 0, 0, 0); k.box(M.white, 131, 1, 27, 0, 12, 0); k.box(W, 44, 17, 28, 0, 0, 0); k.box(M.white, 45, 1, 29, 0, 17, 0);
     k.box(M.white, 64, .8, 11, 0, 6, 19); k.cols(M.white, -30, 23.5, 30, 23.5, 9, .45, 6, 0); k.wins(M.dark, -20, 14.05, 20, 14.05, 6, 4.4, 4.6, .3);
     for (const s of [-1, 1]) { k.wins(M.glass, s * 24, 13.05, s * 64, 13.05, 12, 1.8, 3, 1.8); k.wins(M.glass, s * 24, 13.05, s * 64, 13.05, 12, 1.8, 3, 7.4); }
-    k.wins(M.glass, -20, 14.05, 20, 14.05, 9, 2.4, 4.4, 8); k.sign('SEALDAH · শিয়ালদহ · सियालदह', 30, 3.4, 0, 13.4, 14.3, 0, '#f2c118', '#141414');
-    k.add(M.white, new THREE.CylinderGeometry(1.6, 1.6, .3, 20).rotateX(PI / 2), 0, 19.4, 14.2); k.box(M.conc, 150, .3, 178, 0, 0, -102);
+    k.wins(M.glass, -20, 14.05, 20, 14.05, 9, 2.4, 4.4, 8);
+    k.add(M.white, new THREE.CylinderGeometry(1.6, 1.6, .3, 20).rotateX(PI / 2), 0, 19.4, 14.2); c.box(0, 0, 130, 28); }); c.later(k => sealdahStation(k)); c.zone(134, 40, 0, 4);
+    k.sign('SEALDAH · শিয়ালদহ · सियालदह', 28, 3, 0, 13.35, 14.3, 0, '#f2c118', '#141414');
+    k.box(M.conc, 150, .3, 178, 0, 0, -102);
     const cols = [[M.green, M.yellow], [M.blue, M.cream], [M.red, M.cream], [M.green, M.yellow], [M.blue, M.cream]];
     for (let i = 0; i < 5; i++) {
       const x = -56 + i * 28;
@@ -331,7 +335,7 @@ export function buildLandmarks(scene) {
       const [a, b] = cols[i], n = 4 + (i % 3);
       for (let j = 0; j < n; j++) { const z = -34 - j * 22.4; k.box(a, 3.1, 3.4, 21.6, x + 9.5, .9, z); k.box(b, 3.16, .8, 21.64, x + 9.5, 1.4, z); k.box(M.glass, 3.2, 1, 19, x + 9.5, 2.5, z); k.box(M.tin, 2.8, .3, 21.4, x + 9.5, 4.3, z); }
     }
-    c.box(0, 0, 130, 28); c.box(0, -102, 150, 178);
+    c.box(0, -102, 150, 178);
     for (const x of [-58, -50, -42, 42, 50, 58]) stall(k, c, x, 30, 0, pick(['tea', 'fruit', 'bag'])); for (let i = 0; i < 16; i++) c.person(rr(-40, 40), rr(26, 40), rr(0, 6), R() < .4);
   });
 
