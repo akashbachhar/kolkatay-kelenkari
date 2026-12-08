@@ -157,7 +157,7 @@ function roadMarks() {
 const KNOISE = `float kkH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float kkN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(kkH(i), kkH(i + vec2(1., 0.)), f.x), mix(kkH(i + vec2(0., 1.)), kkH(i + vec2(1., 1.)), f.x), f.y); }`;
 export function surface(set, tile, o = {}) {
-  const { tri = false, overlay = null, wet = null, vary = true, decal = 0, ns = 1 } = o;
+  const { tri = false, overlay = null, wet = null, vary = true, decal = 0, ns = 1, stripe = 0 } = o; // stripe: mown lawn bands this many metres wide
   const mat = new THREE.MeshStandardMaterial({ map: set.map, color: o.color || '#ffffff', roughness: o.rough ?? (set.roughnessMap ? 1 : .9), side: o.side ?? THREE.FrontSide });
   if (set.normalMap) { mat.normalMap = set.normalMap; mat.normalScale.set(ns, -ns); } // KTX2 textures are not flipped, so the normal map's green points the other way
   if (set.roughnessMap) mat.roughnessMap = set.roughnessMap;
@@ -176,14 +176,15 @@ export function surface(set, tile, o = {}) {
   vec4 kC2 = texture2D(map, mat2(.8, .6, -.6, .8) * kUv + vec2(.37, .71)); kC = mix(kC, kC2, smoothstep(.3, .7, kkN(kP * .09)));` : ''}${vary ? `
   kC.rgb *= .8 + .4 * kkN(kP * .021 + 9.1);` : ''}
   diffuseColor *= kC;
-#endif${overlay ? `
+#endif${stripe ? `
+  diffuseColor.rgb *= 1. + .14 * (smoothstep(.46, .54, abs(fract(kP.x * ${(.5 / stripe).toFixed(5)}) - .5) * 2.) - .5);` : ''}${overlay ? `
   vec4 kO = texture2D(kkOv, vKU); diffuseColor.rgb = mix(diffuseColor.rgb, kO.rgb, kO.a);` : ''}
   diffuseColor.rgb *= 1. - .45 * kWet;`)
       .replace('#include <normal_fragment_begin>', ch('normal_fragment_begin')).replace('#include <normal_fragment_maps>', ch('normal_fragment_maps'))
       .replace('#include <roughnessmap_fragment>', ch('roughnessmap_fragment') + '\n  roughnessFactor = mix(roughnessFactor, .12, kWet);');
     sh.fragmentShader = head + 'void main() {' + body;
   };
-  mat.customProgramCacheKey = () => `kks${tri}${!!overlay}${wet}${vary}${s}`;
+  mat.customProgramCacheKey = () => `kks${tri}${!!overlay}${wet}${vary}${s}_${stripe}`;
   return mat;
 }
 // Walls (stage 3). wallPatch adds to any building material, in the model's own metres (so landmark parts and the filler city alike):
@@ -358,7 +359,7 @@ export function initMats(lite = false, S = null) { // S: the real ground texture
     });
   } else { M.grass = m('#ffffff', { map: T.grass.clone() }); M.grass.map.repeat.set(6, 6); M.ghat = M.stone; } // painted fallbacks
   M.water = m('#56706a', { roughness: .08, metalness: .45, bumpMap: waterBump(), bumpScale: 4 });
-  M.pond = m('#4c5f52', { roughness: .1, metalness: .3 });
+  M.pond = m('#3e5a4c', { roughness: .1, metalness: .3, envMapIntensity: .45, polygonOffset: true, polygonOffsetFactor: -12, polygonOffsetUnits: -12 }); // ahead of the lawns round it (gardens.js), even from afar
 }
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
@@ -367,7 +368,7 @@ export class Kit {
   constructor() { this.parts = new Map(); this.extras = []; this.cl = null; }
   // when this.cl is an array, solid parts a person could walk into are noted as colliders: [box?, x, z, w|r, d, ry, y0, top, nf]
   note(mat, box, x, z, a, b, ry, y0, top) {
-    if (!this.cl || y0 > 2 || top < .2 || mat.transparent || mat.userData.order || mat === M.grass || mat === M.gravel || mat === M.water) return;
+    if (!this.cl || y0 > 2 || top < .2 || mat.transparent || mat.userData.order || mat.userData.flat || mat === M.grass || mat === M.gravel || mat === M.water) return;
     if (box ? Math.max(a, b) < .1 : a < .04) return;
     this.cl.push([box, x, z, a, b, ry, Math.max(0, y0), top, mat === M.pond]);
   }
@@ -435,7 +436,7 @@ export class Kit {
   }
   build(shadow = true) {
     const g = new THREE.Group();
-    for (const [mat, list] of this.parts) { const me = new THREE.Mesh(lean(mergeGeometries(list)), mat); me.castShadow = shadow && !mat.userData.order; me.receiveShadow = true; me.renderOrder = mat.userData.order || 0; g.add(me); }
+    for (const [mat, list] of this.parts) { const me = new THREE.Mesh(lean(mergeGeometries(list)), mat); me.castShadow = shadow && !mat.userData.order && !mat.userData.noShadow; me.receiveShadow = true; me.renderOrder = mat.userData.order || 0; g.add(me); }
     for (const e of this.extras) g.add(e);
     return g;
   }

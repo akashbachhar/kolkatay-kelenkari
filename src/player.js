@@ -51,12 +51,12 @@ export class Player {
     else {
       const jm = Math.hypot(this.joy.x, this.joy.y), f = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) - this.joy.y, s = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + this.joy.x;
       const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw); let mx = fx * f - fz * s, mz = fz * f + fx * s; const ml = Math.hypot(mx, mz);
-      const sprint = k.ShiftLeft || k.ShiftRight || this.run, top = ml > .08 ? (sprint ? 9.5 : this.walk ? 1.9 : 5.2) * (jm > .05 ? Math.max(.36, Math.min(1, jm)) : 1) : 0;
+      const sprint = k.ShiftLeft || k.ShiftRight || this.run, top = ml > .08 ? (sprint ? 9.5 : this.walk ? 1.9 : 5.9) * (jm > .05 ? Math.max(.36, Math.min(1, jm)) : 1) : 0;
       if (ml > .08) { mx /= ml; mz /= ml; this.heading = lerpA(this.heading, Math.atan2(mx, mz), Math.min(1, dt * 12)); }
       const acc = Math.min(1, dt * (ml > .08 ? 9 : 12)); this.vel.x += (mx * top - this.vel.x) * acc; this.vel.z += (mz * top - this.vel.z) * acc;
       p.x += this.vel.x * dt; p.z += this.vel.z * dt;
       if (k.Space && this.grounded) { this.vy = 6.4; this.grounded = false; }
-      resolve(p, .45, p.y); traffic.push(p, .45); people?.push(p); this.police?.push(p); poles(p, .45); resolve(p, .45, p.y);
+      resolve(p, .45, p.y); traffic.push(p, .45); people?.push(p); this.couples?.push(p); this.police?.push(p); poles(p, .45); resolve(p, .45, p.y);
       // steps, plinths and kerbs: step up onto anything up to knee height, fall off edges
       const fl = floorAt(p.x, p.z, p.y);
       if (this.vy <= 0 && p.y <= fl + .02) { if (fl > p.y + .02 && this.grounded) this.lift = (this.lift || 0) + fl - p.y; p.y = fl; this.vy = 0; this.grounded = true; }

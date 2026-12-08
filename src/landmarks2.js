@@ -4,6 +4,7 @@ import { ll, ROADS, DAK, RIVER_W, COPS, BUS_ROUTES, PARKED, RACE, LOCKED } from 
 import { addBox, solid } from './collide.js';
 import { bikeKit } from './traffic.js';
 import { makeHorse } from './horse.js';
+import { gardenMats, raceGrounds } from './gardens.js';
 
 // Second batch of places: Park Street, the markets, metro entrances, College Street, gully cricket, Dakshineswar.
 export function buildMore({ site, stall, portico, ringTrees, fence, LM, anims }) {
@@ -359,7 +360,7 @@ export function buildMore({ site, stall, portico, ringTrees, fence, LM, anims })
     const strip = (mat, o0, o1, dash = 0) => { const p = [], ix = [];
       for (let i = 0; i <= N; i++) { const th = i / N * PI * 2, a = at(th, o0), b = at(th, o1); p.push(a[0], .02, a[1], b[0], .02, b[1]); if (i && (!dash || i % 2)) { const q = 2 * i - 2; ix.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(p.length / 3 * 2), 2)); k.add(mat, g); };
-    strip(M.clayT, -5.8, 5.8); strip(M.lineT, -5.8, -5.5); strip(M.lineT, 5.5, 5.8); strip(M.lineT, -.08, .08, 1); // clay, white edges, a dashed centre line
+    strip(gardenMats().turf, -5.8, 5.8); // a turf course, mown in stripes, between white rails
     for (let i = 0; i < 96; i++) { const t0 = i / 96 * PI * 2, t1 = (i + 1) / 96 * PI * 2; // white running rails on posts, inside and out
       for (const o of [-6.4, 6.4]) { const a = at(t0, o), b = at(t1, o); k.beam(M.white, [a[0], 1.05, a[1]], [b[0], 1.05, b[1]], .08); k.beam(M.white, [a[0], .6, a[1]], [b[0], .6, b[1]], .05); k.cyl(M.white, .05, .05, 1.1, a[0], 0, a[1], 5); } }
     { const a = at(0, -5.8), b = at(0, 5.8); k.beam(M.lineT, [a[0], .03, a[1] - .15], [b[0], .03, b[1] - .15], .05); } // the finishing line
@@ -395,6 +396,7 @@ export function buildMore({ site, stall, portico, ringTrees, fence, LM, anims })
         h.pose(ph);
       }
     });
+    raceGrounds(k, c, 0, at, A, B); // infield, the walk round the course, benches, lamps, flowering trees, the stand's dressing, couples (gardens.js)
   });
 
   // ───────── Kolkata Police: Lalbazar headquarters and the thanas

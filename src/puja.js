@@ -180,7 +180,8 @@ export class Puja {
     const bt = this.bt ?? -9; this.bell.rotation.z = T >= bt ? .4 * Math.sin((T - bt) * 9) * Math.exp(-(T - bt) * 1.4) : 0;
     // the camera: following him in, beside him at the altar, low on the bell, then watching him walk out into the light
     const c = this.cam, at = (cx, cy, cz, lx, ly, lz) => { c.position.set(SX + cx, cy, SZ + cz); c.lookAt(SX + lx, ly, SZ + lz); };
-    if (T < 5) at(0, 2.6, 7.4, 0, 2.2, -5); else if (T < 9.6) at(-1.3, 2.9, .3, .1, 3.25, -6.3); else if (T < 12.4) at(-1.0, 1.6, .8, .95, 3.05, -2.3); else at(0, 2.3, -3.7, 0, 1.6, 7);
+    // (at the altar and at the bell he is in frame from the waist up, with Ma Kali or the bell above him)
+    if (T < 5) at(0, 2.6, 7.4, 0, 2.2, -5); else if (T < 9.6) at(-.8, 1.78, .45, -.42, 2.6, -6.3); else if (T < 12.4) at(-1.0, 1.85, 1.0, .6, 2.55, -2.3); else at(0, 2.3, -3.7, 0, 1.6, 7);
     // out again: the temple closes behind him
     this.once('dark', T, 15.3, () => $('fade').classList.add('on'));
     if (T >= 16.1) {

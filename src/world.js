@@ -6,6 +6,7 @@ import { TILE } from './assets.js';
 import { BANK, RIVER_W, WATER_Y, bankX, ROADS, MAIDAN, TRAM, X0, X1, Z0, Z1, LAT0, LON0, DAK } from './data.js';
 import { addBox, addCirc, ghostBox } from './collide.js';
 import { buildLandmarks, clears, keeps, trees, anims, cuts, inCut } from './landmarks.js';
+import { ftrees } from './gardens.js';
 
 export const POLES = { list: [], im: null }; // lamp posts, which a car can knock down
 export const SEG = [];
@@ -200,7 +201,7 @@ export function buildWorld(scene) {
   // picks a green only when the tree was not a flame tree), so everything built after this stays where it was.
   for (let i = 0; i < trees.length * 9; i++) R();
   for (let i = 0; i < trees.length; i++) { R(); if (R() >= .06) R(); R(); R(); }
-  plantTrees(scene, trees.concat(gtr), isLite()); // the lane trees of the north added only here: the draws above count the city's own anims.push(t => { TREE_T.value = t; });
+  plantTrees(scene, trees.concat(gtr, ftrees), isLite()); // (and the gardens' flowering trees, gardens.js) // the lane trees of the north added only here: the draws above count the city's own anims.push(t => { TREE_T.value = t; });
   const lg = mergeGeometries([new THREE.CylinderGeometry(.09, .13, 7.5, 6).translate(0, 3.75, 0), new THREE.BoxGeometry(2.2, .12, .12).translate(1, 7.4, 0), new THREE.BoxGeometry(.9, .16, .36).translate(2.1, 7.3, 0)]);
   POLES.list = lamps.map(l => ({ x: l[0], z: l[1], down: false }));
   POLES.im = inst(lg, M.P.tin, lamps, e => { dm.position.set(e[0], 0, e[1]); dm.rotation.set(0, e[2], 0); dm.scale.setScalar(1); }, false);

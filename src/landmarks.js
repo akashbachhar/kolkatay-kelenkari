@@ -6,6 +6,7 @@ import { buildMore } from './landmarks2.js';
 import { buildNandan } from './nandan.js';
 import { buildMetro } from './metro.js';
 import { buildQuest } from './quest.js';
+import { gardenMats, victoriaGrounds, angel, queen, lion } from './gardens.js';
 
 export const LM = [];      // discoverable places {n, bn, x, z, r}
 export const clears = [];  // keep-out rectangles for filler buildings
@@ -15,7 +16,7 @@ export const folk = [];    // standing people: {x, z, ry, woman, pose, o}
 export const keeps = [];   // rectangles the Maidan's seeded trees are moved out of (world.js), not left out: their number is part of the sequence
 export const cuts = [];    // rectangles where a later landmark replaces the seeded houses (metro.js, quest.js): they are still drawn for, never built
 export const mapRoads = []; // streets a later landmark lays (quest.js): on the maps and named on the HUD, but not in ROADS (no traffic; the layout stays fixed)
-export const inCut = (x, z, m = 0) => cuts.some(c => { const dx = x - c.x, dz = z - c.z; return Math.abs(dx * c.c - dz * c.s) < c.hw + m && Math.abs(dx * c.s + dz * c.c) < c.hd + m; });
+export const inCut =(x, z, m = 0) => cuts.some(c => { const dx = x - c.x, dz = z - c.z; return Math.abs(dx * c.c - dz * c.s) < c.hw + m && Math.abs(dx * c.s + dz * c.c) < c.hd + m; });
 
 const V2 = (a) => a.map(p => new THREE.Vector2(p[0], p[1]));
 
@@ -74,16 +75,16 @@ export function buildLandmarks(scene) {
 
   // ───────── Victoria Memorial (faces north to the Maidan)
   site('Victoria Memorial', 'ভিক্টোরিয়া মেমোরিয়াল', ll(22.5448, 88.3426), PI, 125, (k, c) => {
-    c.clear(232, 252, 0, 10);
-    k.box(M.grass, 216, .1, 236, 0, 0, 10); k.box(M.gravel, 12, .14, 236, 0, 0, 10); k.box(M.gravel, 216, .14, 9, 0, 0, 50); k.box(M.gravel, 122, .13, 92, 0, 0, 0);
+    c.clear(232, 252, 0, 10); const G = gardenMats(); // striped lawns, red laterite walks (gardens.js)
+    k.box(G.lawn, 216, .1, 236, 0, 0, 10); k.box(G.morrum, 12, .14, 236, 0, 0, 10); k.box(G.morrum, 216, .14, 9, 0, 0, 50); k.box(G.morrum, 122, .13, 92, 0, 0, 0);
     for (const s of [-1, 1]) { k.box(M.stone, 60, .25, 64, s * 70, 0, 92); k.box(M.pond, 56, .3, 60, s * 70, 0, 92); }
     const W = M.marble;
-    k.box(W, 98, 2, 68, 0, 0, 0); k.box(W, 30, 1, 10, 0, 0, 37);
+    k.box(W, 98, 2, 68, 0, 0, 0); // (the steps up to it: victoriaGrounds)
     k.box(W, 86, 15, 56, 0, 2, 0); k.box(W, 88, 1.2, 58, 0, 17, 0); k.box(W, 36, 10, 36, 0, 17, 0); k.box(W, 38, 1, 38, 0, 27, 0);
     k.cyl(W, 13.5, 14, 9, 0, 28, 0, 28);
     for (let i = 0; i < 16; i++) { const a = i * PI / 8; k.cyl(W, .55, .6, 8, Math.cos(a) * 14.8, 28, Math.sin(a) * 14.8, 8); }
     k.cyl(W, 15.6, 15.6, .9, 0, 36, 0, 28); k.dome(W, 13.5, 0, 36.9, 0, 1.12, 32);
-    k.cyl(W, 2.2, 2.7, 4, 0, 51.6, 0); k.dome(W, 2.3, 0, 55.6, 0, 1.1); k.cyl(M.bronze, .25, .9, 3.2, 0, 58, 0); k.dome(M.bronze, .7, 0, 61, 0, 1.4, 8);
+    k.cyl(W, 2.2, 2.7, 4, 0, 51.6, 0); k.dome(W, 2.3, 0, 55.6, 0, 1.1); angel(k, 0, 58, 0); // the Angel of Victory
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
       const x = sx * 38, z = sz * 23;
       k.box(W, 13, 24, 13, x, 2, z); k.box(W, 14.2, 1, 14.2, x, 26, z); k.cyl(W, 4.6, 4.8, 3.4, x, 27, z, 8); k.dome(W, 4.6, x, 30.4, z, 1.2, 16); k.cone(W, .35, 2.6, x, 35.8, z);
@@ -96,11 +97,12 @@ export function buildLandmarks(scene) {
       k.cols(W, s * 30.5, -29.5, s * 17, -29.5, 6, .7, 11, 2); k.box(W, 16, 1.6, 4, s * 23.7, 13, -29.5);
       k.wins(M.glass, s * 43.05, -15, s * 43.05, 15, 7, 1.8, 6, 6); k.wins(M.glass, s * 30, s * 28.05, s * 17, s * 28.05, 4, 1.6, 5, 5);
     }
-    k.box(W, 7, 5, 7, 0, 0, 66); k.cyl(M.bronze, 1.2, 2, 3.6, 0, 5, 66); k.dome(M.bronze, 1, 0, 8.6, 66, 1.3, 10);
+    queen(k, W, 0, 66); // Queen Victoria on her throne, facing the gate
     fence(k, c, -108, -108, -108, 128); fence(k, c, 108, -108, 108, 128); // the compound: railings all round, gates north and south
     for (const z of [128, -108]) for (const s of [-1, 1]) {
       fence(k, c, s * 10.5, z, s * 108, z); k.box(W, 2.8, 6.4, 2.8, s * 8.8, 0, z); k.box(W, 3.4, .5, 3.4, s * 8.8, 6.4, z); k.dome(W, 1.6, s * 8.8, 6.9, z); c.box(s * 8.8, z, 2.8, 2.8, 8);
-      k.box(M.iron, .12, 3.6, 6, s * 7.3, .2, z + (z > 0 ? -3.2 : 3.2)); k.box(W, 1.8, 1.8, 3.2, s * 12.6, 0, z + (z > 0 ? 3 : -3)); k.dome(M.bronze, .8, s * 12.6, 1.8, z + (z > 0 ? 3 : -3), 1.2, 8);
+      { const gz = z + (z > 0 ? -3.2 : 3.2); for (const y of [.2, 1.9, 3.5]) k.box(M.iron, .1, .12, 6, s * 7.3, y, gz); k.wins(M.iron, s * 7.3, gz - 2.9, s * 7.3, gz + 2.9, 22, .05, 3.3, .3, .05); c.box(s * 7.3, gz, .15, 6, 3.6); } // the gates, open: iron bars
+      k.box(W, 1.8, 1.8, 3.2, s * 12.6, 0, z + (z > 0 ? 3 : -3)); lion(k, s * 12.6, 1.8, z + (z > 0 ? 3 : -3), z > 0 ? 1 : -1);
     }
     k.box(M.cream, 4.4, 3.2, 3, -17, 0, 121); k.box(M.dark, 3, 1.2, .2, -17, 1.2, 119.45); k.sign('TICKETS · টিকিট', 4, .8, -17, 3.7, 119.4, PI, '#1d3b2a', '#f3e9c8'); c.box(-17, 121, 4.4, 3, 4);
     c.roam(24, 74, -19, 87, 6); c.roam(24, 74, 19, 87, 6); c.roam(196, 10, 0, 50, 7);
@@ -110,6 +112,10 @@ export function buildLandmarks(scene) {
     ringTrees(c, 200, 222, 16, 1.1); for (const s of [-1, 1]) for (let z = -90; z < 40; z += 22) c.tree(s * rr(60, 95), z + 10, 1.2);
     for (const [x, kd] of [[-26, 'phuchka'], [-20, 'tea'], [20, 'phuchka'], [26, 'fruit'], [32, 'phuchka']]) stall(k, c, x, 134, 0, kd);
     c.person(-21, 136.6, PI, true); c.person(24, 136.4, PI); c.person(19, 136.8, PI, true); c.person(-27, 136.5, PI);
+    victoriaGrounds(k, c, PI); // terrace, balustrades, dome ribs, flower beds, ponds, lamps, benches, flowering trees, couples (gardens.js)
+    // the ring of trees ran through both ponds: those trees stand between the ponds and the railings instead
+    // (moved, not removed: the number of trees is part of the city's random sequence, world.js)
+    { const [ox, oz] = c.W(0, 0); for (const t of trees) { const lx = ox - t[0], lz = oz - t[1]; if (Math.abs(Math.abs(lx) - 70) < 31 && Math.abs(lz - 92) < 33) [t[0], t[1]] = c.W(lx, 125.6); } }
   });
 
   // ───────── Indian Museum (Chowringhee)

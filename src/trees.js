@@ -134,8 +134,9 @@ function species(lite) {
 
 const C = a => a.map(c => new THREE.Color(c));
 const TINTS = { rain: C(['#8cbc55', '#80b24c', '#96c25e', '#79a94a', '#9cc05c']), flame: C(['#ff6a34', '#ff5a30', '#ff7c3c']), gold: C(['#ffd23c', '#ffc834']),
+  jarul: C(['#b98ae0', '#a878d4', '#c79cea']), pink: C(['#ff8fbf', '#ff7fb0', '#ffa3c9']), // the gardens' flowering trees: jarul (pride of India) and pink cassia
   banyan: C(['#74a24a', '#7fae50', '#6a9a44']), debdaru: C(['#5f9440', '#56883a', '#689e44']), palm: C(['#86b04e', '#90b858', '#7da84a']) };
-const TRUNK = { rain: .38, flame: .34, gold: .34, banyan: 1, debdaru: .22, palm: .2 };
+const TRUNK = { rain: .38, flame: .34, gold: .34, jarul: .3, pink: .3, banyan: 1, debdaru: .22, palm: .2 };
 
 function material(map) {
   const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: .9, alphaTest: .5 });
@@ -163,16 +164,16 @@ function material(map) {
 // which tree grows here: decided by the spot itself, so it never changes
 export function plantTrees(scene, trees, lite) {
   const G = species(lite), Lo = lite ? null : species(true), mat = material(atlas(lite ? 256 : 512)), by = {}; // desktop: full trees near, the phone version past 300 m
-  for (const [x, z, s] of trees) {
+  for (const [x, z, s, kind] of trees) { // kind: a species chosen by hand (the gardens' flowering trees), else by the spot
     const h = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1, h2 = Math.abs(Math.sin(x * 39.35 + z * 11.13) * 24634.63) % 1;
-    const k = h < .4 ? 'rain' : h < .53 ? 'flame' : h < .6 ? 'gold' : h < .72 ? 'banyan' : h < .9 ? 'debdaru' : 'palm';
+    const k = kind || (h < .4 ? 'rain' : h < .53 ? 'flame' : h < .6 ? 'gold' : h < .72 ? 'banyan' : h < .9 ? 'debdaru' : 'palm');
     const sc = k === 'banyan' ? s * .9 : k === 'debdaru' ? s * (.85 + h2 * .3) : k === 'palm' ? s * (.9 + h2 * .25) : s;
     (by[k] ||= []).push([x, z, sc, h2]); addCirc(x, z, TRUNK[k] * sc, 5);
   }
   const dm = new THREE.Object3D();
   for (const [k, list] of Object.entries(by)) {
     const cells = new Map(); for (const e of list) { const c = Math.floor(e[0] / 350) + ',' + Math.floor(e[1] / 350); (cells.get(c) || cells.set(c, []).get(c)).push(e); }
-    const tints = TINTS[k], gk = k === 'gold' ? 'flame' : k;
+    const tints = TINTS[k], gk = k === 'gold' || k === 'jarul' || k === 'pink' ? 'flame' : k;
     for (const l of cells.values()) {
       let cx = 0, cz = 0; for (const e of l) { cx += e[0] / l.length; cz += e[1] / l.length; }
       const lod = new THREE.LOD(); lod.position.set(cx, 0, cz); scene.add(lod);

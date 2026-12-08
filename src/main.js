@@ -22,6 +22,7 @@ import { makeFx } from './fx.js';
 import { nearestRoad } from './world.js';
 import * as collide from './collide.js';
 import { RACE, LOCKED, ROADS, BRIDGE, DAK, COPS } from './data.js';
+import { Couples } from './couples.js';
 
 const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search);
 // phones and tablets: touch controls, lighter rendering
@@ -90,6 +91,7 @@ async function start() {
   const pk = prepPeople(await peopleP); // the people models (chars.js), or null: then everyone is drawn (human.js)
   traffic.riders(pk, TOUCH); // the buses fill up with them
   const player = new Player(scene, camera, renderer.domElement, pk, TOUCH), hud = new Hud(), people = new People(scene, folk, roams, TOUCH ? 26 : 48, TOUCH, pk), sound = new Sound(music);
+  const couples = new Couples(scene, pk, TOUCH); player.couples = couples; // in the Victoria Memorial's gardens and round the Race Course
   let police; player.onStep = fast => sound.step(fast);
   player.onPunch = (x, z, fx, fz) => { // a person or an officer within reach falls; any officer within 50 m makes it a case
     const who = people.hitAt(x, z, fx, fz, sound), cop = who ? null : police.hitAt(x, z, fx, fz); sound.punch(!!(who || cop));
@@ -103,7 +105,7 @@ async function start() {
   police = new Police(scene, player, drive, hud, sound, pk, TOUCH); player.police = police; drive.police = police;
   const puja = new Puja(scene, player, sound, camera);
   collide.settle(); // everything is placed: the houses Metro and Quest replaced stop being solid, their own walls start (collide.js)
-  window.kk = { props, race: RACE, drive, puja, police, player, scene, camera, renderer, hud, sound, people, traffic, ferry };
+  window.kk = { props, couples, race: RACE, drive, puja, police, player, scene, camera, renderer, hud, sound, people, traffic, ferry };
 
   let playing = false; const dom = renderer.domElement, ov = $('overlay');
   const lock = () => { if (!TOUCH) dom.requestPointerLock?.()?.catch?.(() => { }); };
@@ -137,7 +139,7 @@ async function start() {
   if (/[?&]rec=1/.test(location.search)) window.kkManual = true; // recorder mode: frames only advance on kk.step
   const frame = (dt, skip) => {
     t += dt;
-    sound.listen(player.pos, player.yaw); traffic.update(dt, player.pos, playing ? sound : null); people.update(dt, player.pos, traffic);
+    sound.listen(player.pos, player.yaw); traffic.update(dt, player.pos, playing ? sound : null); people.update(dt, player.pos, traffic); couples.update(dt, player.pos);
     if (playing && (oc -= dt) < 0) { oc = 1; open = !!player.zone || player.ride || nearestRoad(player.pos.x, player.pos.z).d > 45; }
     if (playing) sound.tick(dt, open, !!player.zone && !player.ride);
     music.mood(police.busted ? 'none' : (puja.t >= 0 || player.zone) && !player.ride ? 'temple' : police.wanted ? 'chase' : 'explore');
