@@ -189,6 +189,7 @@ const POSES = {
   stand: [['idle', 0], ['idle', .35], ['idle', .7]],
   tea: [['idle', .2, { armL: [-.5, 0, .45], foreL: [-2.4, 0, 0] }]], // elbow down by the chest, the cup up under the chin
   popcorn: [['idle', .2, { armL: [-.35, 0, .3], foreL: [-1.3, 0, 0] }]], // the tub held at the waist, forearm level
+  strap: [['idle', .3, { armR: [-2.85, 0, -.12] }]], // one hand up on the bus's overhead rail (or the door pole)
   teasit: [['sitting', .5, { armL: [-.5, 0, .45], foreL: [-2.4, 0, 0] }, .28]],
   sit: [['sitting', .5, null, .28]], ride: [['sitting', .5, { armL: [-1.1, 0, 0], armR: [-1.1, 0, 0] }, .35]],
   pull: [['walk', .1], ['walk', .6]],

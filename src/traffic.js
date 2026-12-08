@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Kit, M, PI, R, rr, FONT } from './kit.js';
 import { ROADS, TRAM, BUS_ROUTES, PARKED } from './data.js';
 import { bake, look } from './human.js';
+import { bakeModel } from './chars.js';
 
 const route = p => { const cum = [0]; for (let i = 1; i < p.length; i++) cum.push(cum[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return { p, cum, len: cum.at(-1) }; };
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -69,6 +70,38 @@ export function taxiKit(inside = false) { // Hindustan Ambassador, the Kolkata y
   return k;
 }
 const wheels = (k, xs, z, r) => { for (const x of xs) for (const s of [-1, 1]) { k.add(M.tyre, cz(r, .3), x, r, s * z); k.add(M.chrome, cz(r * .45, .32), x, r, s * z); } };
+// the inside of a Kolkata bus deck (x forward, z right): plank floor, painted panels up to the window sill, cream ceiling with two
+// grab rails and their straps, chrome poles, two-seat benches in maroon rexine down both sides (the aisle between), the notices.
+// drv: the driver's corner too: raised platform and seat, dash with dials, the engine cover beside him, the long gear lever, a
+// picture on the dash, a marigold garland and lemon-and-chillies across the windscreen. Seen through the windows, and in first person
+export const SEAT_Z = [.58, .98], seatRows = (x0, x1) => { const r = []; for (let x = x0; x <= x1 + 1e-6; x += .8) r.push(x); return r; };
+function busInside(k, { floor, ceil, sill, x0, x1, wall, drv = false, len = 9.2, notices = true }) {
+  const P = PI, CH = M.chrome, mid = (x0 + x1) / 2;
+  k.box(M.wood, len, .04, 2.42, -.05, floor - .02, 0); k.box(M.P.cream, len, .03, 2.42, -.05, ceil, 0);
+  for (const s of [-1, 1]) k.box(wall, len - .3, sill - floor, .03, -.05, floor, s * 1.2);
+  for (const x of seatRows(x0, x1)) for (const s of [-1, 1]) {
+    k.box(M.seatr, .44, .1, .8, x, floor + .38, s * .78); k.add(M.seatr, new THREE.BoxGeometry(.08, .56, .8), x - .25, floor + .76, s * .78, 0, 0, .12); // cushion, backrest leaning back
+    k.box(CH, .04, .04, .8, x - .29, floor + 1.05, s * .78); k.box(M.iron, .04, .38, .04, x + .1, floor, s * .42); // grab bar on top, leg on the aisle side
+  }
+  for (const z of [-.36, .36]) { k.beam(CH, [x0 - .5, ceil - .28, z], [x1 + 1.3, ceil - .28, z], .017); for (let x = x0; x <= x1 + 1.2; x += .8) { k.box(M.dark, .025, .14, .025, x + .3, ceil - .42, z); k.box(M.dark, .1, .025, .03, x + .3, ceil - .45, z); } }
+  for (const x of [x0 + .4, mid, x1 + .5]) k.beam(CH, [x, floor, .36], [x, ceil, .36], .02);
+  if (notices) {
+    k.sign('মহিলা', .7, .2, x1 - .3, ceil - .17, -1.17, 0, '#f2c118', '#7a1f1a');
+    k.sign('পকেটমার হইতে সাবধান', 1.7, .22, mid, ceil - .17, 1.17, P, '#f8f4ea', '#b3261e');
+    k.sign('ধূমপান নিষেধ', 1, .2, x0 + .9, ceil - .17, -1.17, 0, '#f8f4ea', '#1d3b6b');
+  }
+  if (!drv) return;
+  const pl = drv === true ? .4 : drv; // the platform's height: the seat on it puts his hips where drive.js seats him
+  k.box(M.dark, 1.2, pl, .9, 3.55, floor, .72); k.box(M.seatr, .48, .3, .5, 3.45, floor + pl, .72); k.add(M.seatr, new THREE.BoxGeometry(.1, .62, .5), 3.17, floor + pl + .62, .72, 0, 0, .15); // platform, seat
+  k.box(wall, .04, .95, .9, 3.0, floor, .78); k.beam(CH, [3.0, floor, 1.15], [3.0, ceil, 1.15], .022); // the half partition behind him
+  k.box(M.dark, .26, .3, 2.36, 4.57, 1.0, 0); k.box(wall, .04, 1.0 - floor, 2.4, 4.7, floor, 0); // dash, the panel under it
+  k.box(M.dark, .1, .2, .5, 4.46, 1.13, .72); for (const z of [.58, .86]) k.add(M.P.cream, new THREE.CircleGeometry(.07, 16), 4.405, 1.23, z, -P / 2); // dials
+  k.box(M.khaki, .9, .55, .7, 4.1, floor, -.15); k.box(M.seatr, .7, .05, .55, 4.05, floor + .55, -.15); // engine cover, and its cushion: someone always sits on it
+  k.beam(CH, [3.95, floor + .5, .22], [3.72, 1.6, .32], .018); k.add(M.dark, new THREE.SphereGeometry(.04, 8, 6), 3.72, 1.62, .32); // gear lever
+  k.box(M.gold, .02, .2, .16, 4.62, 1.3, -.45); k.box(M.red, .015, .16, .12, 4.61, 1.32, -.45); // a framed picture
+  for (let i = 0; i <= 24; i++) { const t = i / 24, z = (t - .5) * 2.2, y = ceil - .16 - Math.sin(t * P) * .1; k.add(i % 3 ? M.orange : M.yellow, new THREE.SphereGeometry(.028, 6, 4), 4.66, y, z); } // marigolds
+  const ly = ceil - .2; k.beam(M.dark, [4.62, ly, -.2], [4.62, ly - .2, -.2], .006); k.add(M.yellow, new THREE.SphereGeometry(.035, 7, 5), 4.62, ly - .22, -.2); for (const dz of [-.03, 0, .03]) k.add(M.green, new THREE.ConeGeometry(.012, .09, 5).rotateX(P), 4.62, ly - .3, -.2 + dz); // lemon and chillies
+}
 function busKit() { // Kolkata route bus: sky-blue Tata body, yellow waist band, open barred windows, three-pane windscreen
   const k = new Kit(), B = M.sky, Y = M.ybus, S = M.chrome, band = (mat, y0, y1, n = 8) => k.loft(mat, [[-4.72, 1.16, y0 + .04, y1 - .02], [-4.58, 1.26, y0, y1], [4.6, 1.26, y0, y1], [4.72, 1.2, y0 + .03, y1 - .02]], n, 16);
   band(B, .5, 1.02); band(Y, 1.0, 1.43); band(B, 2.38, 2.6);
@@ -92,6 +125,7 @@ function busKit() { // Kolkata route bus: sky-blue Tata body, yellow waist band,
   k.box(S, .14, .16, 2.5, 4.8, .42, 0); k.sign('WBS 2513', .42, .2, 4.88, .42, .7, PI / 2, '#f2c118', '#141414');
   k.box(M.dark, .06, .3, 1.15, 4.76, 2.5, 0); // route board: each bus gets its own (busTag)
   wheels(k, [-2.9, 3.15], 1.1, .55);
+  busInside(k, { floor: .52, ceil: 2.44, sill: 1.43, x0: -4.1, x1: 2.3, wall: B, drv: true });
   return k;
 }
 // a bus's own route boards (front and both sides), small canvases so twenty buses stay light
@@ -119,6 +153,8 @@ function ddKit() { // the red Calcutta double-decker
   k.box(M.dark, .06, .62, 1, 4.73, .62, 0); for (let i = 0; i < 5; i++) k.box(M.chrome, .07, .03, 1.04, 4.74, .68 + i * .11, 0); k.box(M.chrome, .12, .14, 2.4, 4.76, .42, 0);
   for (const s of [-1, 1]) { k.add(M.lamp, new THREE.SphereGeometry(.15, 10, 6).scale(.5, 1, 1), 4.73, .95, s * .88); k.box(M.red, .05, .22, .3, -4.72, .95, s * .9); k.sign('কলিকাতা রাষ্ট্রীয় পরিবহন · C.S.T.C.', 5.6, .36, 0, 2.66, s * 1.262, s > 0 ? 0 : PI, '#c4261c', '#f6e7c0'); }
   k.sign('2B · ESPLANADE', 1.8, .34, 4.75, 2.64, 0, PI / 2, '#141414', '#f2c118'); k.box(M.dark, 1.1, 1.95, .04, -3.9, .5, -1.25);
+  busInside(k, { floor: .52, ceil: 2.29, sill: 1.3, x0: -3.1, x1: 2.5, wall: Rd, drv: .28 }); // the lower deck, the rear door at the back left
+  busInside(k, { floor: 2.43, ceil: 3.72, sill: 2.7, x0: -4.1, x1: 3.9, wall: Rd, notices: false }); // and upstairs
   return k;
 }
 function tramKit() { // two-car Calcutta tram
@@ -217,8 +253,10 @@ export class Traffic {
     const PB = PARKED.filter(q => q.k === 1), PT = PARKED.filter(q => q.k === 0); // standing at the terminus and the taxi stand: drivable, no driver aboard
     const park = (list, gen) => i => { const q = list[i]; return q ? { k: q.k, own: true, park: true, live: 1, x: q.x, z: q.z, a: q.a, roll: q.roll || 0, route: q.route, e: pe(), s: 0, vmax: 9 } : gen(i); };
     mk(taxiKit(), 46 + PT.length, 2.3, .95, park(PT, car(0, 8.5, 11.5)), { drv: bust(DRV(), .2, .78, .4), boy: bust(BOY, .2, .78, .4), pas: bust(look(R), -.72, .76, -.32) });
-    mk(busKit(), 9 + PB.length, 4.8, 1.35, park(PB, i => ({ ...car(1, 7, 9)(), route: BUS_ROUTES[i % BUS_ROUTES.length][0] })), { drv: bust(DRV(), 3.95, 1.4, .7), boy: bust(BOY, 3.95, 1.4, .7), pas: mergeGeometries(crowd(rows.slice(0, 5), [-.8, .8], 1.45)) });
-    mk(ddKit(), 5, 4.8, 1.35, car(4, 6, 7.5), { drv: bust(DRV(), 3.95, 1.33, .7), boy: bust(BOY, 3.95, 1.33, .7), pas: mergeGeometries([...crowd(rows.slice(0, 5), [-.8, .8], 1.33), ...crowd([...rows, 3.5], [-.8, .8], 2.66, .7)]) });
+    // the drawn passengers (until the models load, riders()): the same seeded draws as ever, then each moved onto the nearest bench
+    const onSeat = (list, x0, x1, y) => list.map(g => { g.computeBoundingBox(); const b = g.boundingBox, cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2; let bx = x0; for (const x of seatRows(x0, x1)) if (Math.abs(x - .12 - cx) < Math.abs(bx - .12 - cx)) bx = x; return g.translate(bx - .12 - cx, y - b.min.y, Math.sign(cz) * SEAT_Z[1] - cz); });
+    mk(busKit(), 9 + PB.length, 4.8, 1.35, park(PB, i => ({ ...car(1, 7, 9)(), route: BUS_ROUTES[i % BUS_ROUTES.length][0] })), { drv: bust(DRV(), 3.95, 1.4, .7), boy: bust(BOY, 3.95, 1.4, .7), pas: mergeGeometries(onSeat(crowd(rows.slice(0, 5), [-.8, .8], 1.45), -4.1, 2.3, 1.0)) });
+    mk(ddKit(), 5, 4.8, 1.35, car(4, 6, 7.5), { drv: bust(DRV(), 3.95, 1.33, .7), boy: bust(BOY, 3.95, 1.33, .7), pas: mergeGeometries([...onSeat(crowd(rows.slice(0, 5), [-.8, .8], 1.33), -3.1, 2.5, 1.0), ...onSeat(crowd([...rows, 3.5], [-.8, .8], 2.66, .7), -4.1, 3.9, 2.91)]) });
     // the puller walks: a cycle of baked strides, one shown at a time
     const po = { ...look(R, false), top: '#d9d2c0', bottom: '#6a5a48', full: false, s: .95 }, rider = bake({ ...look(R, false), s: .95 }, 'sit').rotateY(PI / 2).translate(-.55, .6, 0);
     const frames = Array.from({ length: 8 }, (_, i) => bake(po, 'pull', i / 8 * PI * 2).rotateY(PI / 2).translate(1.75, 0, 0));
@@ -233,27 +271,53 @@ export class Traffic {
     for (const v of this.v) if (v.k === 1) { v.tag = busTag(v.route); scene.add(v.tag); }
     this.m = new THREE.Object3D(); this.m.rotation.order = 'YXZ'; this.update(0, { x: 1e6, z: 1e6 });
   }
+  // the buses' passengers from the people models, once they have loaded (main.js): seated on the benches, two standing in the
+  // aisle with a hand up on the rail, and the conductor hanging out of the door. One geometry per kind of bus, shared by all of
+  // them. Math.random only: the city's sequence is not touched. Phones carry fewer
+  riders(kit, lite) {
+    if (!kit) return;
+    this.pasD = lite ? 60 : 120; // the model passengers are about 10-20k triangles a bus: drawn only where you can see them
+    const sets = new Map(); for (const v of this.v) if ((v.k === 1 || v.k === 4) && v.set.pas) sets.set(v.k, v.set);
+    const rnd = Math.random, m4 = new THREE.Matrix4();
+    for (const [k, s] of sets) {
+      const L = [], put = (o, pose, x, y, z, ry) => L.push(bakeModel(kit, o, pose).applyMatrix4(m4.makeRotationY(ry).setPosition(x, y, z)));
+      const decks = k === 1 ? [[.52, -4.1, 2.3]] : [[.52, -3.1, 2.5], [2.43, -4.1, 3.9]], seats = [];
+      for (const [y, x0, x1] of decks) for (const x of seatRows(x0, x1)) for (const s2 of [-1, 1]) for (const z of SEAT_Z) seats.push([x, y, s2 * z]);
+      for (let i = seats.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [seats[i], seats[j]] = [seats[j], seats[i]]; }
+      const n = lite ? (k === 1 ? 7 : 9) : (k === 1 ? 14 : 18);
+      for (const [x, y, z] of seats.slice(0, n)) put(look(rnd), 'sit', x - .1, y, z, PI / 2); // facing forward (+x)
+      for (const [x, y] of k === 1 ? [[-1.5, .52], [.9, .52]] : [[-.6, .52]]) put(look(rnd), 'strap', x + rnd() * .4, y, (rnd() - .5) * .2, rnd() < .5 ? 0 : PI); // standing, facing across
+      const cond = { ...look(rnd, false), top: '#e8e2d4', bottom: '#3d3a33', kurta: false, bag: '#6b4a2b' };
+      put(cond, 'strap', k === 1 ? 3.2 : -3.9, k === 1 ? .34 : .52, -1.05, PI); // on the step, leaning out of the door
+      s.pas.geometry.dispose(); s.pas.geometry = mergeGeometries(L);
+    }
+  }
   put(v) {
     // only vehicles within sight are drawn: each kind's instances are packed into the first s.n slots every frame
     const s = v.set, far = v.hide || (v.x - this.px) ** 2 + (v.z - this.pz) ** 2 > 380 * 380; if (v.tag) v.tag.visible = !far; if (far) { v.slot = -1; return; }
-    v.slot = s.n++; this.draw(v);
+    v.slot = s.n++;
+    // passengers have slots of their own, packed like the vehicles': none in a taxi you own, none in a parked bus, and bus riders
+    // only within pasD (zero-size instances would still cost their triangles)
+    const bus = v.k === 1 || v.k === 4, d2 = (v.x - this.px) ** 2 + (v.z - this.pz) ** 2;
+    v.ps = s.pas && !(v.k === 0 && (v.own || v.nop)) && !(bus && (v.park || d2 > (this.pasD || 1e9) ** 2)) ? s.pn++ : -1;
+    this.draw(v);
   }
   // the player's vehicle again, after drive.js has moved it this frame: otherwise it is drawn where it was a frame ago and the
   // hero (seated after the move) sits ahead of it and turned further, sliding off a bike in every turn
   redraw(v) { if (!(v.slot >= 0)) return; this.draw(v); const s = v.set; for (const im of [...s.ims, ...(s.fr || []), s.drv, s.pas, s.boy]) if (im) im.instanceMatrix.needsUpdate = true; }
   draw(v) {
     const m = this.m, s = v.set, idx = v.slot;
-    m.position.set(v.x, 0, v.z); m.rotation.set(v.roll || 0, v.a, 0); m.updateMatrix();
+    m.position.set(v.x, 0, v.z); m.rotation.set(v.roll || 0, v.a, v.pitch || 0); m.updateMatrix();
     for (const im of s.ims) im.setMatrixAt(idx, v.inside ? ZERO : m.matrix); // v.inside: first person in a taxi, whose open cabin drive.js draws instead
-    if (v.tag) { v.tag.position.set(v.x, 0, v.z); v.tag.rotation.set(v.roll || 0, v.a, 0); }
+    if (v.tag) { v.tag.position.set(v.x, 0, v.z); v.tag.rotation.set(v.roll || 0, v.a, v.pitch || 0); }
     if (s.drv) s.drv.setMatrixAt(idx, v.own ? ZERO : m.matrix); if (s.boy) s.boy.setMatrixAt(idx, v.me && !v.hero ? m.matrix : ZERO); // v.hero: the hero model sits there instead (drive.js)
     if (s.fr) { const f = Math.floor(((v.ph || 0) / (PI * 2)) * s.fr.length) % s.fr.length; s.fr.forEach((im, i) => im.setMatrixAt(idx, i === f ? m.matrix : ZERO)); }
-    if (s.pas) s.pas.setMatrixAt(idx, v.k === 0 && (v.own || v.nop) ? ZERO : m.matrix);
+    if (s.pas && v.ps >= 0) s.pas.setMatrixAt(v.ps, m.matrix);
   }
   update(dt, p, snd) {
     const V = this.v; this.px = p.x; this.pz = p.z;
     if (!this.sets) this.sets = [...new Set(V.map(v => v.set))].map(s => ({ s, all: [...s.ims, ...(s.fr || []), s.drv, s.pas, s.boy].filter(Boolean) }));
-    for (const q of this.sets) q.s.n = 0;
+    for (const q of this.sets) q.s.n = q.s.pn = 0;
     for (const v of V) {
       if (v.own) { this.put(v); continue; } // taken by the player: driven or parked
       // what is ahead?
@@ -297,7 +361,7 @@ export class Traffic {
       }
       this.put(v);
     }
-    for (const q of this.sets) for (const im of q.all) { im.count = q.s.n; im.instanceMatrix.needsUpdate = true; }
+    for (const q of this.sets) for (const im of q.all) { im.count = im === q.s.pas ? q.s.pn : q.s.n; im.instanceMatrix.needsUpdate = true; }
   }
   // keep the player (on foot) out of vehicles
   push(p, rad, skip) {

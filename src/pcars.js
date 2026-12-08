@@ -20,7 +20,11 @@ export class PoliceCars {
       for (const e of N[u].out) { const v = e.b.id, nd = ud + e.len; if (nd < dist[v]) { dist[v] = nd; prev[v] = u; } } }
     const out = []; for (let i = b.id; i >= 0; i = prev[i]) out.unshift([N[i].x, N[i].z]); return out;
   }
-  plan(c, tx, tz) { const p = this.route(this.node(c.x, c.z), this.node(tx, tz)); if (p.length > 1 && Math.hypot(p[1][0] - c.x, p[1][1] - c.z) < Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]) + 4) p.shift(); p.push([tx, tz]); c.path = p; c.re = 1.6; }
+  plan(c, tx, tz) { // (every point the car is already past is dropped: keeping one sent it back to the junction behind it at each new plan, round and round)
+    const p = this.route(this.node(c.x, c.z), this.node(tx, tz)); p.push([tx, tz]);
+    while (p.length > 1 && Math.hypot(p[1][0] - c.x, p[1][1] - c.z) < Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]) + 4) p.shift();
+    c.path = p; c.re = 1.6;
+  }
   place(c, far) { // bring a car on at a junction near the player but out of his sight, already pointing along the way to him
     // (60–170 m: they used to come on 120–330 m away and took far too long to arrive). Hidden: a building between the two.
     // When he is driving fast, junctions ahead of him first, so the car cuts him off instead of trailing behind
@@ -75,14 +79,18 @@ export class PoliceCars {
       chasing++; nearest = Math.min(nearest, d);
       if (busted) { c.sp *= 1 - Math.min(1, 5 * dt); continue; }
       if (d > 360 || (c.jam >= 3 && d > 90)) { this.recall(c); this.place(c, true); c.jam = 0; continue; } // lost him, or wedged somewhere out of sight: come in again from nearer
-      if (c.out) { // parked, officers on foot; if he gets away they pile back in
+      if (c.out) { // parked, officers on foot. They keep after him, driving or running; only once he is well clear of all of them
+        // do they jog back and climb in (police.js), and the car takes up the chase again
         c.sp *= 1 - Math.min(1, 6 * dt); c.roll = 0;
-        if (d > 55 || (car && pv > 9 && d > 26 && !pinned)) { this.recall(c); c.near = 0; c.re = 0; }
+        const clear = c.out.every(o => Math.hypot(o.x - p.x, o.z - p.z) > (car ? 40 : 50));
+        if (clear && !c.ret) { c.ret = 1e-3; for (const o of c.out) { o.chase = false; o.ret = c; } }
+        else if (!clear && c.ret) { c.ret = 0; for (const o of c.out) { o.ret = null; o.in = false; o.chase = true; if (o.rig) o.rig.g.visible = true; } } // he came back: after him
+        if (c.ret && ((c.ret += dt) > 10 || c.out.every(o => o.in))) { this.recall(c); c.near = 0; c.re = 0; c.ret = 0; }
         continue;
       }
-      // close and slow: stop and send the officers out
-      // close, and he is on foot, stopped, or boxed in: brake and send the officers out
-      if (d < 15 && (!car || pv < 3.2 || pinned)) { c.sp *= 1 - Math.min(1, 8 * dt); c.roll = 0; if ((c.near += dt) > (car ? .6 : .3)) this.deploy(c); continue; } else c.near = Math.max(0, c.near - dt);
+      // close, and he is on foot, stopped, boxed in, or pushing against the car that has cut him off: brake and send the officers out
+      const block = car && d < car.hl + c.hl + 1.5 && Math.abs(c.sp) < 3;
+      if (d < (car ? 9 : 12) && (!car || pv < 3.2 || pinned || block)) { c.sp *= 1 - Math.min(1, 8 * dt); c.roll = 0; if ((c.near += dt) > (car ? .5 : .3)) this.deploy(c); continue; } else c.near = Math.max(0, c.near - dt);
       // where to aim: straight at him when there is a clear run, otherwise along the roads
       let clear = d < 55; if (clear) for (let s = 4; s < d - 2; s += 4) if (solid(c.x + (p.x - c.x) * s / d, 1, c.z + (p.z - c.z) * s / d)) { clear = false; break; }
       let ax, az, vmax = d > 90 ? 30 : 24; // flat out while still far off
@@ -93,9 +101,16 @@ export class PoliceCars {
     BEACON.set(chasing && !busted ? (Math.floor(this.t * 5) % 2 ? 1 : 2) : 0);
     if (chasing && !busted && (this.sir -= dt) < 0) { this.sir = .42; this.snd.wail?.(nearest); }
   }
+  // an animated figure for an officer leaving the car: a free one, else the one of the idle street officer farthest away
+  // (the street officers near the player could hold all of them, and an officer without one never moved, so never arrested)
+  figure() {
+    const po = this.po, p = this.pl.pos; if (po.pool.length) return po.pool.pop();
+    let far = null, fd = -1; for (const q of po.o) if (q.rig && !q.temp && !q.chase && !(q.down > 0)) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d > fd) { fd = d; far = q; } }
+    if (!far) return null; const r = far.rig; far.rig = null; far.back = false; far.x = far.hx; far.z = far.hz; r.g.rotation.x = 0; return r;
+  }
   deploy(c) { // two officers out of the doors, running
-    const sx = Math.sin(c.a), sz = Math.cos(c.a); c.out = [];
-    for (const s of [1, -1]) { const o = { x: c.x + sx * s * (c.hw + .7), z: c.z + sz * s * (c.hw + .7), ry: 0, rig: this.po.pool.pop() || null, chase: true, back: false, temp: true }; o.hx = o.x; o.hz = o.z; if (o.rig) { o.rig.g.visible = true; o.rig.g.position.set(o.x, 0, o.z); } this.po.o.push(o); c.out.push(o); }
+    const sx = Math.sin(c.a), sz = Math.cos(c.a); c.out = []; c.ret = 0;
+    for (const s of [1, -1]) { const o = { x: c.x + sx * s * (c.hw + .7), z: c.z + sz * s * (c.hw + .7), ry: 0, rig: this.figure(), chase: true, back: false, temp: true }; o.hx = o.x; o.hz = o.z; if (o.rig) { o.rig.g.visible = true; o.rig.g.position.set(o.x, 0, o.z); } this.po.o.push(o); c.out.push(o); }
     this.snd.whistle();
   }
 }

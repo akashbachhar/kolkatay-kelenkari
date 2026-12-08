@@ -113,6 +113,12 @@ export class Police {
         const k = o.down <= 0 ? 0 : o.down < 1.2 ? o.down / 1.2 : Math.min(1, (6 - o.down) * 5); g.rotation.x = -Math.PI / 2 * k; g.position.set(o.x, .14 * k, o.z);
         if (o.down <= 0) { g.rotation.x = 0; if (!o.chase) o.back = true; } continue;
       }
+      if (o.ret) { // a police car's officer, giving up on foot: back to the car and in at the door (pcars.js)
+        const c = o.ret, bx = c.x - o.x, bz = c.z - o.z, bd = Math.hypot(bx, bz) || 1;
+        if (o.in || bd < c.hw + 1.2) { o.in = true; g.visible = false; }
+        else { const sp = 6.5; o.x += bx / bd * sp * dt; o.z += bz / bd * sp * dt; g.rotation.y = Math.atan2(bx, bz); animate(o.rig, sp, dt); }
+        g.position.set(o.x, 0, o.z); continue;
+      }
       if (this.wanted && !o.chase && (this.hot || d < 60) && !pl.ride) { o.chase = true; o.back = false; }
       if (o.chase) {
         if ((!this.hot && d > 140) || pl.ride) { o.chase = false; o.back = true; }

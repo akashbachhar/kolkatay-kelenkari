@@ -88,6 +88,7 @@ async function start() {
   const world = buildWorld(scene); await prog(62, 'Putting taxis on the road…');
   const traffic = new Traffic(scene); await prog(76, 'Filling the streets…');
   const pk = prepPeople(await peopleP); // the people models (chars.js), or null: then everyone is drawn (human.js)
+  traffic.riders(pk, TOUCH); // the buses fill up with them
   const player = new Player(scene, camera, renderer.domElement, pk, TOUCH), hud = new Hud(), people = new People(scene, folk, roams, TOUCH ? 26 : 48, TOUCH, pk), sound = new Sound(music);
   let police; player.onStep = fast => sound.step(fast);
   player.onPunch = (x, z, fx, fz) => { // a person or an officer within reach falls; any officer within 50 m makes it a case

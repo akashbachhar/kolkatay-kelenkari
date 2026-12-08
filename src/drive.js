@@ -14,10 +14,13 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), $ = id => document.getEl
 const NAME = { 0: 'Yellow taxi', 1: 'Bus', 4: 'Double-decker bus', 5: 'Motorbike' }, BIG = v => v.k === 1 || v.k === 4;
 // where the hero sits at the wheel (vehicle space: x forward, z to the right; y the seat under his hips), and how he holds on:
 // at a steering wheel, hands forward at chest height; on a motorbike, leaning to the bars, knees up
-const SEAT = { 0: [.1, .73, .4], 1: [3.5, 1.35, .7], 4: [3.5, 1.24, .7], 5: [-.24, .8, 0] }; // on the bike well forward on the saddle, so his (short) arms reach the grips
+// The Ambassador's headliner is at 1.475 m: in the taxi he sinks into the bench, leans back on it and is drawn a little smaller
+// (CAB_S), or his head came up through the roof
+const CAB_S = .92;
+const SEAT = { 0: [.08, .62, .4], 1: [3.5, 1.35, .7], 4: [3.5, 1.24, .7], 5: [-.24, .8, 0] }; // on the bike well forward on the saddle, so his (short) arms reach the grips
 const EYE = [.09, .1]; // first person: the eyes, forward of and above the head bone (metres)
 const HOLD = {
-  car: { legL: [-1.45, 0, 0], legR: [-1.45, 0, 0], shinL: [1.4, 0, 0], shinR: [1.4, 0, 0], armL: [-1.1, 0, .12], armR: [-1.1, 0, -.12], foreL: [-.35, 0, 0], foreR: [-.35, 0, 0], body: [.06, 0, 0] },
+  car: { legL: [-1.75, 0, 0], legR: [-1.75, 0, 0], shinL: [1.0, 0, 0], shinR: [1.0, 0, 0], /* knees up, feet forward on the pedals (hanging straight down they went through the floor) */ armL: [-1.1, 0, .12], armR: [-1.1, 0, -.12], foreL: [-.35, 0, 0], foreR: [-.35, 0, 0], body: [-.2, 0, 0], head: [.12, 0, 0] }, // leaning back on the bench, chin down a little
   bus: { legL: [-1.45, 0, 0], legR: [-1.45, 0, 0], shinL: [1.4, 0, 0], shinR: [1.4, 0, 0], armL: [-1.25, 0, .3], armR: [-1.25, 0, -.3], foreL: [-.25, 0, 0], foreR: [-.25, 0, 0], body: [.12, 0, 0] }, // the big flat wheel, nearly at shoulder height
   bike: { legL: [-1.25, 0, -.16], legR: [-1.25, 0, .16], /* knees out round the tank, hands out to the grips (the figure's armL/legL are on its right, −x) */ shinL: [1.45, 0, 0], shinR: [1.45, 0, 0], armL: [-1.3, 0, -.2], armR: [-1.3, 0, .2], foreL: [-.2, 0, 0], foreR: [-.2, 0, 0], body: [.6, 0, 0], head: [-.5, 0, 0] },
 };
@@ -29,7 +32,7 @@ const GRIP_A = Math.PI / 3, GRIPS = [.4, 1.06, .31] /* the motorbike's handlebar
 // fingers closed round the rim or the handlebar grip: each joint bent about its own bend axis (local +z on these models). The
 // bones are set outright from the clip's pose kept at the start (never added to), so the bend cannot pile up from frame to frame
 const CURL = [.9, 1.1, .8], FINGERS = ['Index', 'Middle', 'Ring', 'Pinky'], FAX = new THREE.Vector3(0, 0, 1), Q = new THREE.Quaternion();
-const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Vector3(), _q = new THREE.Quaternion(), _w = new THREE.Quaternion(), _pw = new THREE.Quaternion();
+const _fq = new THREE.Quaternion(), _fs = new THREE.Quaternion(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Vector3(), _q = new THREE.Quaternion(), _w = new THREE.Quaternion(), _pw = new THREE.Quaternion();
 // turn bone b (about its joint, in world space) by q, then refresh it and everything below it
 function turn(b, q) { b.getWorldQuaternion(_w); b.parent.getWorldQuaternion(_pw); b.quaternion.copy(_pw.invert().multiply(q).multiply(_w)); b.updateMatrixWorld(true); }
 
@@ -115,7 +118,7 @@ function taxiCabin() {
 function cockpits(scene) {
   const out = {}, mk = (k, o) => {
     const g = new THREE.Group(), add = (mat, geo, x, y, z) => { const me = new THREE.Mesh(geo, mat); me.position.set(x, y, z); g.add(me); return me; }, box = (mat, w, h, d, x, y, z) => add(mat, new THREE.BoxGeometry(w, h, d), x, y, z);
-    if (o.cabin) g.add(o.cabin()); else { // the taxi has a whole cabin of its own; the buses a few boxes round the driver
+    if (o.cabin) g.add(o.cabin()); else if (o.dash) { // the taxi has a whole cabin of its own; the buses are fitted out inside (traffic.js busInside), so only the wheel
       box(M.dark, o.dash[3], o.dash[4], o.dash[5], o.dash[0], o.dash[1], o.dash[2]); box(M.seatr, o.dash[3] * .7, .05, o.dash[5], o.dash[0] - o.dash[3] * .15, o.dash[1] + o.dash[4] / 2 + .02, o.dash[2]);
       box(M.P.cream, o.roof[3], .03, o.roof[5], o.roof[0], o.roof[1], o.roof[2]);
       for (const s of [-1, 1]) box(o.door, o.side[3], o.side[4], .04, o.side[0], o.side[1], s * o.side[2]);
@@ -127,8 +130,8 @@ function cockpits(scene) {
   };
   // [x, y, z, w, h, d] boxes; wheel = centre; tilt = how far the wheel leans back towards horizontal
   mk(0, { eye: [-.04, 1.3, .4], down: .26, cabin: taxiCabin, wheel: [.56, 1.06, .4], r: .16, tilt: .45 });
-  mk(1, { eye: [3.55, 2.1, .7], down: .2, dash: [4.5, 1.32, 0, .32, .26, 2.3], roof: [3.5, 2.47, 0, 2.6, 0, 2.4], side: [3.5, 1.0, 1.2, 2.6, .86], door: M.sky, hump: [.9, .55, .7, 4.15, .8, -.15], wheel: [4.0, 1.78, .7], r: .27, tilt: 1.05 });
-  mk(4, { eye: [3.55, 1.98, .7], down: .18, dash: [4.5, 1.22, 0, .32, .24, 2.3], roof: [3.5, 2.33, 0, 2.6, 0, 2.4], side: [3.5, .92, 1.2, 2.6, .76], door: M.ddred, hump: [.9, .55, .7, 4.15, .78, -.15], wheel: [4.0, 1.66, .7], r: .27, tilt: 1.05 });
+  mk(1, { eye: [3.55, 2.1, .7], down: .2, wheel: [4.0, 1.78, .7], r: .27, tilt: 1.05 });
+  mk(4, { eye: [3.55, 1.98, .7], down: .18, wheel: [4.0, 1.66, .7], r: .27, tilt: 1.05 });
   { const g = new THREE.Group(); g.visible = false; scene.add(g); out[5] = { g, spin: new THREE.Group(), eye: [.02, 1.6, 0], down: .22, bike: true }; } // on a motorbike you simply look over the bars
   return out;
 }
@@ -166,7 +169,7 @@ export class Drive {
       } // an empty, parked vehicle is free to take: no case, wherever it stands
       if (had || (v.park && !v.taken)) v.k === 0 ? Score.add(PTS.taxi, 'Stole a taxi') : v.k === 5 ? Score.add(PTS.taxi, 'Stole a bike') : Score.add(PTS.bus, 'Stole a bus');
       v.taken = true;
-      if (pl.rig.anim && this.hip == null) { pl.root.updateMatrixWorld(true); this.hip = pl.rig.bone('Hips').getWorldPosition(V3).y - pl.root.position.y; } // how high his hips are when he stands
+      if (pl.rig.anim && this.hip == null) { pl.root.updateMatrixWorld(true); this.hip = pl.rig.bone('Hips').getWorldPosition(V3).y - pl.root.position.y; this.footRef(); } // how high his hips are when he stands, and how his feet hang
       v.hero = !!pl.rig.anim; // the hero model sits at the wheel (seat()); else the vehicle's own drawn bust of him shows
       this.v = v; v.own = true; v.me = true; v.sp = Math.max(-2, Math.min(3, v.sp)); v.kt = 0; pl.car = v; pl.root.visible = false; this.d0 = pl.dist; pl.dist = Math.max(pl.dist, BIG(v) ? 15 : v.k === 5 ? 6.5 : 8.5); pl.pitch = Math.max(pl.pitch, v.k === 4 ? .3 : .2); this.st = 0; pl.lookT = 0; pl.yaw = this.behind = Math.atan2(-Math.cos(v.a), Math.sin(v.a));
       document.body.classList.add('driving'); if ($('bJump')) $('bJump').innerHTML = ICON.brake;
@@ -177,7 +180,7 @@ export class Drive {
       for (const s of [1, -1]) { const x = v.x - fz * s * (v.hw + .9), z = v.z + fx * s * (v.hw + .9); if (!solid(x, 1, z)) { ex = [x, z]; break; } }
       if (!ex) ex = [v.x - fx * (v.hl + .9), v.z - fz * (v.hl + .9)];
       this.seat(null); v.hero = false; v.inside = false;
-      v.sp = 0; v.me = false; v.roll = 0; this.v = null; for (const c of Object.values(this.cock)) c.g.visible = false; this.cam.near = .3; this.cam.updateProjectionMatrix(); pl.car = null; pl.pos.set(ex[0], 0, ex[1]); pl.vel.set(0, 0, 0); pl.root.visible = true; pl.dist = this.d0; pl.heading = Math.atan2(fx, fz); this.fp = false;
+      v.sp = 0; v.me = false; v.roll = 0; v.pitch = 0; this.v = null; for (const c of Object.values(this.cock)) c.g.visible = false; this.cam.near = .3; this.cam.updateProjectionMatrix(); pl.car = null; pl.pos.set(ex[0], 0, ex[1]); pl.vel.set(0, 0, 0); pl.root.visible = true; pl.dist = this.d0; pl.heading = Math.atan2(fx, fz); this.fp = false;
       document.body.classList.remove('driving'); if ($('bJump')) $('bJump').innerHTML = ICON.jump; this.snd.engine(false); $('speed').textContent = '';
     }
   }
@@ -191,15 +194,28 @@ export class Drive {
     if (!v) { if (this.n++ % 8 === 0) { const nr = this.playing && !pl.ride ? this.find() : null; if (nr !== this.near) { this.near = nr; document.body.classList.toggle('nearcar', !!nr); $('hint').textContent = nr ? `E — drive the ${NAME[nr.k].toLowerCase()}` : ''; } } return; }
     if (this.near) { this.near = null; document.body.classList.remove('nearcar'); $('hint').textContent = ''; }
     const k = pl.keys, thr = Math.max(-1, Math.min(1, (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) - pl.joy.y)), sr = Math.max(-1, Math.min(1, (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + pl.joy.x)), brake = !!k.Space, max = v.k === 4 ? 13 : v.k === 5 ? 28 : v.k ? 15 : 25;
-    if (brake) { if (Math.abs(v.sp) > 9 && !this.sk) { this.sk = 1; this.snd.skid(); } v.sp -= Math.sign(v.sp) * Math.min(Math.abs(v.sp), 28 * dt); }
-    else if (thr > .05) v.sp += (v.sp < 0 ? 24 : 9 * (1 - v.sp / max)) * thr * dt;
-    else if (thr < -.05) v.sp += (v.sp > 0 ? 24 : 6 * (1 + v.sp / 7)) * thr * dt;
+    // a bus is heavy: slow to pick up speed, longer to stop, slow at the wheel
+    const big = BIG(v), was = v.sp;
+    if (brake) { if (Math.abs(v.sp) > 9 && !this.sk) { this.sk = 1; this.snd.skid(); } v.sp -= Math.sign(v.sp) * Math.min(Math.abs(v.sp), (big ? 15 : 28) * dt); }
+    else if (thr > .05) v.sp += (v.sp < 0 ? (big ? 14 : 24) : (big ? 4.2 : 9) * (1 - v.sp / max)) * thr * dt;
+    else if (thr < -.05) v.sp += (v.sp > 0 ? (big ? 14 : 24) : (big ? 3.5 : 6) * (1 + v.sp / 7)) * thr * dt;
     if (!brake || Math.abs(v.sp) < 2) this.sk = 0;
-    v.sp -= v.sp * (Math.abs(thr) > .05 ? .12 : .5) * dt; if (Math.abs(thr) < .05 && Math.abs(v.sp) < .25) v.sp = 0;
-    this.st += (sr - this.st) * Math.min(1, dt * 7);
-    v.a -= this.st * (v.k === 5 ? 2.2 : v.k ? 1.1 : 1.9) / (1 + Math.abs(v.sp) * .055) * Math.max(-1, Math.min(1, v.sp / 4)) * dt;
-    v.roll = this.st * Math.min(1, Math.abs(v.sp) / 14) * (v.k === 5 ? -.42 : v.k ? .035 : .06); // a bike leans into the turn
-    const fx = Math.cos(v.a), fz = -Math.sin(v.a), sp0 = v.sp, dir = Math.sign(sp0) || 1; v.x += fx * v.sp * dt; v.z += fz * v.sp * dt;
+    v.sp -= v.sp * (Math.abs(thr) > .05 ? .12 : big ? .3 : .5) * dt; if (Math.abs(thr) < .05 && Math.abs(v.sp) < .25) v.sp = 0;
+    this.st += (sr - this.st) * Math.min(1, dt * (big ? 3 : 7));
+    let fx, fz;
+    if (big) { // the bus turns about its rear axle (a bicycle model): the front swings out wide, the back cuts the corner,
+      // and the faster it goes the less the wheel can turn it. It leans out of the turn and dips its nose when braking, a moment late
+      const REAR = -2.9, WB = 6.05, d = this.st * .62 / (1 + v.sp * v.sp * .012), yr = v.sp * Math.tan(d) / WB;
+      const rx = v.x + Math.cos(v.a) * REAR + Math.cos(v.a) * v.sp * dt, rz = v.z - Math.sin(v.a) * REAR - Math.sin(v.a) * v.sp * dt;
+      v.a -= yr * dt; fx = Math.cos(v.a); fz = -Math.sin(v.a); v.x = rx - fx * REAR; v.z = rz - fz * REAR;
+      v.roll = (v.roll || 0) + (Math.max(-.07, Math.min(.07, v.sp * yr * .011)) - (v.roll || 0)) * Math.min(1, dt * 2.5);
+    } else {
+      v.a -= this.st * (v.k === 5 ? 2.2 : 1.9) / (1 + Math.abs(v.sp) * .055) * Math.max(-1, Math.min(1, v.sp / 4)) * dt;
+      v.roll = this.st * Math.min(1, Math.abs(v.sp) / 14) * (v.k === 5 ? -.42 : .06); // a bike leans into the turn
+      fx = Math.cos(v.a); fz = -Math.sin(v.a); v.x += fx * v.sp * dt; v.z += fz * v.sp * dt;
+    }
+    if (v.k !== 5 && dt > 0) { const acc = (v.sp - was) / dt; v.pitch = (v.pitch || 0) + (Math.max(-.035, Math.min(.035, acc * (big ? .005 : .003))) - (v.pitch || 0)) * Math.min(1, dt * 4); } // nose up pulling away, down braking
+    const sp0 = v.sp, dir = Math.sign(sp0) || 1;
     // --- collisions: walls and trees, other vehicles, the river and city edge
     let px = 0, pz = 0;
     for (const d of [v.hl * .8, 0, -v.hl * .8]) { const q = { x: v.x + px + fx * d, z: v.z + pz + fz * d }, ox = q.x, oz = q.z; resolve(q, v.hw + .15); px += q.x - ox; pz += q.z - oz; }
@@ -237,15 +253,16 @@ export class Drive {
     // his own wheel shows in third person; in first person the cockpit's wheel (the same size and place) is the one he holds
     for (const [k, w] of Object.entries(this.wh)) { w.tilt.visible = !!v && +k === v.k && !this.fp; if (v) w.spin.rotation.x = (this.st || 0) * SPIN; }
     this.noHead(!!v && this.fp); this.curl(!!v);
-    if (!v) { this.unIk(); r.g.position.set(0, 0, 0); r.g.rotation.set(0, 0, 0); pl.root.rotation.order = 'XYZ'; pl.root.rotation.set(0, pl.heading, 0); return; }
-    const [sx, sy, sz] = SEAT[v.k] || SEAT[0], st = this.st || 0;
+    if (!v) { this.unIk(); this.feet(false); r.g.position.set(0, 0, 0); r.g.rotation.set(0, 0, 0); r.g.scale.setScalar(1); pl.root.rotation.order = 'XYZ'; pl.root.rotation.set(0, pl.heading, 0); return; }
+    const [sx, sy, sz] = SEAT[v.k] || SEAT[0], st = this.st || 0, S = v.k === 0 ? CAB_S : 1;
     // vehicle space, turned and leaned exactly as traffic.js draws the vehicle: yaw first, then the lean about the vehicle's own
     // forward axis (order YXZ). With the default XYZ the lean went about a fixed world axis, so on a bike he tipped out of the
     // saddle whenever the bike was not pointing along x. The figure faces +z, so it is turned to the vehicle's +x below
-    pl.root.visible = v.me; pl.root.position.set(v.x, 0, v.z); pl.root.rotation.order = 'YXZ'; pl.root.rotation.set(v.roll || 0, v.a, 0);
-    r.g.position.set(sx, sy - this.hip, sz); r.g.rotation.set(0, Math.PI / 2, 0);
+    pl.root.visible = v.me; pl.root.position.set(v.x, 0, v.z); pl.root.rotation.order = 'YXZ'; pl.root.rotation.set(v.roll || 0, v.a, v.pitch || 0);
+    r.g.scale.setScalar(S); r.g.position.set(sx, sy - this.hip * S, sz); r.g.rotation.set(0, Math.PI / 2, 0);
     if (v.k === 5) r.head.rotation.y = -st * .25; else { r.body.rotation.z = -st * .06; r.head.rotation.y = -st * .2; } // lean and look a little into the turn
     this.ik(v); // both hands on the rim or the grips
+    pl.root.updateMatrixWorld(true); this.feet(true); // and the feet where his shins put them
   }
   // two-bone IK for each arm, solved in world space: onto the rim of the wheel he holds (this.wh: the same place as the cockpit's),
   // or on a bike onto the handlebar grips (GRIPS). The arm bones start every frame from the pose kept when he sat down and are
@@ -284,6 +301,23 @@ export class Drive {
       }
     });
   }
+  // the feet. On these rigs the foot bones hang off the root (the clips' IK targets, placed on the ground), not off the shins,
+  // so bending his knees in the seat left his feet on the ground under him: through the taxi's floor and out below the car.
+  // Seated, each foot is carried by its shin, as it hung from it when he stood (kept on getting in); getting out puts them back
+  feet(on) {
+    const r = this.pl.rig; if (!r.bone) return;
+    if (!this.fk) { this.fk = []; for (const s of 'LR') { const f = r.bone('Foot' + s), sh = r.bone('LowerLeg' + s); if (f && sh && f.parent !== sh) this.fk.push({ f, sh }); } }
+    for (const e of this.fk) {
+      if (!on) { if (e.keep) { e.f.position.copy(e.keep[0]); e.f.quaternion.copy(e.keep[1]); e.keep = null; } continue; }
+      if (!e.off) continue; e.keep ??= [e.f.position.clone(), e.f.quaternion.clone()];
+      const w = e.sh.localToWorld(_a.copy(e.off)); e.f.position.copy(e.f.parent.worldToLocal(w));
+      e.f.quaternion.copy(e.f.parent.getWorldQuaternion(_fq).invert().multiply(e.sh.getWorldQuaternion(_fs)).multiply(e.rq));
+    }
+  }
+  footRef() { // standing: where each foot hangs from its shin
+    const r = this.pl.rig; if (!r.bone) return; this.feet(false); this.pl.root.updateMatrixWorld(true);
+    for (const e of this.fk) { e.off = e.sh.worldToLocal(e.f.getWorldPosition(new THREE.Vector3())); e.rq = e.sh.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(e.f.getWorldQuaternion(new THREE.Quaternion())); }
+  }
   // put the arms back as the clip had them (getting out)
   unIk() { for (const h of this.ab || []) if (h.ref) { h.up.quaternion.copy(h.ref[0]); h.lo.quaternion.copy(h.ref[1]); h.ref = null; } }
   // close or open the hands (all four fingers, three joints each)
@@ -310,7 +344,7 @@ export class Drive {
     for (const [k, ck] of Object.entries(this.cock)) ck.g.visible = this.fp && +k === v.k;
     if (this.fp) { // first person from the driver's seat (right-hand drive), wheel turning with the steering
       const pl = this.pl, ck = this.cock[v.k], ca = Math.cos(v.a), sa = Math.sin(v.a); let [ex, ey, ez] = ck.eye;
-      ck.g.position.set(v.x, 0, v.z); ck.g.rotation.set(v.roll || 0, v.a, 0, 'YXZ'); ck.spin.rotation.x = this.st * SPIN;
+      ck.g.position.set(v.x, 0, v.z); ck.g.rotation.set(v.roll || 0, v.a, v.pitch || 0, 'YXZ'); ck.spin.rotation.x = this.st * SPIN;
       if (v.hero) { // his eyes: a little above and in front of the head bone (vehicle space), so the view moves as he leans and steers
         pl.root.updateMatrixWorld(true); const h = pl.rig.bone('head').getWorldPosition(V3), dx = h.x - v.x, dz = h.z - v.z;
         ex = dx * ca - dz * sa + EYE[0]; ez = dx * sa + dz * ca; ey = Math.min(h.y + EYE[1], ey + .06); // never up into the roof
