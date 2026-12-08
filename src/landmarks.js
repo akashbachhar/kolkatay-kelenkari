@@ -27,6 +27,7 @@ import { albertHall } from './real/coffee.js';
 import { collegeSquare, lalDighiTank } from './real/tank.js';
 import { kcDas } from './real/kcdas.js';
 import { fortWilliam } from './real/fort.js';
+import { collegeHall } from './real/colleges.js';
 
 export const LM = [];      // discoverable places {n, bn, x, z, r}
 export const clears = [];  // keep-out rectangles for filler buildings
@@ -308,11 +309,15 @@ export function buildLandmarks(scene) {
   });
   const college = (n, bn, lat, lon, w, txt, cn, mat) => site(n, bn, ll(lat, lon), PI / 2, 45, (k, c) => {
     c.clear(w + 8, 52, 0, 10);
-    k.box(mat, w, 13, 20, 0, 0, 0); k.box(M.white, w + 1, 1, 21, 0, 13, 0); k.box(M.grass, w, .1, 16, 0, 0, 24); k.box(M.gravel, 6, .14, 16, 0, 0, 24);
+    k.box(M.grass, w, .1, 16, 0, 0, 24); k.box(M.gravel, 6, .14, 16, 0, 0, 24);
+    c.ghost((k, c) => { // the old hall (rebuilt in real/colleges.js; the lawn, its wall and the trees stay)
+    k.box(mat, w, 13, 20, 0, 0, 0); k.box(M.white, w + 1, 1, 21, 0, 13, 0);
     k.box(mat, w * .36, 16.5, 4, 0, 0, 11); portico(k, M.white, 0, 13, w * .34, cn, 12, 1.6, 4);
     for (const s of [-1, 1]) { k.wins(M.glass, s * w * .2, 10.05, s * w * .49, 10.05, 5, 1.6, 3.6, 2); k.wins(M.glass, s * w * .2, 10.05, s * w * .49, 10.05, 5, 1.6, 3.6, 8); c.tree(s * w * .38, 26, .9); }
-    k.sign(txt, Math.min(16, w * .3), 1.8, 0, 14.2, 17.3, 0, '#f1ecdc', '#3a2a1a');
-    k.box(M.stone, w, 1.2, .6, 0, 0, 32); c.box(0, 0, w, 22); c.box(0, 15, w * .36, 6);
+    c.box(0, 0, w, 22); c.box(0, 15, w * .36, 6); });
+    c.later(k => collegeHall(k, { w, cols: cn, order: cn > 6 ? 'corinthian' : 'ionic', wall: cn > 6 ? 'plasterY' : 'red' })); c.zone(w + 2, 30, 0, 4);
+    k.sign(txt, 7, 1.3, 0, 6.9, 13.15, 0, '#f1ecdc', '#3a2a1a');
+    k.box(M.stone, w, 1.2, .6, 0, 0, 32);
   });
   college('University of Calcutta', 'কলকাতা বিশ্ববিদ্যালয়', 22.5751, 88.3622, 52, 'UNIVERSITY OF CALCUTTA\nকলকাতা বিশ্ববিদ্যালয়', 8, M.white);
   college('Medical College', 'মেডিক্যাল কলেজ', 22.5734, 88.3618, 62, 'MEDICAL COLLEGE, KOLKATA\nমেডিক্যাল কলেজ', 6, M.white);
