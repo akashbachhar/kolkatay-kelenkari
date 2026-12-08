@@ -17,6 +17,7 @@ import { shaheedMinar } from './real/minar.js';
 import { edenGardens } from './real/eden.js';
 import { marblePalace } from './real/marble.js';
 import { rajBhavan } from './real/rajbhavan.js';
+import { prinsepMemorial } from './real/prinsep.js';
 
 export const LM = [];      // discoverable places {n, bn, x, z, r}
 export const clears = [];  // keep-out rectangles for filler buildings
@@ -398,11 +399,14 @@ export function buildLandmarks(scene) {
   });
   site('Prinsep Ghat', 'প্রিন্সেপ ঘাট', ll(22.5563, 88.3314), PI / 2, 55, (k, c) => {
     c.clear(54, 50); const W = M.white;
-    k.box(M.grass, 50, .1, 46, 0, 0, 0); k.box(M.gravel, 34, .14, 20, 0, 0, 0); k.box(W, 31, 1.2, 15, 0, 0, 0);
+    k.box(M.grass, 50, .1, 46, 0, 0, 0); k.box(M.gravel, 34, .14, 20, 0, 0, 0);
+    c.ghost((k, c) => { // the old memorial (rebuilt in real/prinsep.js)
+    k.box(W, 31, 1.2, 15, 0, 0, 0);
     for (const s of [-1, 1]) { k.cols(W, -13.5, s * 5.6, 13.5, s * 5.6, 8, .75, 9, 1.2); k.cols(W, s * 13.5, -2, s * 13.5, 2, 2, .75, 9, 1.2); }
     k.box(W, 31, 2.4, 15, 0, 10.2, 0); k.box(W, 32, .6, 16, 0, 12.6, 0); k.box(W, 22, 1.6, 12, 0, 13.2, 0);
-    k.sign('PRINSEP GHAT · প্রিন্সেপ ঘাট', 9, 1.2, 0, 11.4, 7.6, 0, '#f1ecdc', '#3a2a1a');
-    for (const s of [-1, 1]) { for (let i = 0; i < 8; i++) c.circ(-13.5 + i * 27 / 7, s * 5.6, .8, 10); c.tree(s * 21, -18); c.tree(s * 21, 18); }
+    for (const s of [-1, 1]) for (let i = 0; i < 8; i++) c.circ(-13.5 + i * 27 / 7, s * 5.6, .8, 10); }); c.later(k => prinsepMemorial(k)); c.zone(40, 26);
+    k.sign('PRINSEP GHAT · প্রিন্সেপ ঘাট', 8, .66, 0, 10.93, 6.57, 0, '#f1ecdc', '#3a2a1a');
+    for (const s of [-1, 1]) { c.tree(s * 21, -18); c.tree(s * 21, 18); }
   });
   site('Tipu Sultan Mosque', 'টিপু সুলতান মসজিদ', ll(22.5639, 88.3518), -PI / 2, 35, (k, c) => {
     c.clear(30, 28); const W = M.white;
