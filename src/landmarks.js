@@ -11,6 +11,7 @@ import { victoriaHall } from './real/victoria.js';
 import { howrahBridge } from './real/howrah.js';
 import { writersBuilding } from './real/writers.js';
 import { highCourt } from './real/highcourt.js';
+import { generalPostOffice } from './real/gpo.js';
 
 export const LM = [];      // discoverable places {n, bn, x, z, r}
 export const clears = [];  // keep-out rectangles for filler buildings
@@ -233,14 +234,15 @@ export function buildLandmarks(scene) {
     c.box(0, 0, 60, 60, 1.5);
   });
   site('General Post Office', 'জি.পি.ও.', ll(22.5723, 88.3471), PI / 2, 55, (k, c) => {
-    c.clear(60, 64, 0, 6); const W = M.white;
+    c.clear(60, 64, 0, 6); c.ghost((k, c) => { const W = M.white;
     k.box(W, 52, 14, 34, 0, 0, -2); k.box(W, 53, 1, 35, 0, 14, -2);
     k.cyl(W, 12.5, 13, 1.5, 0, 0, 15, 28); k.cyl(W, 10.5, 10.5, 15, 0, 1.5, 15, 28);
     for (let i = 0; i <= 12; i++) { const a = -PI * .05 + i * PI * 1.1 / 12; k.cyl(W, .7, .8, 11.5, Math.cos(a) * 11.9, 1.5, 15 + Math.sin(a) * 11.9, 10); }
     k.cyl(W, 13, 13, 1.6, 0, 13, 15, 28); k.cyl(W, 9.6, 10, 5, 0, 16.5, 15, 28); k.dome(W, 9.6, 0, 21.5, 15, 1.1, 28); k.cyl(W, 1.3, 1.6, 2.4, 0, 31.9, 15); k.dome(W, 1.3, 0, 34.3, 15, 1.2, 8);
     for (const s of [-1, 1]) { k.cols(W, s * 14, 16, s * 25, 16, 5, .7, 11, 1.5); k.box(W, 13.5, 1.5, 3, s * 19.5, 0, 16); k.box(W, 13.5, 1.6, 3, s * 19.5, 12.5, 16); k.wins(M.glass, s * 26.05, -16, s * 26.05, 12, 7, 1.6, 4, 2); k.wins(M.glass, s * 26.05, -16, s * 26.05, 12, 7, 1.6, 4, 8); }
-    k.sign('GENERAL POST OFFICE · কলকাতা জি.পি.ও.', 13, 1.5, 0, 9, 27.8, 0, '#b3261e', '#fff');
     c.box(0, -2, 52, 34); c.circ(0, 15, 13.2);
+    }); c.later(k => generalPostOffice(k)); c.zone(60, 50, 0, 2);
+    k.sign('GENERAL POST OFFICE · কলকাতা জি.পি.ও.', 11, 1.3, 0, 12.4, 28.6, 0, '#b3261e', '#fff');
   });
 
   // ───────── Calcutta High Court
