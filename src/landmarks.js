@@ -14,6 +14,7 @@ import { highCourt } from './real/highcourt.js';
 import { generalPostOffice } from './real/gpo.js';
 import { indianMuseum } from './real/museum.js';
 import { shaheedMinar } from './real/minar.js';
+import { edenGardens } from './real/eden.js';
 
 export const LM = [];      // discoverable places {n, bn, x, z, r}
 export const clears = [];  // keep-out rectangles for filler buildings
@@ -190,14 +191,15 @@ export function buildLandmarks(scene) {
 
   // ───────── Eden Gardens
   site('Eden Gardens', 'ইডেন গার্ডেন্স', ll(22.5642, 88.3431), 0, 85, (k, c) => {
-    c.clear(140, 140);
+    c.clear(140, 140); c.ghost((k, c) => { // the old stadium (rebuilt in real/eden.js)
     k.add(M.seat, new THREE.LatheGeometry(V2([[38, 0], [38, 1.6], [56, 17], [58, 17], [58, 0]]), 56));
     k.add(M.tinD, new THREE.LatheGeometry(V2([[45, 24], [60, 21.4], [60, 21], [45, 23.4]]), 56));
     k.cyl(M.grass, 38, 38, .12, 0, 0, 0, 48); k.box(M.cream, 3, .16, 20, 0, 0, 0);
     for (let i = 0; i < 28; i++) { const a = i * PI / 14; k.cyl(M.conc, .5, .5, 21.4, Math.cos(a) * 58.6, 0, Math.sin(a) * 58.6, 6); }
     for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4, x = Math.cos(a) * 66, z = Math.sin(a) * 66; k.cyl(M.steel, .5, .8, 42, x, 0, z, 8); k.box(M.steel, 7, 5, 1, x, 40, z, -a + PI / 2); k.box(M.lamp, 6.4, 4.4, .3, x - Math.cos(a) * .6, 40.3, z - Math.sin(a) * .6, -a + PI / 2); }
-    k.sign('EDEN GARDENS · ইডেন গার্ডেন্স', 26, 3, 0, 12, 59.4, 0, '#12356b', '#fff'); k.sign('CRICKET ASSOCIATION OF BENGAL', 22, 2.2, 59.4, 12, 0, PI / 2, '#12356b', '#fff');
     c.circ(0, 0, 59); for (let i = 0; i < 20; i++) { const a = i * PI / 10 + .15; c.tree(Math.cos(a) * 76, Math.sin(a) * 76, 1.1); }
+    }); c.later(k => edenGardens(k)); c.zone(140, 140);
+    k.sign('EDEN GARDENS · ইডেন গার্ডেন্স', 24, 2.8, 0, 15, 59.85, 0, '#12356b', '#fff'); k.sign('CRICKET ASSOCIATION OF BENGAL', 20, 2, 59.85, 15, 0, PI / 2, '#12356b', '#fff');
   });
 
   // ───────── Raj Bhavan
