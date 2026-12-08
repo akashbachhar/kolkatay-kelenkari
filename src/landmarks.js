@@ -25,6 +25,7 @@ import { grandHotel } from './real/grand.js';
 import { sealdahStation } from './real/sealdah.js';
 import { albertHall } from './real/coffee.js';
 import { collegeSquare, lalDighiTank } from './real/tank.js';
+import { kcDas } from './real/kcdas.js';
 
 export const LM = [];      // discoverable places {n, bn, x, z, r}
 export const clears = [];  // keep-out rectangles for filler buildings
@@ -388,12 +389,12 @@ export function buildLandmarks(scene) {
   };
   site('K.C. Das', 'কে. সি. দাস', ll(22.5652, 88.354), 0, 32, (k, c) => {
     c.clear(22, 20, 0, 2); const W = M.cream;
-    k.box(W, 16, 7.6, 10, 0, 0, -1); k.box(M.white, 16.6, .5, 10.6, 0, 7.6, -1);
+    c.ghost(k => { k.box(W, 16, 7.6, 10, 0, 0, -1); k.box(M.white, 16.6, .5, 10.6, 0, 7.6, -1); }); c.later(k => kcDas(k)); // the old building (rebuilt in real/kcdas.js; the shop stays)
     // bright shop front: glass doors and a lit interior
     k.box(M.lamp, 14.4, 3.3, .3, 0, 0, 3.95); k.box(M.glass, 14.4, 3.3, .1, 0, 0, 4.15); for (const x of [-7.1, -3.6, 0, 3.6, 7.1]) k.box(M.steel, .12, 3.3, .2, x, 0, 4.2);
     // the long red banner across the whole front, framed in red
     k.box(M.red, 16.4, 3, .5, 0, 3.3, 4.1); const b = kcBanner(15.8, 2.7); b.position.set(0, 4.8, 4.37); k.extras.push(b);
-    k.wins(M.green, -6.5, 4.05, 6.5, 4.05, 4, 1.3, 1, 6.6, .1);
+    c.ghost(k => k.wins(M.green, -6.5, 4.05, 6.5, 4.05, 4, 1.3, 1, 6.6, .1));
     // a red blade sign on the corner, readable from up and down the street
     k.box(M.dark, .12, .12, 2.2, -7.6, 7.2, 5); for (const ry of [PI / 2, -PI / 2]) { const bl = kcBanner(3, 1.1, true); bl.position.set(-7.6 + (ry > 0 ? .06 : -.06), 6.6, 5.6); bl.rotation.y = ry; k.extras.push(bl); }
     k.box(M.red, 15.6, .12, 2.4, 0, 3.15, 5.25); k.box(M.red, 15.6, .4, .08, 0, 2.8, 6.45);
@@ -403,7 +404,7 @@ export function buildLandmarks(scene) {
     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { k.add(M.clay, new THREE.SphereGeometry(.42, 10, 8).scale(1, .82, 1), s * (7.4 - (i === 2 ? .45 : i * .9)), i === 2 ? 1.02 : .36, 6.9); }
     c.person(-3, 4.7, 0, false, 'stand', { top: '#f4f4f0', bottom: '#e8e4da' }); c.person(3.4, 4.7, 0, false, 'stand', { top: '#f4f4f0' });
     c.person(-2, 7.6, PI, true); c.person(.6, 7.5, PI); c.person(4, 7.8, 2.8, true); c.person(-5.5, 7.5, 3.4);
-    c.box(0, -1, 16, 10); c.box(0, 5.7, 13.4, 1.3, 1.6);
+    c.ghost((k, c) => c.box(0, -1, 16, 10)); c.box(0, 5.7, 13.4, 1.3, 1.6); c.zone(18, 12, 0, -1);
   });
 
   // ───────── Maidan: Fort William, Race Course, Prinsep Ghat, Tipu Sultan Mosque
