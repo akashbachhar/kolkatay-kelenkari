@@ -162,24 +162,32 @@ function roadMarks() {
 const KNOISE = `float kkH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float kkN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(kkH(i), kkH(i + vec2(1., 0.)), f.x), mix(kkH(i + vec2(0., 1.)), kkH(i + vec2(1., 1.)), f.x), f.y); }`;
 export function surface(set, tile, o = {}) {
-  const { tri = false, overlay = null, wet = null, vary = true, decal = 0, ns = 1, stripe = 0 } = o; // stripe: mown lawn bands this many metres wide
+  const { tri = false, overlay = null, wet = null, vary = true, decal = 0, ns = 1, stripe = 0, puddles = 0, urban = null } = o; // stripe: mown lawn bands this many metres wide
+  // puddles: shallow rainwater lying in hollows (how much: 0 none … 1), dark and mirror-smooth.
+  // urban: { pave, grass, paveTile, grassTile } the open ground of the city: the bare earth mostly cemented over (grey, cracked slabs
+  // laid big), worn grass in patches, earth showing where the cement has gone; patches by position, metres across
   const mat = new THREE.MeshStandardMaterial({ map: set.map, color: o.color || '#ffffff', roughness: o.rough ?? (set.roughnessMap ? 1 : .9), side: o.side ?? THREE.FrontSide });
   if (set.normalMap) { mat.normalMap = set.normalMap; mat.normalScale.set(ns, -ns); } // KTX2 textures are not flipped, so the normal map's green points the other way
   if (set.roughnessMap) mat.roughnessMap = set.roughnessMap;
   if (decal) { mat.depthWrite = false; mat.polygonOffset = true; mat.polygonOffsetFactor = mat.polygonOffsetUnits = -4; mat.userData.order = decal; }
-  const s = (1 / tile).toFixed(5), uni = { kkOv: { value: overlay } };
+  const s = (1 / tile).toFixed(5), uni = { kkOv: { value: overlay }, kkPv: { value: urban?.pave || null }, kkGr: { value: urban?.grass || null } };
   const ch = n => THREE.ShaderChunk[n].replaceAll('vMapUv', 'kUv').replaceAll('vNormalMapUv', 'kUv').replaceAll('vRoughnessMapUv', 'kUv');
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, uni);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vKP; varying vec3 vKN; varying vec2 vKU;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvKP = position; vKN = normal; vKU = uv;');
     let [head, body] = sh.fragmentShader.split('void main() {');
-    head = head.replace('#include <common>', `#include <common>\nvarying vec3 vKP; varying vec3 vKN; varying vec2 vKU; uniform sampler2D kkOv;\n${KNOISE}`);
+    head = head.replace('#include <common>', `#include <common>\nvarying vec3 vKP; varying vec3 vKN; varying vec2 vKU; uniform sampler2D kkOv;${urban ? ' uniform sampler2D kkPv; uniform sampler2D kkGr;' : ''}\n${KNOISE}`);
     body = `\n  vec3 kAn = abs(vKN); vec2 kP = ${tri ? '(kAn.y > .6 ? vKP.xz : (kAn.x > kAn.z ? vKP.zy : vKP.xy))' : 'vKP.xz'}; vec2 kUv = kP * ${s};
-  float kWet = ${wet != null ? `1. - smoothstep(${(wet + .2).toFixed(2)}, ${(wet + 3).toFixed(2)}, vKP.y)` : '0.'};` + body
+  float kWet = ${wet != null ? `1. - smoothstep(${(wet + .2).toFixed(2)}, ${(wet + 3).toFixed(2)}, vKP.y)` : '0.'};${urban ? `
+  float kM = kkN(kP * .035 + 3.7) * .65 + kkN(kP * .13 + 1.3) * .35, kPvW = smoothstep(.29, .31, kM + (kkN(kP * 1.7) - .5) * .05), kGrW = smoothstep(.5, .58, kkN(kP * .045 + 7.7)) * (1. - kPvW);` : ''}${puddles ? `
+  float kPud = smoothstep(.79, .82, kkN(kP * .085 + 5.3) * .8 + kkN(kP * .6 + 2.1) * .2) * step(.6, kAn.y) * ${(+puddles).toFixed(2)}${urban ? ' * (1. - .75 * kPvW)' : ''}; kWet = max(kWet, kPud);` : ''}` + body
       .replace('#include <map_fragment>', `#ifdef USE_MAP
   vec4 kC = texture2D(map, kUv);${vary === true ? `
   vec4 kC2 = texture2D(map, mat2(.8, .6, -.6, .8) * kUv + vec2(.37, .71)); kC = mix(kC, kC2, smoothstep(.3, .7, kkN(kP * .09)));` : ''}${vary ? `
-  kC.rgb *= .8 + .4 * kkN(kP * .021 + 9.1);` : ''}
+  kC.rgb *= .8 + .4 * kkN(kP * .021 + 9.1);` : ''}${urban ? `
+  vec4 kPvC = texture2D(kkPv, mat2(.6, .8, -.8, .6) * kP * ${(1 / urban.paveTile).toFixed(5)}); kPvC.rgb = mix(vec3(dot(kPvC.rgb, vec3(.33))), kPvC.rgb, .3) * vec3(1.58, 1.5, 1.36) * (.82 + .3 * kkN(kP * .07 + 4.4));
+  vec4 kGrC = texture2D(kkGr, kP * ${(1 / urban.grassTile).toFixed(5)}) * vec4(.55, .9, .4, 1.);
+  kC = mix(mix(kC, kGrC, kGrW), kPvC, kPvW);` : ''}
   diffuseColor *= kC;
 #endif${stripe ? `
   diffuseColor.rgb *= 1. + .14 * (smoothstep(.46, .54, abs(fract(kP.x * ${(.5 / stripe).toFixed(5)}) - .5) * 2.) - .5);` : ''}${overlay ? `
@@ -189,7 +197,7 @@ export function surface(set, tile, o = {}) {
       .replace('#include <roughnessmap_fragment>', ch('roughnessmap_fragment') + '\n  roughnessFactor = mix(roughnessFactor, .12, kWet);');
     sh.fragmentShader = head + 'void main() {' + body;
   };
-  mat.customProgramCacheKey = () => `kks${tri}${!!overlay}${wet}${vary}${s}_${stripe}`;
+  mat.customProgramCacheKey = () => `kks${tri}${!!overlay}${wet}${vary}${s}_${stripe}_${puddles}_${urban ? urban.paveTile + ':' + urban.grassTile : ''}`;
   return mat;
 }
 // Walls (stage 3). wallPatch adds to any building material, in the model's own metres (so landmark parts and the filler city alike):

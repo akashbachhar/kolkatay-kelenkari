@@ -101,6 +101,10 @@ and all sound and music is synthesised with Web Audio. Real CC0 assets are being
   + 1k roughness, phones 512 colour only) before `initMats`. `surface()` in `kit.js` lays them by position in metres (`TILE`), flat or
   per face (`tri`), with repeat-breaking, an overlay on the mesh UVs (road markings, `roadMarks()`) and wet stone near the river.
   `TINT` corrects their colour under the blue evening light. If loading fails, the painted textures are used.
+- The open ground (everything not road, footpath, lawn or building) is `surface(…, { urban })`: the earth mostly cemented over
+  (the paving set, laid bigger and greyed), patches of worn grass, earth where the cement has gone, by position in the shader.
+  `puddles` (ground, footpaths, roads) lays shallow rainwater in hollows, dark and mirror-smooth. Kerbstones in black and yellow
+  bands run along every road (`kerbs()` in `world.js`, broken at crossings); they are 0.16 m steps you walk up onto (colliders added late).
 - Walls: the same loader brings plaster, brick, red-oxide and rusty tin sets. `wallPatch(mat, o)` in `kit.js` lays them by
   object position (per face, no UVs needed) and adds procedural grime: monsoon streaks, drips under each floor's ledge
   (`floors`), rising damp at the bottom, stains on flat roofs. `mode: 'detail'` keeps the painted colour and adds only the

@@ -5,7 +5,7 @@ import { plantTrees, TREE_T } from './trees.js';
 import { houseDetail } from './houses.js';
 import { TILE } from './assets.js';
 import { BANK, RIVER_W, WATER_Y, bankX, ROADS, MAIDAN, TRAM, X0, X1, Z0, Z1, LAT0, LON0, DAK } from './data.js';
-import { addBox, addCirc, ghostBox } from './collide.js';
+import { addBox, addCirc, ghostBox, late } from './collide.js';
 import { buildLandmarks, clears, keeps, trees, anims, cuts, inCut } from './landmarks.js';
 import { ftrees } from './gardens.js';
 
@@ -53,6 +53,41 @@ function sides(pts, half, shift = 0) {
   }
   return out;
 }
+// kerbstones along both edges of every road, painted in Kolkata's black and yellow bands (a metre each), broken where another road
+// crosses or over the river. Long straight pieces, the bands from the texture, so they cost almost nothing to draw. They are low
+// steps you walk up onto (colliders added late, so nothing placed while the city is built moves)
+const KH = .16, KW = .26;
+function kerbs(add) {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 8; const g = c.getContext('2d');
+  g.fillStyle = '#1c1c1c'; g.fillRect(0, 0, 32, 8); g.fillStyle = '#e0b432'; g.fillRect(32, 0, 32, 8);
+  for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(${i % 2 ? '255,250,235' : '40,36,30'},.18)`; g.fillRect(Math.random() * 64, Math.random() * 8, 1 + Math.random() * 3, 1); } // worn paint
+  const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter;
+  const mat = new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: .8 });
+  const GR = 60, grid = new Map(); // road segments, to find the crossings
+  ROADS.forEach((r, ri) => { for (let i = 0; i < r.p.length - 1; i++) { const a = r.p[i], b = r.p[i + 1], sg = { ri, ax: a[0], az: a[1], bx: b[0], bz: b[1], h: r.w / 2 };
+    for (let gx = Math.floor((Math.min(a[0], b[0]) - 20) / GR); gx <= Math.floor((Math.max(a[0], b[0]) + 20) / GR); gx++) for (let gz = Math.floor((Math.min(a[1], b[1]) - 20) / GR); gz <= Math.floor((Math.max(a[1], b[1]) + 20) / GR); gz++) { const k = gx + ',' + gz; (grid.get(k) || grid.set(k, []).get(k)).push(sg); } } });
+  const crossed = (x, z, ri) => x < bankX(z) + 2 || (grid.get(Math.floor(x / GR) + ',' + Math.floor(z / GR)) || []).some(sg => { if (sg.ri === ri) return false;
+    const dx = sg.bx - sg.ax, dz = sg.bz - sg.az, l2 = dx * dx + dz * dz, t = Math.max(0, Math.min(1, ((x - sg.ax) * dx + (z - sg.az) * dz) / l2)); return Math.hypot(sg.ax + dx * t - x, sg.az + dz * t - z) < sg.h + .9; });
+  const o = { p: [], n: [], u: [], c: [] }, boxes = [];
+  const piece = (ax, az, bx, bz, u0) => { // one straight run: top and both faces (the road side darker at the foot)
+    const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz); if (L < .3) return; const nx = -dz / L * KW / 2, nz = dx / L * KW / 2, u1 = u0 + L / 2;
+    const q = (P, n, sh) => { const e1 = [P[1][0] - P[0][0], P[1][1] - P[0][1], P[1][2] - P[0][2]], e2 = [P[2][0] - P[0][0], P[2][1] - P[0][1], P[2][2] - P[0][2]];
+      const up = (e1[1] * e2[2] - e1[2] * e2[1]) * n[0] + (e1[2] * e2[0] - e1[0] * e2[2]) * n[1] + (e1[0] * e2[1] - e1[1] * e2[0]) * n[2] > 0; // wind to face n
+      for (const k of up ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) { o.p.push(...P[k]); o.n.push(...n); o.u.push(k === 0 || k === 3 ? u0 : u1, 0); o.c.push(...sh[k]); } };
+    const A = [ax + nx, az + nz], B = [bx + nx, bz + nz], C = [bx - nx, bz - nz], D = [ax - nx, az - nz], lo = [.55, .55, .55], hi = [1, 1, 1];
+    q([[A[0], KH, A[1]], [B[0], KH, B[1]], [C[0], KH, C[1]], [D[0], KH, D[1]]], [0, 1, 0], [hi, hi, hi, hi]);
+    for (const [P, Q, sg] of [[A, B, 1], [C, D, -1]]) q([[P[0], 0, P[1]], [Q[0], 0, Q[1]], [Q[0], KH, Q[1]], [P[0], KH, P[1]]], [-dz / L * sg, 0, dx / L * sg], [lo, lo, hi, hi]);
+    boxes.push([(ax + bx) / 2, (az + bz) / 2, L, KW, Math.atan2(-dz, dx)]);
+  };
+  ROADS.forEach((r, ri) => { for (const sd of [1, -1]) {
+    const S = sides(r.p, 0, sd * (r.w / 2 + KW / 2)).map(s => [s[0], s[1]]); let u = 0;
+    for (let i = 0; i < S.length - 1; i++) { const [ax, az] = S[i], [bx, bz] = S[i + 1], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L)); let run = null;
+      for (let k = 0; k <= n; k++) { const t = k / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, ok = !crossed(x, z, ri);
+        if (ok && run === null) run = t; if ((!ok || k === n) && run !== null) { const t1 = ok ? t : (k - 1) / n; piece(ax + (bx - ax) * run, az + (bz - az) * run, ax + (bx - ax) * t1, az + (bz - az) * t1, u + L * run / 2); run = null; } }
+      u += L / 2; } } });
+  add(geo(o), mat, false);
+  late(() => { for (const b of boxes) addBox(b[0], b[1], b[2], b[3], b[4], KH); });
+}
 function ribbon(pts, w, y, vs = 12, shift = 0) {
   const sd = sides(pts, w / 2, shift), o = { p: [], n: [], u: [], i: [] }; let len = 0;
   sd.forEach((s, i) => {
@@ -67,7 +102,7 @@ let world_clouds = null;
 export function buildWorld(scene) {
   const add = (g, mat, shadow = false) => { const me = new THREE.Mesh(lean(g), mat); me.receiveShadow = true; me.castShadow = shadow; me.renderOrder = mat.userData.order || 0; scene.add(me); return me; };
   const S = T.S; // real ground textures (or null: painted ones)
-  let ground; if (S) ground = surface(S.ground, TILE.ground, { color: TINT.ground });
+  let ground; if (S) ground = surface(S.ground, TILE.ground, { color: TINT.ground, puddles: 1, urban: { pave: S.paving.map, grass: S.grass.map, paveTile: TILE.paving * 1.7, grassTile: TILE.grass } }); // the open ground: mostly cemented over (kit.js)
   else { ground = new THREE.MeshStandardMaterial({ map: T.ground, roughness: .95 }); if (T.grainN) { const gN = T.grainN.clone(); gN.repeat.set(2, 2); ground.normalMap = gN; ground.normalScale = new THREE.Vector2(.5, .5); } }
   const NB = [[DAK.bx, -3750], [DAK.bx, BANK[0][1] - 84], ...BANK], WB = NB.map(([x, z]) => [x - RIVER_W, z]); // the river runs on north to Dakshineswar
   add(flat([...NB, [X1 + 300, BANK.at(-1)[1]], [X1 + 300, -3750]], 30), ground);
@@ -86,13 +121,14 @@ export function buildWorld(scene) {
 
   // roads
   if (S) { // real concrete footpath slabs and worn asphalt; the lines, patches and oil are painted over the asphalt along each road
-    const pave = surface(S.paving, TILE.paving, { decal: 5, vary: 'tone', color: TINT.paving });
-    ROADS.forEach((r, i) => { add(ribbon(r.p, r.w + 7, .02), pave); add(ribbon(r.p, r.w, .02), surface(S.asphalt, TILE.asphalt, { overlay: T.marks, decal: 10 + i, color: TINT.asphalt })); });
+    const pave = surface(S.paving, TILE.paving, { decal: 5, vary: 'tone', color: TINT.paving, puddles: .35 });
+    ROADS.forEach((r, i) => { add(ribbon(r.p, r.w + 7, .02), pave); add(ribbon(r.p, r.w, .02), surface(S.asphalt, TILE.asphalt, { overlay: T.marks, decal: 10 + i, color: TINT.asphalt, puddles: .55 })); });
   } else {
     for (const t of Object.values(T.paving)) t.repeat.set(3, 1.7);
     const pave = decal(new THREE.MeshStandardMaterial({ ...T.paving, roughness: .9 }), 5), roadM = new THREE.MeshStandardMaterial(T.road.orm ? { map: T.road.map, normalMap: T.road.normalMap, roughnessMap: T.road.orm, roughness: 1, normalScale: new THREE.Vector2(.9, .9) } : { map: T.road.map, roughness: .88 });
     ROADS.forEach((r, i) => { add(ribbon(r.p, r.w + 7, .02), pave); add(ribbon(r.p, r.w, .02), decal(roadM, 10 + i)); });
   }
+  kerbs(add);
   const rail = decal(new THREE.MeshStandardMaterial({ color: '#77797c', metalness: .7, roughness: .4 }), 60);
   for (const side of [1, -1]) for (const g of [-.72, .72]) add(ribbon(TRAM, .16, .02, 12, side * 3.5 + g), rail);
 
