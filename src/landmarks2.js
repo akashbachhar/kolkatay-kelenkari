@@ -8,6 +8,7 @@ import { gardenMats, raceGrounds } from './gardens.js';
 import { dakshineswarTemples } from './real/dakshineswar.js';
 import { stPauls } from './real/stpauls.js';
 import { birlaPlanetarium } from './real/birla.js';
+import { presidency } from './real/presidency.js';
 
 // Second batch of places: Park Street, the markets, metro entrances, College Street, gully cricket, Dakshineswar.
 export function buildMore({ site, stall, portico, ringTrees, fence, LM, anims }) {
@@ -142,6 +143,7 @@ export function buildMore({ site, stall, portico, ringTrees, fence, LM, anims })
   site('Presidency University', 'প্রেসিডেন্সি', ll(22.5766, 88.3625), PI / 2, 45, (k, c) => {
     c.clear(84, 60, 0, 12); const W = M.cream;
     k.box(M.grass, 78, .1, 24, 0, 0, 19); k.box(M.gravel, 7, .14, 24, 0, 0, 19);
+    c.ghost((k, c) => { // the old building (rebuilt in real/presidency.js; the gate, railings and lawn stay)
     k.box(W, 72, 13, 16, 0, 0, -4); k.box(M.white, 73, .9, 17, 0, 13, -4); k.box(M.white, 72.4, .5, 4, 0, 6.5, 5.6);
     for (const s of [-1, 1]) { // two-storey colonnaded verandahs
       k.cols(M.white, s * 11, 7.2, s * 35, 7.2, 9, .42, 5.6, .9); k.cols(M.white, s * 11, 7.2, s * 35, 7.2, 9, .38, 5.4, 7); k.box(W, 25, .9, 4, s * 23, 0, 5.6); k.box(M.white, 25.4, .7, 4.4, s * 23, 12.4, 5.6);
@@ -149,13 +151,14 @@ export function buildMore({ site, stall, portico, ringTrees, fence, LM, anims })
     }
     k.box(W, 20, 15, 6, 0, 0, 5); portico(k, M.white, 0, 8, 18, 6, 11.4, 2, 5); k.gable(M.white, 21, 4.2, 6, 0, 15.2, 10.6); k.clock(2.3, 0, 16.8, 13.65);
     for (let i = 0; i < 5; i++) k.box(M.stone, 12, 2 - i * .4, 1, 0, 0, 14.6 + i);
-    k.sign('PRESIDENCY UNIVERSITY · Estd. 1817', 13, 1.2, 0, 14.3, 13.4, 0, '#f1ecdc', '#3a2a1a');
+    }); c.later(k => presidency(k)); c.zone(76, 22, 0, 0);
+    k.sign('PRESIDENCY UNIVERSITY · Estd. 1817', 12, .75, 0, 12.57, 13.95, 0, '#f1ecdc', '#3a2a1a');
     fence(k, c, -39, 31, -5.2, 31); fence(k, c, 5.2, 31, 39, 31);
     for (const s of [-1, 1]) { k.box(W, 1.7, 5.6, 1.7, s * 4.4, 0, 31); c.box(s * 4.4, 31, 1.7, 1.7, 7); k.box(M.iron, .1, 3.2, 3.6, s * 3.6, .2, 29); }
     k.box(W, 11, 1.1, 1.3, 0, 5.6, 31); k.sign('প্রেসিডেন্সি বিশ্ববিদ্যালয়\nPRESIDENCY UNIVERSITY', 9, 1.9, 0, 7.75, 31, 0, '#7a1f1a', '#f6e7c0'); k.sign('PRESIDENCY UNIVERSITY', 9, 1.2, 0, 7.4, 30.9, PI, '#7a1f1a', '#f6e7c0');
     for (const s of [-1, 1]) { c.tree(s * 22, 22, 1); c.tree(s * 33, 14, .9); }
     c.roam(26, 16, -19, 20, 3); c.roam(26, 16, 19, 20, 3); for (let i = 0; i < 6; i++) c.person(pick([-1, 1]) * rr(6, 30), rr(13, 27), rr(0, 6), R() < .45);
-    c.box(0, -4, 72, 16); c.box(0, 6, 72, 4); c.box(0, 12, 20, 9);
+    c.ghost((k, c) => { c.box(0, -4, 72, 16); c.box(0, 6, 72, 4); c.box(0, 12, 20, 9); });
   });
 
   // ───────── St. Paul's Cathedral: Indo-Gothic, with the Canterbury-style central tower
