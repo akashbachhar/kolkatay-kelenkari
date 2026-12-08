@@ -43,7 +43,11 @@ function layers(S, sc = 1) {
     if (ro != null) { o.fillStyle = `rgb(255,${ro * 255 | 0},${me * 255 | 0})`; o.fillRect(x * sc, y * sc, w * sc, d * sc); } if (em) { e.fillStyle = em; e.fillRect(x * sc, y * sc, w * sc, d * sc); } };
   return { c: L.map(q => q[0]), g, h, o, e, rect };
 }
+// what each facade cell shows (old houses: shutters lit or not, a balcony), so the 3D detail on the houses lines up with it; read
+// from the draws facade() makes anyway, never extra ones
+export const FAC = [];
 function facade(i) {
+  const info = FAC[i] = [];
   const sc = LITE ? 1 : 2, S = 512 * sc, L = layers(S, sc), { g, h, rect } = L, wall = ['#d6b46c', '#c79183', '#c4c2b6', '#93a4ad', '#b5c4a0', '#dbd5c5'][i];
   speckle(g, S, S, wall, LITE ? 5000 : 16000, .1, 70);
   for (let k = 0; k < (LITE ? 2500 : 9000); k++) { const v = 128 + (R() - .5) * 34 | 0; h.fillStyle = `rgb(${v},${v},${v})`; h.fillRect(R() * S, R() * S, 2 + R() * 3, 2 + R() * 3); } // plaster grain
@@ -53,13 +57,14 @@ function facade(i) {
     rect(x, y + 110, 128, 3, 'rgba(255,255,255,.24)', 205); rect(x, y + 113, 128, 6, null, 215); rect(x, y + 119, 128, 3, 'rgba(0,0,0,.3)', 150); // string course between the floors
     if (i < 2 || i > 3) { // old Kolkata house: louvred shutters, iron balconies
       rect(x + 36, y + 13, 56, 4, '#f1ead6', 200); rect(x + 38, y + 16, 52, 86, '#ebe4d0', 168); rect(x + 35, y + 101, 58, 4, '#e2dac4', 215); // head, frame, sill
-      if (R() < .28) { const lit = R() < .5; rect(x + 42, y + 20, 44, 78, lit ? '#3a2c1c' : '#14181a', 50, .12, .55, lit ? pick(WARM) : null); rect(x + 63, y + 20, 2, 78, '#d8d0bb', 150, .8); rect(x + 42, y + 56, 44, 2, '#d8d0bb', 150, .8);
+      const cell = info[r * 4 + q] = { lit: false, balc: false };
+      if (R() < .28) { const lit = cell.lit = R() < .5; cell.open = true; rect(x + 42, y + 20, 44, 78, lit ? '#3a2c1c' : '#14181a', 50, .12, .55, lit ? pick(WARM) : null); rect(x + 63, y + 20, 2, 78, '#d8d0bb', 150, .8); rect(x + 42, y + 56, 44, 2, '#d8d0bb', 150, .8);
         if (lit) { g.fillStyle = 'rgba(255,200,120,.35)'; g.fillRect((x + 42) * sc, (y + 20) * sc, 44 * sc, 78 * sc); } }
       else {
         rect(x + 42, y + 20, 44, 78, pick(['#3d6a4c', '#4c5b3a', '#6a4a32', '#2f5a5a', '#3d6a4c']), 118, .7);
         for (let k = 0; k < 19; k++) { rect(x + 42, y + 22 + k * 4, 44, 1.5, 'rgba(0,0,0,.34)', 84); rect(x + 42, y + 23.5 + k * 4, 44, 1, 'rgba(255,255,255,.07)', 140); } rect(x + 63, y + 20, 2, 78, 'rgba(0,0,0,.4)', 70);
       }
-      if (R() < .45) { rect(x + 20, y + 104, 88, 6, 'rgba(60,56,50,.95)', 255, .8); rect(x + 22, y + 80, 84, 2.5, 'rgba(22,22,22,.95)', 245, .5, .6); for (let k = 0; k < 15; k++) rect(x + 22 + k * 5.9, y + 82, 1.4, 22, 'rgba(22,22,22,.92)', 235, .5, .6);
+      if (cell.balc = R() < .45) { rect(x + 20, y + 104, 88, 6, 'rgba(60,56,50,.95)', 255, .8); rect(x + 22, y + 80, 84, 2.5, 'rgba(22,22,22,.95)', 245, .5, .6); for (let k = 0; k < 15; k++) rect(x + 22 + k * 5.9, y + 82, 1.4, 22, 'rgba(22,22,22,.92)', 235, .5, .6);
         g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect((x + 20) * sc, (y + 110) * sc, 88 * sc, 5 * sc); }
       if (R() < .22) { rect(x + 4, y + 30, 1.6, 82, 'rgba(60,60,60,.8)', 190, .5, .5); } // a down-pipe
     } else if (i === 2) { // mid-century office block

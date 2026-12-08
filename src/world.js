@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { lean, M, T, R, rr, pick, PI, surface, TINT, isLite, wallPatch, rng } from './kit.js';
 import { plantTrees, TREE_T } from './trees.js';
+import { houseDetail } from './houses.js';
 import { TILE } from './assets.js';
 import { BANK, RIVER_W, WATER_Y, bankX, ROADS, MAIDAN, TRAM, X0, X1, Z0, Z1, LAT0, LON0, DAK } from './data.js';
 import { addBox, addCirc, ghostBox } from './collide.js';
@@ -96,7 +97,7 @@ export function buildWorld(scene) {
   for (const side of [1, -1]) for (const g of [-.72, .72]) add(ribbon(TRAM, .16, .02, 12, side * 3.5 + g), rail);
 
   // ── filler city: houses, offices, shops
-  const A = () => ({ p: [], n: [], u: [], c: [] }), FB = [A(), A(), A(), A(), A(), A()], SH = A(), RF = A(), tanks = [];
+  const A = () => ({ p: [], n: [], u: [], c: [] }), FB = [A(), A(), A(), A(), A(), A()], SH = A(), RF = A(), tanks = [], HS = []; // HS: each house built, for its 3D detail (houses.js)
   const quad = (o, a, b, y0, y1, u0, u1, v0, v1, col) => {
     const ex = b[0] - a[0], ez = b[1] - a[1], l = Math.hypot(ex, ez), nx = -ez / l, nz = ex / l;
     o.p.push(a[0], y0, a[1], b[0], y0, b[1], b[0], y1, b[1], a[0], y0, a[1], b[0], y1, b[1], a[0], y1, a[1]);
@@ -133,10 +134,12 @@ export function buildWorld(scene) {
     const h = f * 3.3 + stag * .25, cs = Math.cos(rot), sn = Math.sin(rot);
     const C = [[-w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2], [w / 2, -d / 2]].map(([lx, lz]) => [x + lx * cs + lz * sn, z - lx * sn + lz * cs]);
     const t = rr(.7, 1.04), col = [t * rr(.95, 1.04), t, t * rr(.92, 1.02)];
+    const walls = [];
     for (let i = 0; i < 4; i++) {
       const a = C[i], b = C[(i + 1) % 4], bays = Math.max(1, Math.round((i % 2 ? w : d) / 3.2)), u0 = (R() * 4 | 0) / 4, s0 = (R() * 8 | 0) / 8;
-      if (!cut) { quad(FB[st], a, b, 3.3, h, u0, u0 + bays / 4, 0, (f - 1) / 4, col); quad(SH, a, b, 0, 3.3, s0, s0 + bays / 8, 0, 1, [1, 1, 1]); }
+      if (!cut) { quad(FB[st], a, b, 3.3, h, u0, u0 + bays / 4, 0, (f - 1) / 4, col); quad(SH, a, b, 0, 3.3, s0, s0 + bays / 8, 0, 1, [1, 1, 1]); walls.push({ a, b, bays, u0: u0 * 4 }); }
     }
+    if (!cut && solid) HS.push({ x, z, w, d, rot, h, f, st, col, walls }); // (not the north's: seen only from afar)
     const rc = [.42 * t, .41 * t, .4 * t];
     if (!cut) for (const i of [0, 1, 2, 0, 2, 3]) { RF.p.push(C[i][0], h, C[i][1]); RF.n.push(0, 1, 0); RF.u.push(0, 0); RF.c.push(...rc); }
     if (!west) { if (solid) (cut ? ghostBox : addBox)(x, z, w, d, rot, h); if (R() < .6) { const tp = [x + rr(-3, 3), h, z + rr(-3, 3)]; if (!cut) tk.push(tp); } }
@@ -219,5 +222,6 @@ export function buildWorld(scene) {
     cm.position.y = 2600; cm.userData.noAO = true; cm.renderOrder = -1; cm.frustumCulled = false; scene.add(cm); world_clouds = cm; }
 
   const wb = M.water.bumpMap;
-  return { update(t, p) { wb.offset.set(t * .004, t * .011); if (world_clouds) { if (p) world_clouds.position.set(p.x, 2600, p.z); world_clouds.rotation.y = t * .0015; } }, water };
+  const hd = houseDetail(scene, HS, isLite());
+  return { update(t, p) { hd.update(p); wb.offset.set(t * .004, t * .011); if (world_clouds) { if (p) world_clouds.position.set(p.x, 2600, p.z); world_clouds.rotation.y = t * .0015; } }, water };
 }
