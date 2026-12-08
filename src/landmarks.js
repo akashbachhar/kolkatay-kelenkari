@@ -26,6 +26,7 @@ import { sealdahStation } from './real/sealdah.js';
 import { albertHall } from './real/coffee.js';
 import { collegeSquare, lalDighiTank } from './real/tank.js';
 import { kcDas } from './real/kcdas.js';
+import { fortWilliam } from './real/fort.js';
 
 export const LM = [];      // discoverable places {n, bn, x, z, r}
 export const clears = [];  // keep-out rectangles for filler buildings
@@ -410,9 +411,12 @@ export function buildLandmarks(scene) {
   // ───────── Maidan: Fort William, Race Course, Prinsep Ghat, Tipu Sultan Mosque
   site('Fort William', 'ফোর্ট উইলিয়াম', ll(22.5552, 88.3388), 0, 135, (k, c) => {
     c.clear(236, 236);
+    c.ghost((k, c) => { // the old walls, bastions, gate and barracks (rebuilt in real/fort.js; the flagstaff and trees stay)
     for (let i = 0; i < 8; i++) { const a = i * PI / 4, x = Math.cos(a) * 100, z = Math.sin(a) * 100, r2 = Math.atan2(-Math.cos(a), -Math.sin(a)); k.box(M.rampart, 85, 5, 6, x, 0, z, r2); k.box(M.stone, 85, 1, 2, x, 5, z, r2); c.box(x, z, 85, 6, 8, r2); k.cyl(M.rampart, 6, 7, 6.5, Math.cos(a + PI / 8) * 108, 0, Math.sin(a + PI / 8) * 108, 8); c.circ(Math.cos(a + PI / 8) * 108, Math.sin(a + PI / 8) * 108, 7, 8); }
-    k.box(M.cream, 5, 9, 14, 101, 0, 0); k.box(M.dark, .6, 5.5, 7, 103.4, 0, 0); k.sign('FORT WILLIAM · ফোর্ট উইলিয়াম\nEASTERN COMMAND — NO ENTRY', 11, 2.2, 104, 7.4, 0, PI / 2, '#1f3d24', '#f3e9c8');
+    k.box(M.cream, 5, 9, 14, 101, 0, 0); k.box(M.dark, .6, 5.5, 7, 103.4, 0, 0);
     for (let i = 0; i < 6; i++) { const a = i * PI / 3 + .4, x = Math.cos(a) * 52, z = Math.sin(a) * 52; k.box(M.cream, 36, 8, 11, x, 0, z, -a + PI / 2); k.add(M.roofR, new THREE.BoxGeometry(36, 7, 7), x, 8, z, -a + PI / 2, PI / 4); }
+    }); c.later(k => fortWilliam(k));
+    k.sign('FORT WILLIAM · ফোর্ট উইলিয়াম\nEASTERN COMMAND — NO ENTRY', 11, 2.2, 104, 7.4, 0, PI / 2, '#1f3d24', '#f3e9c8');
     k.cyl(M.steel, .16, .22, 32, 0, 0, 0, 8); k.box(M.saffron, 6, 1.3, .1, 3.1, 30.6, 0); k.box(M.white, 6, 1.3, .1, 3.1, 29.3, 0); k.box(M.green, 6, 1.3, .1, 3.1, 28, 0);
     for (let i = 0; i < 26; i++) { const a = R() * 7, d = rr(14, 88); c.tree(Math.cos(a) * d, Math.sin(a) * d, 1.1); }
   });
