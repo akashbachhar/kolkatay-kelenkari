@@ -11,7 +11,7 @@ import { rmat, lod, mould, ring, PROF, archWall, opening, finial, block } from '
 const TOP = 11, G1 = 5.6, ZF = 18, X = 32; // the eaves, the first floor, the front's face, the half length
 
 let SHOP = null;
-function shops() { // lit shop interiors: shelves of cloth, shoes, bags and tins under warm light
+export function shops() { // lit shop interiors: shelves of cloth, shoes, bags and tins under warm light
   if (SHOP) return SHOP;
   const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'), P = ['#b3261e', '#e3b23c', '#1f4fa8', '#2e8b57', '#d8568a', '#f4f1e8', '#6a1b9a', '#e8742a', '#3a2a1a'];
   g.fillStyle = '#d9b77a'; g.fillRect(0, 0, 256, 64);

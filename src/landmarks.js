@@ -21,6 +21,7 @@ import { prinsepMemorial } from './real/prinsep.js';
 import { newMarket } from './real/newmarket.js';
 import { jorasanko } from './real/jorasanko.js';
 import { tipuMosque } from './real/tipu.js';
+import { grandHotel } from './real/grand.js';
 
 export const LM = [];      // discoverable places {n, bn, x, z, r}
 export const clears = [];  // keep-out rectangles for filler buildings
@@ -164,12 +165,13 @@ export function buildLandmarks(scene) {
   // ───────── Grand Hotel
   site('Grand Hotel', 'গ্র্যান্ড হোটেল', ll(22.5617, 88.3515), -PI / 2, 60, (k, c) => {
     c.clear(102, 50, 0, 3); const W = M.white;
+    c.ghost((k, c) => { // the old hotel (rebuilt in real/grand.js)
     k.box(W, 96, 17, 34, 0, 0, 0); k.box(W, 98, 1, 36, 0, 17, 0); k.box(W, 60, 3.5, 20, 0, 18, -4); k.box(W, 22, 21.5, 2.5, 0, 0, 17.5);
     k.box(W, 96, .7, 6, 0, 5.2, 20); k.cols(W, -47, 22.4, 47, 22.4, 26, .32, 5.2, 0); k.wins(M.dark, -46, 17.05, 46, 17.05, 22, 3.2, 3.6, .3);
     for (const y of [7.4, 10.8, 14]) { k.wins(M.glass, -46, 17.05, -12, 17.05, 11, 1.5, 2.3, y); k.wins(M.glass, 12, 17.05, 46, 17.05, 11, 1.5, 2.3, y); k.wins(M.glass, -9, 18.8, 9, 18.8, 5, 1.6, 2.3, y); }
     k.box(W, 96.5, .4, 1.2, 0, 6.8, 17.6); k.box(W, 96.5, .4, 1.2, 0, 13.6, 17.6);
-    k.sign('GRAND HOTEL', 15, 2.2, 0, 19.2, 18.9, 0, '#f4f1e8', '#7a1f1a'); k.sign('গ্র্যান্ড হোটেল · The Grand Arcade', 14, 1.1, 0, 4.4, 23.1, 0, '#0f3d2e', '#f1e2b0');
-    c.box(0, 0, 96, 34); for (let i = 0; i < 26; i += 5) c.circ(-47 + i * 94 / 25, 22.4, .4, 6);
+    c.box(0, 0, 96, 34); for (let i = 0; i < 26; i += 5) c.circ(-47 + i * 94 / 25, 22.4, .4, 6); }); c.later(k => grandHotel(k)); c.zone(100, 46, 0, 3);
+    k.sign('GRAND HOTEL', 14, 2, 0, 18.1, 19.33, 0, '#f4f1e8', '#7a1f1a'); k.sign('গ্র্যান্ড হোটেল · The Grand Arcade', 7, .85, 0, 4.4, 23.12, 0, '#0f3d2e', '#f1e2b0');
     for (let x = -42; x <= 42; x += 12) stall(k, c, x + 3, 26.5, PI); for (let i = 0; i < 8; i++) c.person(rr(-44, 44), rr(19, 21.5), rr(0, 6), R() < .4);
   });
 
