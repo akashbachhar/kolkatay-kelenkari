@@ -13,6 +13,7 @@ import { writersBuilding } from './real/writers.js';
 import { highCourt } from './real/highcourt.js';
 import { generalPostOffice } from './real/gpo.js';
 import { indianMuseum } from './real/museum.js';
+import { shaheedMinar } from './real/minar.js';
 
 export const LM = [];      // discoverable places {n, bn, x, z, r}
 export const clears = [];  // keep-out rectangles for filler buildings
@@ -181,10 +182,10 @@ export function buildLandmarks(scene) {
 
   // ───────── Shaheed Minar
   site('Shaheed Minar', 'শহীদ মিনার', ll(22.5627, 88.3494), 0, 45, (k, c) => {
-    const W = M.white; k.cyl(M.stone, 10, 10.5, .8, 0, 0, 0, 20); k.cyl(W, 6, 7, 5, 0, .8, 0, 16); k.cyl(W, 2.7, 3.7, 26, 0, 5.8, 0, 16);
+    c.ghost((k, c) => { const W = M.white; k.cyl(M.stone, 10, 10.5, .8, 0, 0, 0, 20); k.cyl(W, 6, 7, 5, 0, .8, 0, 16); k.cyl(W, 2.7, 3.7, 26, 0, 5.8, 0, 16);
     k.cyl(W, 4.6, 3.2, 1.2, 0, 31, 0, 16); k.cyl(W, 4.6, 4.6, .9, 0, 32.2, 0, 16); k.cyl(W, 2.3, 2.5, 7, 0, 33, 0, 16);
     k.cyl(W, 3.7, 2.6, 1, 0, 39.4, 0, 16); k.cyl(W, 3.7, 3.7, .8, 0, 40.4, 0, 16); k.cyl(W, 2, 2.1, 4.4, 0, 41.2, 0, 12); k.dome(W, 2.3, 0, 45.6, 0, 1.25, 14); k.cone(M.gold, .3, 2.2, 0, 48.4, 0);
-    c.circ(0, 0, 7.3); c.clear(24, 24);
+    c.circ(0, 0, 7.3); }); c.later(k => shaheedMinar(k)); c.zone(24, 24); c.clear(24, 24);
   });
 
   // ───────── Eden Gardens
