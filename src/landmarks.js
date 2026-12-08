@@ -8,6 +8,7 @@ import { buildMetro } from './metro.js';
 import { buildQuest } from './quest.js';
 import { gardenMats, victoriaGrounds, victoriaTerrace, angel, queen, lion } from './gardens.js';
 import { victoriaHall } from './real/victoria.js';
+import { howrahBridge } from './real/howrah.js';
 
 export const LM = [];      // discoverable places {n, bn, x, z, r}
 export const clears = [];  // keep-out rectangles for filler buildings
@@ -402,6 +403,7 @@ export function buildLandmarks(scene) {
 
   // ───────── Howrah Bridge (Rabindra Setu) — walkable, dead end at the Howrah side
   site('Howrah Bridge', 'হাওড়া ব্রিজ', [B.x, B.z], B.ry, 130, (k, c) => {
+    c.ghost((k, c) => { // the old bridge (rebuilt in real/howrah.js)
     const St = M.steel, h = a => a <= 45 ? 12 + 48 * Math.pow(a / 45, 1.3) : a >= 250 ? 12 + 48 * Math.pow((295 - a) / 45, 1.3) : 26 + 34 * Math.pow(Math.abs((a - 147.5) / 102.5), 1.7);
     const nodes = [0, 11.25, 22.5, 33.75]; for (let i = 0; i <= 20; i++) nodes.push(45 + 10.25 * i); nodes.push(261.25, 272.5, 283.75, 295);
     for (let i = 0; i < nodes.length; i++) {
@@ -427,6 +429,7 @@ export function buildLandmarks(scene) {
     k.box(M.yellow, .7, 1.3, 22, B.end + 2, .2, 0); for (let i = -4; i <= 4; i++) k.box(M.dark, .74, 1.34, 1.1, B.end + 2, .2, i * 2.4);
     k.sign('হাওড়া — রাস্তা বন্ধ\nHOWRAH SIDE · COMING SOON', 12, 3, B.end + 1.5, 3.4, 0, -PI / 2, '#f2c118', '#141414');
     k.sign('RABINDRA SETU · হাওড়া ব্রিজ · 1943', 12, 1.6, -1.6, 10.4, 0, -PI / 2, '#f1ecdc', '#3a2a1a');
+    }); c.later(k => howrahBridge(k, B)); c.zone(340, 26, 167.5, 0);
     c.clear(70, 44, 20, 0);
   });
   // Howrah Station across the river (scenery)

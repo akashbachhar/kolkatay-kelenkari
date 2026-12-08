@@ -82,10 +82,6 @@ copied from three.js (Basis Universal, Apache-2.0).
 | `tex/sandstone_col_512.ktx2` | https://polyhaven.com/a/large_sandstone_blocks | CC0 1.0 | "Large Sandstone Blocks" by Rob Tuytel; 3.00 m tile; sandstone blocks: plinths and steps; phone size |
 | `tex/sandstone_nrm_512.ktx2` | https://polyhaven.com/a/large_sandstone_blocks | CC0 1.0 | "Large Sandstone Blocks" by Rob Tuytel; 3.00 m tile; sandstone blocks: plinths and steps |
 | `tex/sandstone_rgh_1k.ktx2` | https://polyhaven.com/a/large_sandstone_blocks | CC0 1.0 | "Large Sandstone Blocks" by Rob Tuytel; 3.00 m tile; sandstone blocks: plinths and steps |
-| `tex/steel_col_1k.ktx2` | https://polyhaven.com/a/metal_plate | CC0 1.0 | "Metal Plate" by Rob Tuytel; 0.50 m tile; painted steel plate: Howrah Bridge |
-| `tex/steel_col_512.ktx2` | https://polyhaven.com/a/metal_plate | CC0 1.0 | "Metal Plate" by Rob Tuytel; 0.50 m tile; painted steel plate: Howrah Bridge; phone size |
-| `tex/steel_nrm_512.ktx2` | https://polyhaven.com/a/metal_plate | CC0 1.0 | "Metal Plate" by Rob Tuytel; 0.50 m tile; painted steel plate: Howrah Bridge |
-| `tex/steel_rgh_1k.ktx2` | https://polyhaven.com/a/metal_plate | CC0 1.0 | "Metal Plate" by Rob Tuytel; 0.50 m tile; painted steel plate: Howrah Bridge |
 | `tex/tiles_col_1k.ktx2` | https://polyhaven.com/a/clay_roof_tiles | CC0 1.0 | "Clay Roof Tiles" by Amal Kumar; 4.00 m tile; clay roof tiles |
 | `tex/tiles_col_512.ktx2` | https://polyhaven.com/a/clay_roof_tiles | CC0 1.0 | "Clay Roof Tiles" by Amal Kumar; 4.00 m tile; clay roof tiles; phone size |
 | `tex/tiles_nrm_512.ktx2` | https://polyhaven.com/a/clay_roof_tiles | CC0 1.0 | "Clay Roof Tiles" by Amal Kumar; 4.00 m tile; clay roof tiles |

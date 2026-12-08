@@ -6,7 +6,7 @@ import { TILE } from '../assets.js';
 // walls with real arched openings, turned balustrades, domes from a profile, Indian chhatris and finials. Every helper takes the
 // Kit to add to and works in the landmark's own frame (+z out of its front). D is the level of detail: 1 near, 0 far.
 
-// ── materials: the real CC0 sets (marble, steel, sandstone, roof tiles) when they loaded, plain colours when not
+// ── materials: the real CC0 sets (marble, sandstone, roof tiles; plaster's relief for painted steel) when they loaded, plain colours when not
 const RM = {};
 export function rmat(name) {
   if (RM[name]) return RM[name];
@@ -15,8 +15,8 @@ export function rmat(name) {
     marble: () => wallPatch(m('#f4f2ee', { roughness: .42 }), { set: S?.marble, tile: TILE.marble * 2.2, mode: 'detail', k: .45, ns: .5, grime: .28 }), // Makrana marble: white, its veining and relief only, a little weathered
     marbleW: () => wallPatch(m('#fbfaf7', { roughness: .38 }), { set: S?.marble, tile: TILE.marble * 2.2, mode: 'detail', k: .35, ns: .4, grime: .1 }), // its carved, cleaner parts
     marbleIn: () => m('#e9e2d4', { roughness: .6 }), // the shadowed insides of openings
-    steel: () => wallPatch(m('#b9c0c4', { roughness: .55, metalness: .55 }), { set: S?.steel, tile: TILE.steel * 3, mode: 'full', gain: 1.25, grime: .25 }), // painted bridge steel
-    steelD: () => wallPatch(m('#8a9296', { roughness: .6, metalness: .5 }), { set: S?.steel, tile: TILE.steel * 3, mode: 'full', gain: 1.1, grime: .3 }),
+    steel: () => wallPatch(m('#959da0', { roughness: .62, metalness: .2 }), { set: S?.plaster, tile: 3, mode: 'detail', k: .25, ns: .3, grime: .45 }), // steel in silver-grey paint, weathered
+    steelD: () => wallPatch(m('#7c8487', { roughness: .66, metalness: .2 }), { set: S?.plaster, tile: 3, mode: 'detail', k: .25, ns: .3, grime: .5 }),
     sandstone: () => wallPatch(m('#efe0c8'), { set: S?.sandstone, tile: TILE.sandstone, mode: 'full', gain: 1.05, grime: .4 }),
     tiles: () => wallPatch(m('#e8b9a0', { side: THREE.DoubleSide }), { set: S?.tiles, tile: TILE.tiles, mode: 'full', grime: .3 }),
     bronze: () => m('#5a4a30', { metalness: .75, roughness: .38 }),
