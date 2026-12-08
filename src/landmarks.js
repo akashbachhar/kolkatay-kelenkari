@@ -23,6 +23,7 @@ import { jorasanko } from './real/jorasanko.js';
 import { tipuMosque } from './real/tipu.js';
 import { grandHotel } from './real/grand.js';
 import { sealdahStation } from './real/sealdah.js';
+import { albertHall } from './real/coffee.js';
 
 export const LM = [];      // discoverable places {n, bn, x, z, r}
 export const clears = [];  // keep-out rectangles for filler buildings
@@ -278,7 +279,8 @@ export function buildLandmarks(scene) {
   // ───────── College Street: Coffee House, Presidency, University, Medical College, College Square
   site('Indian Coffee House', 'ইন্ডিয়ান কফি হাউস', ll(22.5762, 88.3645), -PI / 2, 40, (k, c) => {
     c.clear(36, 30); const W = M.cream, Z = 12; // Albert Hall: three weathered storeys, bookshops below, the coffee house up the stairs
-    k.box(W, 30, 14.6, 24, 0, 0, 0); k.box(M.white, 31, .6, 25, 0, 14.6, 0); k.box(W, 30, 1.2, .6, 0, 15.2, Z - .3); k.box(W, 10, 2.4, .7, 0, 15.2, Z - .3); k.box(M.white, 11, .4, 1, 0, 17.6, Z - .3);
+    c.ghost(k => { k.box(W, 30, 14.6, 24, 0, 0, 0); k.box(M.white, 31, .6, 25, 0, 14.6, 0); k.box(W, 30, 1.2, .6, 0, 15.2, Z - .3); k.box(W, 10, 2.4, .7, 0, 15.2, Z - .3); k.box(M.white, 11, .4, 1, 0, 17.6, Z - .3); }); // the old hall (rebuilt in real/coffee.js; the bookshops stay)
+    c.later(k => albertHall(k));
     k.sign('ALBERT HALL · 1876', 8, 1.1, 0, 16.5, Z + .1, 0, '#e6d6ad', '#5a2a1a');
     const names = ['বইঘর', 'পুস্তক বিপণি', 'BOOK STALL', 'দে বুক স্টোর', 'পাঠ্যপুস্তক', 'OLD & RARE BOOKS'], bg = ['#1f4e8c', '#b3261e', '#f2c118', '#1d6b46', '#5a2d82', '#f4f1e8'];
     for (let i = 0; i < 6; i++) { // six bookshops flanking the stair door
@@ -289,15 +291,16 @@ export function buildLandmarks(scene) {
     }
     k.box(M.dark, 3.2, 3.9, .4, 0, 0, Z); k.box(M.stone, 3.6, .25, 1.2, 0, 0, Z + .6); k.box(M.stone, 3.6, .5, .6, 0, 0, Z + .3);
     k.sign('INDIAN COFFEE HOUSE\nইন্ডিয়ান কফি হাউস · इंडियन कॉफी हाउस', 10, 1.9, 0, 5.75, Z + 1.95, 0, '#f6f2e6', '#b3261e');
+    c.ghost((k, c) => { // the old balconies, windows and bands
     for (const y of [4.8, 9.6]) { // iron-railed balconies and tall shuttered windows
       k.box(M.white, 30.6, .3, 1.9, 0, y - .3, Z + .9); k.box(M.dark, 30.4, .07, .07, 0, y + 1, Z + 1.8); k.box(M.dark, 30.4, .05, .05, 0, y + .5, Z + 1.8); k.wins(M.dark, -15.2, Z + 1.8, 15.2, Z + 1.8, 60, .05, 1, y, .05);
       k.wins(M.dark, -13.5, Z + .05, 13.5, Z + .05, 9, 1.5, 3.3, y); k.wins(M.green, -14.55, Z + .12, 12.45, Z + .12, 9, .72, 2.5, y, .1); k.wins(M.green, -12.45, Z + .12, 14.55, Z + .12, 9, .72, 2.5, y, .1);
       for (const s of [-1, 1]) { k.wins(M.dark, s * 15.05, -10, s * 15.05, 10, 6, 1.4, 3, y); k.wins(M.green, s * 15.1, -11, s * 15.1, 9, 6, .7, 2.4, y, .1); }
     }
     for (let i = 0; i <= 9; i++) k.box(M.white, .4, 9.8, .22, -13.5 + i * 3, 4.6, Z + .05);
-    k.box(M.white, 30.4, .45, .5, 0, 4.1, Z + .1); k.box(M.white, 30.4, .45, .5, 0, 9, Z + .1); k.box(M.white, 30.6, .5, .6, 0, 13.9, Z + .1);
+    k.box(M.white, 30.4, .45, .5, 0, 4.1, Z + .1); k.box(M.white, 30.4, .45, .5, 0, 9, Z + .1); k.box(M.white, 30.6, .5, .6, 0, 13.9, Z + .1); });
     c.person(-1.2, Z + 2.6, PI); c.person(1.4, Z + 3, 2.6, true); c.person(6, Z + 2.8, PI); c.person(-8, Z + 2.9, PI, true);
-    c.box(0, .9, 30, 26.4);
+    c.ghost((k, c) => c.box(0, .9, 30, 26.4)); c.zone(32, 26);
   });
   const college = (n, bn, lat, lon, w, txt, cn, mat) => site(n, bn, ll(lat, lon), PI / 2, 45, (k, c) => {
     c.clear(w + 8, 52, 0, 10);
