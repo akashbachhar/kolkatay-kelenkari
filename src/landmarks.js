@@ -28,6 +28,7 @@ import { collegeSquare, lalDighiTank } from './real/tank.js';
 import { kcDas } from './real/kcdas.js';
 import { fortWilliam } from './real/fort.js';
 import { collegeHall } from './real/colleges.js';
+import { parkStreetGate } from './real/parkst.js';
 
 export const LM = [];      // discoverable places {n, bn, x, z, r}
 export const clears = [];  // keep-out rectangles for filler buildings
@@ -450,8 +451,8 @@ export function buildLandmarks(scene) {
   // ───────── Park Street gateway
   { const a = ll(22.5545, 88.3508), b = ll(22.551, 88.3575), L = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / L, tz = (b[1] - a[1]) / L;
     site('Park Street', 'পার্ক স্ট্রিট', [a[0] + tx * 34, a[1] + tz * 34], Math.atan2(-tx, -tz), 60, (k, c) => {
-      for (const s of [-1, 1]) { k.cyl(M.steel, .25, .3, 8, s * 10.5, 0, 0, 8); c.circ(s * 10.5, 0, .4, 8); }
-      k.box(M.steel, 21.5, .3, .3, 0, 7.9, 0); k.sign('PARK STREET · পার্ক স্ট্রিট', 16, 1.8, 0, 6.8, .2, 0, '#12356b', '#fff'); k.sign('PARK STREET · পার্ক স্ট্রিট', 16, 1.8, 0, 6.8, -.2, PI, '#12356b', '#fff');
+      c.ghost((k, c) => { for (const s of [-1, 1]) { k.cyl(M.steel, .25, .3, 8, s * 10.5, 0, 0, 8); c.circ(s * 10.5, 0, .4, 8); } k.box(M.steel, 21.5, .3, .3, 0, 7.9, 0); }); // the old poles (rebuilt in real/parkst.js)
+      c.later(k => parkStreetGate(k)); k.sign('PARK STREET · পার্ক স্ট্রিট', 16, 1.8, 0, 6.8, .2, 0, '#12356b', '#fff'); k.sign('PARK STREET · পার্ক স্ট্রিট', 16, 1.8, 0, 6.8, -.2, PI, '#12356b', '#fff');
     }); }
 
   // ───────── Howrah Bridge (Rabindra Setu) — walkable, dead end at the Howrah side
