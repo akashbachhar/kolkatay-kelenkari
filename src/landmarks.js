@@ -18,6 +18,7 @@ import { edenGardens } from './real/eden.js';
 import { marblePalace } from './real/marble.js';
 import { rajBhavan } from './real/rajbhavan.js';
 import { prinsepMemorial } from './real/prinsep.js';
+import { newMarket } from './real/newmarket.js';
 
 export const LM = [];      // discoverable places {n, bn, x, z, r}
 export const clears = [];  // keep-out rectangles for filler buildings
@@ -173,15 +174,16 @@ export function buildLandmarks(scene) {
   // ───────── New Market (S.S. Hogg Market)
   site('New Market', 'নিউ মার্কেট', ll(22.5611, 88.3534), 0, 60, (k, c) => {
     c.clear(74, 62, 0, 6); const Bk = M.brick;
+    c.ghost((k, c) => { // the old market and clock tower (rebuilt in real/newmarket.js)
     k.box(Bk, 64, 10, 36, 0, 0, 0); k.prism(M.roofR, 64, 20, 0, 10, 0); k.box(M.cream, 64.6, .8, 36.6, 0, 6.6, 0); k.box(M.cream, 64.6, .6, 36.6, 0, 9.7, 0);
     for (const x of [-22, 0]) { k.box(Bk, 12, 15, 3, x, 0, 18.5); k.prism(M.roofR, 3.4, 8.5, x, 15, 18.5, false); k.box(M.dark, 5, 7, .4, x, 0, 20.1); k.box(M.cream, 2.4, 2.4, .3, x, 10.5, 20.1); }
     k.wins(M.dark, -32, 18.05, 14, 18.05, 11, 2.6, 4.6, .4); k.wins(M.cream, -32, 18.1, 14, 18.1, 11, 1.4, 1.6, 7.2);
     k.box(Bk, 7.5, 27, 7.5, 24, 0, 19); k.box(M.cream, 8.3, .8, 8.3, 24, 18, 19); k.box(M.cream, 8.3, .8, 8.3, 24, 27, 19); k.pyr(M.roofR, 8.6, 8, 24, 27.8, 19);
     k.clock(4.2, 24, 22.6, 22.8, 0); k.clock(4.2, 27.8, 22.6, 19, PI / 2); k.clock(4.2, 20.2, 22.6, 19, -PI / 2);
+    c.box(0, 0, 64, 39); c.box(24, 19, 7.5, 7.5); }); c.later(k => newMarket(k)); c.zone(70, 46, 0, 0);
     for (let x = -30; x <= 16; x += 5.6) stall(k, c, x, 25.5, 0); for (let x = -34; x <= 34; x += 6.2) if (Math.abs(x) > 4) stall(k, c, x, 36.5, PI);
     for (let i = 0; i < 14; i++) c.person(rr(-32, 30), rr(28, 34), rr(0, 6), R() < .55);
-    k.sign('S. S. HOGG MARKET\nনিউ মার্কেট · 1874', 12, 2.4, -11, 6, 20.3, 0, '#f1ecdc', '#7a1f1a');
-    c.box(0, 0, 64, 39); c.box(24, 19, 7.5, 7.5);
+    k.sign('S. S. HOGG MARKET · নিউ মার্কেট · 1874', 10, 1.2, -11, 5.95, 18.2, 0, '#f1ecdc', '#7a1f1a');
   });
 
   // ───────── Shaheed Minar
