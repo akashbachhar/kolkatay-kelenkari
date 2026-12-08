@@ -20,6 +20,7 @@ import { rajBhavan } from './real/rajbhavan.js';
 import { prinsepMemorial } from './real/prinsep.js';
 import { newMarket } from './real/newmarket.js';
 import { jorasanko } from './real/jorasanko.js';
+import { tipuMosque } from './real/tipu.js';
 
 export const LM = [];      // discoverable places {n, bn, x, z, r}
 export const clears = [];  // keep-out rectangles for filler buildings
@@ -414,10 +415,12 @@ export function buildLandmarks(scene) {
   });
   site('Tipu Sultan Mosque', 'টিপু সুলতান মসজিদ', ll(22.5639, 88.3518), -PI / 2, 35, (k, c) => {
     c.clear(30, 28); const W = M.white;
+    c.ghost((k, c) => { // the old mosque (rebuilt in real/tipu.js)
     k.box(W, 24, 8, 18, 0, 0, 0); k.box(M.domeG, 24.6, .6, 18.6, 0, 8, 0); k.wins(M.dark, -10.5, 9.05, 10.5, 9.05, 5, 2.6, 5, .6); k.wins(M.domeG, -10.5, 9.1, 10.5, 9.1, 5, 3.2, .5, 5.8);
     for (let i = 0; i < 5; i++) for (const z of [-4.5, 4.5]) k.dome(M.domeG, 2, -9 + i * 4.5, 8.6, z, 1.15, 10);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { k.cyl(W, .9, 1, 15, sx * 12, 0, sz * 9, 8); k.cyl(M.domeG, 1.4, .9, .6, sx * 12, 11, sz * 9, 8); k.dome(M.domeG, 1.1, sx * 12, 15, sz * 9, 1.5, 8); }
-    k.sign('টিপু সুলতান মসজিদ', 7, 1, 0, 9.3, 9.4, 0, '#0f3d2e', '#f1e2b0'); c.box(0, 0, 25, 19);
+    c.box(0, 0, 25, 19); }); c.later(k => tipuMosque(k)); c.zone(30, 24);
+    k.sign('টিপু সুলতান মসজিদ', 4, .8, 0, 7.6, 9.32, 0, '#0f3d2e', '#f1e2b0');
   });
   LM.push({ n: 'Maidan', bn: 'ময়দান', x: ll(22.556, 88.3468)[0], z: ll(22.556, 88.3468)[1], r: 90 });
 
