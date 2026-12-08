@@ -24,6 +24,7 @@ import { tipuMosque } from './real/tipu.js';
 import { grandHotel } from './real/grand.js';
 import { sealdahStation } from './real/sealdah.js';
 import { albertHall } from './real/coffee.js';
+import { collegeSquare, lalDighiTank } from './real/tank.js';
 
 export const LM = [];      // discoverable places {n, bn, x, z, r}
 export const clears = [];  // keep-out rectangles for filler buildings
@@ -247,9 +248,10 @@ export function buildLandmarks(scene) {
     }); c.later(k => writersBuilding(k)); c.zone(124, 34, 0, 3);
   });
   site('Lal Dighi', 'লালদীঘি', ll(22.5724, 88.3496), 0, 45, (k, c) => {
-    c.clear(66, 66); k.box(M.stone, 60, .35, 60, 0, 0, 0); k.box(M.pond, 54, .4, 54, 0, 0, 0);
+    c.clear(66, 66);
+    c.ghost((k, c) => { k.box(M.stone, 60, .35, 60, 0, 0, 0); k.box(M.pond, 54, .4, 54, 0, 0, 0); // the old tank (rebuilt in real/tank.js)
     for (const s of [-1, 1]) { k.box(M.steel, 60, .1, .1, 0, 1.1, s * 30); k.box(M.steel, .1, .1, 60, s * 30, 1.1, 0); }
-    c.box(0, 0, 60, 60, 1.5);
+    c.box(0, 0, 60, 60, 1.5); }); c.later(k => lalDighiTank(k)); c.zone(62, 62);
   });
   site('General Post Office', 'জি.পি.ও.', ll(22.5723, 88.3471), PI / 2, 55, (k, c) => {
     c.clear(60, 64, 0, 6); c.ghost((k, c) => { const W = M.white;
@@ -313,9 +315,11 @@ export function buildLandmarks(scene) {
   college('University of Calcutta', 'কলকাতা বিশ্ববিদ্যালয়', 22.5751, 88.3622, 52, 'UNIVERSITY OF CALCUTTA\nকলকাতা বিশ্ববিদ্যালয়', 8, M.white);
   college('Medical College', 'মেডিক্যাল কলেজ', 22.5734, 88.3618, 62, 'MEDICAL COLLEGE, KOLKATA\nমেডিক্যাল কলেজ', 6, M.white);
   site('College Square', 'কলেজ স্কোয়ার', ll(22.5746, 88.365), 0, 45, (k, c) => {
-    c.clear(54, 78); k.box(M.stone, 48, .35, 72, 0, 0, 0); k.box(M.pond, 40, .4, 62, 0, 0, 0);
+    c.clear(54, 78);
+    c.ghost((k, c) => { k.box(M.stone, 48, .35, 72, 0, 0, 0); k.box(M.pond, 40, .4, 62, 0, 0, 0); // the old tank (rebuilt in real/tank.js)
     for (const s of [-1, 1]) { k.box(M.steel, 40, .1, .1, 0, 1, s * 31); k.box(M.steel, .1, .1, 62, s * 20, 1, 0); }
-    c.box(0, 0, 41, 63, 1.5); ringTrees(c, 54, 78, 13, .9);
+    c.box(0, 0, 41, 63, 1.5); }); c.later(k => collegeSquare(k)); c.zone(50, 74);
+    k.sign('কলেজ স্কোয়ার সুইমিং ক্লাব', 3, .7, 0, 2.35, 31.55, 0, '#3d82c4', '#fff'); ringTrees(c, 54, 78, 13, .9);
   });
 
   // ───────── Sealdah Station
