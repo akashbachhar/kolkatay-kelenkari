@@ -10,7 +10,7 @@ let ktx = null;
 const loader = renderer => ktx || (ktx = new KTX2Loader().setTranscoderPath(ASSETS + 'basis/').detectSupport(renderer));
 
 // ground and wall surfaces: one tile of each is this many metres across (from Poly Haven's measurements)
-export const TILE = { asphalt: 3, paving: 1.83, ground: 2.51, grass: 2, ghat: 2, plaster: 1.8, brick: 2.5, redox: 2, tin: 2 };
+export const TILE = { asphalt: 3, paving: 1.83, ground: 2.51, grass: 2, ghat: 2, plaster: 1.8, brick: 2.5, redox: 2, tin: 2, marble: 1.5, steel: .5, sandstone: 3, tiles: 4 };
 // desktops: 1k colour, 512 normal map, 1k roughness. Phones: 512 colour only
 export async function loadSurfaces(renderer, lite) {
   const L = loader(renderer), one = async (n, k, r) => { const t = await L.loadAsync(`${ASSETS}tex/${n}_${k}_${r}.ktx2`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = lite ? 4 : 8; return t; };

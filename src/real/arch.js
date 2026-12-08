@@ -1,0 +1,160 @@
+import * as THREE from 'three';
+import { Kit, M, T, PI, wallPatch, isLite } from '../kit.js';
+import { TILE } from '../assets.js';
+
+// Architecture for the rebuilt landmarks (src/real/): mouldings run along walls, columns turned on a lathe with bases and capitals,
+// walls with real arched openings, turned balustrades, domes from a profile, Indian chhatris and finials. Every helper takes the
+// Kit to add to and works in the landmark's own frame (+z out of its front). D is the level of detail: 1 near, 0 far.
+
+// ── materials: the real CC0 sets (marble, steel, sandstone, roof tiles) when they loaded, plain colours when not
+const RM = {};
+export function rmat(name) {
+  if (RM[name]) return RM[name];
+  const S = T.S, m = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .8, ...o });
+  const mk = {
+    marble: () => wallPatch(m('#f4f2ee', { roughness: .42 }), { set: S?.marble, tile: TILE.marble * 2.2, mode: 'detail', k: .45, ns: .5, grime: .28 }), // Makrana marble: white, its veining and relief only, a little weathered
+    marbleW: () => wallPatch(m('#fbfaf7', { roughness: .38 }), { set: S?.marble, tile: TILE.marble * 2.2, mode: 'detail', k: .35, ns: .4, grime: .1 }), // its carved, cleaner parts
+    marbleIn: () => m('#e9e2d4', { roughness: .6 }), // the shadowed insides of openings
+    steel: () => wallPatch(m('#b9c0c4', { roughness: .55, metalness: .55 }), { set: S?.steel, tile: TILE.steel * 3, mode: 'full', gain: 1.25, grime: .25 }), // painted bridge steel
+    steelD: () => wallPatch(m('#8a9296', { roughness: .6, metalness: .5 }), { set: S?.steel, tile: TILE.steel * 3, mode: 'full', gain: 1.1, grime: .3 }),
+    sandstone: () => wallPatch(m('#efe0c8'), { set: S?.sandstone, tile: TILE.sandstone, mode: 'full', gain: 1.05, grime: .4 }),
+    tiles: () => wallPatch(m('#e8b9a0', { side: THREE.DoubleSide }), { set: S?.tiles, tile: TILE.tiles, mode: 'full', grime: .3 }),
+    bronze: () => m('#5a4a30', { metalness: .75, roughness: .38 }),
+    glassD: () => m('#20262b', { metalness: .6, roughness: .12 }), // window glass in a dark room
+    void: () => m('#141210', { roughness: 1 }), // deep shadow behind an opening
+  };
+  return RM[name] = mk[name]();
+}
+
+// ── one landmark, two levels of detail: build(kit, D) is called for the near version (with colliders) and the far one, which is
+// drawn past `far` metres (phones nearer). Both go into a THREE.LOD among the site's extras
+export function lod(k, build, far = 320) {
+  const near = new Kit(); near.cl = k.cl; build(near, 1);
+  const lo = new Kit(); build(lo, 0);
+  const L = new THREE.LOD(); L.addLevel(near.build(), 0); L.addLevel(lo.build(!isLite()), isLite() ? far * .6 : far); k.extras.push(L); return L;
+}
+
+// ── mouldings: a profile [[out, up], …] (from the wall face, starting and ending on it) run along a wall from a to b at height y.
+// The wall face is on the line a→b and the moulding stands out to its right (a → b with the outside on your right)
+export function mould(k, mat, prof, a, b, y, ext = 0) {
+  const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); if (L < .01) return;
+  const sh = new THREE.Shape(); sh.moveTo(0, prof[0][1]); for (const [u, v] of prof) sh.lineTo(u, v); sh.lineTo(0, prof[prof.length - 1][1]);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: L + 2 * ext, bevelEnabled: false, curveSegments: 3 }).translate(0, 0, -(L + 2 * ext) / 2);
+  k.add(mat, g, (a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2, Math.atan2(dx, dz));
+}
+// a moulding round a w × d rectangle centred on (cx, cz), standing out from all four faces, corners overlapped
+export function ring(k, mat, prof, w, d, cx, cz, y) {
+  const e = Math.max(...prof.map(p => p[0])), x0 = cx - w / 2, x1 = cx + w / 2, z0 = cz - d / 2, z1 = cz + d / 2;
+  mould(k, mat, prof, [x1, z1], [x0, z1], y, e); mould(k, mat, prof, [x1, z0], [x1, z1], y, e); mould(k, mat, prof, [x0, z0], [x1, z0], y, e); mould(k, mat, prof, [x0, z1], [x0, z0], y, e);
+}
+// stock profiles (metres): a full classical cornice, a plain string course, a plinth's base, a sill
+export const PROF = {
+  cornice: s => [[0, 0], [.12 * s, 0], [.12 * s, .1 * s], [.2 * s, .14 * s], [.22 * s, .26 * s], [.55 * s, .32 * s], [.6 * s, .45 * s], [.75 * s, .5 * s], [.8 * s, .62 * s], [0, .62 * s]],
+  course: s => [[0, 0], [.1 * s, 0], [.14 * s, .05 * s], [.14 * s, .16 * s], [.08 * s, .2 * s], [0, .2 * s]],
+  base: s => [[0, 0], [.3 * s, 0], [.3 * s, .25 * s], [.2 * s, .32 * s], [.16 * s, .45 * s], [0, .5 * s]],
+  sill: s => [[0, 0], [.08 * s, -.02], [.16 * s, .04 * s], [.16 * s, .1 * s], [0, .12 * s]],
+};
+
+// ── columns: a lathed shaft with entasis, an Attic base, a capital (doric, ionic, corinthian); radius r at the foot, h tall overall
+export function column(k, mat, x, z, y0, h, r, order = 'ionic', D = 1) {
+  const seg = D ? 14 : 7, bh = r * .9, ch = order === 'corinthian' ? r * 2.4 : order === 'ionic' ? r * .9 : r * .7, sh = h - bh - ch;
+  const shaft = []; for (let i = 0; i <= (D ? 6 : 2); i++) { const t = i / (D ? 6 : 2); shaft.push(new THREE.Vector2(r * (1 - .16 * t * t), bh + sh * t)); }
+  k.add(mat, new THREE.LatheGeometry(shaft, seg), x, y0, z);
+  if (D) { const base = [[r * 1.42, 0], [r * 1.42, r * .22], [r * 1.3, r * .3], [r * 1.36, r * .44], [r * 1.12, r * .58], [r * 1.2, r * .72], [r * 1.02, r * .9]].map(p => new THREE.Vector2(...p)); k.add(mat, new THREE.LatheGeometry(base, seg), x, y0, z); }
+  else k.cyl(mat, r * 1.35, r * 1.4, bh, x, y0, z, 8);
+  const yc = y0 + bh + sh, rt = r * .84;
+  if (order === 'corinthian') { // a bell of acanthus: two rings of leaves curling out, then the abacus
+    k.add(mat, new THREE.LatheGeometry([[rt, 0], [rt * 1.05, ch * .3], [rt * 1.3, ch * .62], [rt * 1.55, ch * .82], [rt * .6, ch * .84]].map(p => new THREE.Vector2(...p)), seg), x, yc, z);
+    if (D) for (let i = 0; i < 8; i++) { const a = i * PI / 4; for (const [lv, ls] of [[.18, .55], [.45, .75]]) k.add(mat, new THREE.SphereGeometry(r * .32, 5, 4).scale(1, ls * 2.2, .6), x + Math.cos(a + lv) * rt * 1.12, yc + ch * lv + r * .25, z + Math.sin(a + lv) * rt * 1.12, -(a + lv) + PI / 2); }
+    k.box(mat, rt * 3.4, ch * .16, rt * 3.4, x, yc + ch * .84, z);
+  } else if (order === 'ionic') { // echinus, abacus and the two volutes
+    k.cyl(mat, rt * 1.25, rt, ch * .35, x, yc, z, seg); k.box(mat, rt * 2.9, ch * .2, rt * 2.6, x, yc + ch * .8, z);
+    for (const s of [-1, 1]) k.add(mat, new THREE.CylinderGeometry(ch * .42, ch * .42, rt * 2.3, D ? 12 : 6).rotateX(PI / 2), x + s * rt * 1.3, yc + ch * .5, z);
+    k.box(mat, rt * 2.6, ch * .3, rt * 2.2, x, yc + ch * .35, z);
+  } else { k.cyl(mat, rt * 1.4, rt, ch * .5, x, yc, z, seg); k.box(mat, rt * 3, ch * .5, rt * 3, x, yc + ch * .5, z); }
+}
+// a row of columns from a to b (n of them), paired if pair > 0 (the gap inside each pair)
+export function colonnade(k, mat, a, b, n, y0, h, r, order, D, pair = 0) {
+  for (let i = 0; i < n; i++) { const t = n > 1 ? i / (n - 1) : .5, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t;
+    if (pair) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L; for (const s of [-.5, .5]) column(k, mat, x + ux * pair * s, z + uz * pair * s, y0, h, r, order, D); }
+    else column(k, mat, x, z, y0, h, r, order, D); }
+}
+// an entablature over columns: architrave, frieze, cornice, w long (along x), centred at (x, z), its face dep out from z
+export function entab(k, mat, w, x, z, y, s, dep = 0) {
+  k.box(mat, w, .45 * s, .9 * s + dep, x, y, z); k.box(mat, w + .1 * s, .55 * s, .8 * s + dep, x, y + .45 * s, z);
+  mould(k, mat, PROF.cornice(s * .9), [x + w / 2, z + (.8 * s + dep) / 2], [x - w / 2, z + (.8 * s + dep) / 2], y + 1 * s, .5 * s);
+}
+
+// ── a wall with arched (or square) openings, cut right through: w wide, h tall, t thick, its face at z (local +z out), centred on x.
+// open: [{ x, w, h, y, arch }] in the wall's own coordinates (x from the wall's centre, y from its foot). back: what is seen through
+// them, set `deep` metres behind the face (glass, a dark room). Rotated by ry about its centre
+export function archWall(k, mat, w, h, t, x, y, z, ry = 0, open = [], back = null, deep = .6, D = 1) {
+  const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w / 2, h); s.lineTo(-w / 2, h); s.lineTo(-w / 2, 0);
+  for (const o of open) { const p = new THREE.Path(), r = o.w / 2, top = o.y + o.h, spring = o.arch === false ? top : top - r;
+    p.moveTo(o.x - r, o.y); p.lineTo(o.x - r, spring);
+    if (o.arch === false) p.lineTo(o.x + r, top); else p.absarc(o.x, spring, r, PI, 0, true);
+    p.lineTo(o.x + r, o.y); p.lineTo(o.x - r, o.y); s.holes.push(p); }
+  const g = new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false, curveSegments: D ? 10 : 4 }).translate(0, 0, -t);
+  const c = Math.cos(ry), sn = Math.sin(ry), at = (lx, lz) => [x + lx * c + lz * sn, z - lx * sn + lz * c];
+  k.add(mat, g, x, y, z, ry);
+  if (back) for (const o of open) { const [bx, bz] = at(o.x, -deep), hh = o.arch === false ? o.h : o.h - o.w / 2;
+    k.add(back, new THREE.PlaneGeometry(o.w, hh), bx, y + o.y + hh / 2, bz, ry);
+    if (o.arch !== false) k.add(back, new THREE.CircleGeometry(o.w / 2, D ? 10 : 4, 0, PI), bx, y + o.y + hh, bz, ry); }
+}
+// arched openings in a row: n bays across w, each ow wide and oh tall from oy; returns the open list for archWall
+export const bays = (w, n, ow, oh, oy = 0, arch = true) => Array.from({ length: n }, (_, i) => ({ x: -w / 2 + w * (i + .5) / n, w: ow, h: oh, y: oy, arch }));
+
+// ── a balustrade from a to b at height y: plinth, turned balusters, handrail, a pier every `pier` metres. Far: a pierced slab
+const BAL = new Map();
+export function balustrade(k, mat, a, b, y, h = 1, D = 1, pier = 5) {
+  const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), ry = Math.atan2(dx, dz) + PI / 2, ux = dx / L, uz = dz / L, cx = (a[0] + b[0]) / 2, cz = (a[1] + b[1]) / 2;
+  k.add(mat, new THREE.BoxGeometry(L, h * .16, h * .32), cx, y + h * .08, cz, ry); k.add(mat, new THREE.BoxGeometry(L + h * .1, h * .14, h * .36), cx, y + h * .93, cz, ry);
+  const np = Math.max(1, Math.round(L / pier)); for (let i = 0; i <= np; i++) k.add(mat, new THREE.BoxGeometry(h * .34, h * 1.02, h * .36), a[0] + dx * i / np, y + h * .51, a[1] + dz * i / np, ry);
+  if (!D) { k.add(mat, new THREE.BoxGeometry(L, h * .7, h * .12), cx, y + h * .5, cz, ry); return; }
+  const key = h; if (!BAL.has(key)) BAL.set(key, [[.07, 0], [.07, .04], [.05, .07], [.1, .25], [.11, .33], [.06, .5], [.05, .54], [.08, .57], [.08, .62], [0, .62]].map(([r, v]) => new THREE.Vector2(r * h, v * h + h * .16)));
+  const sp = h * .3, n = Math.floor(L / sp), seg = isLite() ? 4 : 5;
+  for (let i = 0; i < n; i++) { const t = (i + .5) / n; k.add(mat, new THREE.LatheGeometry(BAL.get(key), seg), a[0] + dx * t, y, a[1] + dz * t); }
+}
+// balustrades round a rectangle
+export function balRing(k, mat, w, d, cx, cz, y, h = 1, D = 1, gaps = []) {
+  const x0 = cx - w / 2, x1 = cx + w / 2, z0 = cz - d / 2, z1 = cz + d / 2, cut = (a, b) => { // leave gaps [x or z centre, width, side]
+    let segs = [[a, b]]; for (const [side, c, gw] of gaps) segs = segs.flatMap(([p, q]) => { if (side !== (p[1] === q[1] ? (p[1] === z1 ? 'n' : 's') : (p[0] === x1 ? 'e' : 'w'))) return [[p, q]]; const ax = p[1] === q[1] ? 0 : 1, lo = Math.min(p[ax], q[ax]), hi = Math.max(p[ax], q[ax]); if (c - gw / 2 <= lo || c + gw / 2 >= hi) return [[p, q]]; const m1 = [...p], m2 = [...p]; m1[ax] = c - gw / 2; m2[ax] = c + gw / 2; return [[p.map((v, i) => i === ax ? lo : v), m1], [m2, p.map((v, i) => i === ax ? hi : v)]]; });
+    for (const [p, q] of segs) balustrade(k, mat, p, q, y, h, D); };
+  cut([x0, z1], [x1, z1]); cut([x0, z0], [x1, z0]); cut([x0, z0], [x0, z1]); cut([x1, z0], [x1, z1]);
+}
+
+// ── domes from a profile: 'hemi' (half sphere), 'raised' (taller, Renaissance), 'onion' (bulbous, Mughal), 'bangla' kept for later.
+// r at the base, h tall; ribs: raised ribs down it
+export function domeL(k, mat, r, h, x, y, z, kind = 'raised', D = 1, ribs = 0, ribMat = mat) {
+  const n = D ? 16 : 7, pts = [];
+  for (let i = 0; i <= n; i++) { const t = i / n, a = t * PI / 2;
+    let rr = r * Math.cos(a), yy = h * Math.sin(a);
+    if (kind === 'onion') { const bulge = 1 + .28 * Math.sin(t * PI * 1.15) ; rr = r * Math.cos(a) * bulge * (t > .82 ? (1 - (t - .82) * 3.6) : 1); }
+    pts.push(new THREE.Vector2(Math.max(0, rr), yy)); }
+  k.add(mat, new THREE.LatheGeometry(pts, D ? 40 : 14), x, y, z);
+  if (ribs && D) for (let i = 0; i < ribs; i++) { const a = i / ribs * PI * 2, rp = pts.map(p => new THREE.Vector3(Math.cos(a) * (p.x + .06 * r * .1 + .05), p.y, Math.sin(a) * (p.x + .06 * r * .1 + .05)));
+    const curve = new THREE.CatmullRomCurve3(rp.slice(0, -1)); k.add(ribMat, new THREE.TubeGeometry(curve, n, Math.max(.06, r * .012), 4), x, y, z); }
+}
+// a finial: a stack of lathed bulbs and a spike (kalash)
+export function finial(k, mat, x, y, z, s = 1, D = 1) {
+  const p = [[.0, 0], [.22, 0], [.24, .1], [.12, .2], [.3, .42], [.32, .56], [.14, .72], [.1, .8], [.2, .92], [.12, 1.04], [.05, 1.1], [.03, 1.6], [0, 1.7]].map(([a, b]) => new THREE.Vector2(a * s, b * s));
+  k.add(mat, new THREE.LatheGeometry(p, D ? 10 : 6), x, y, z);
+}
+// a chhatri: a raised domed kiosk on slender pillars, a sloping chhajja (eave), r its radius, h its pillars' height; sides 6 or 8
+export function chhatri(k, mat, x, y, z, r, h, D = 1, sides = 8, domeMat = mat, kind = 'onion', fm = M.gold) {
+  k.cyl(mat, r * 1.08, r * 1.12, r * .22, x, y, z, sides);
+  for (let i = 0; i < sides; i++) { const a = (i + .5) / sides * PI * 2; k.cyl(mat, r * .07, r * .08, h, x + Math.cos(a) * r * .88, y + r * .22, z + Math.sin(a) * r * .88, D ? 8 : 4); }
+  if (D) for (let i = 0; i < sides; i++) { const a0 = i / sides * PI * 2, a1 = (i + 1) / sides * PI * 2, ac = (a0 + a1) / 2; // little cusped arches between the pillars
+    k.add(mat, new THREE.TorusGeometry(r * .3, r * .035, 4, 8, PI), x + Math.cos(ac) * r * .88, y + r * .22 + h * .78, z + Math.sin(ac) * r * .88, -ac + PI / 2); }
+  const ye = y + r * .22 + h;
+  k.add(mat, new THREE.CylinderGeometry(r * 1.0, r * 1.38, r * .26, sides), x, ye + r * .13, z); k.cyl(mat, r * 1.4, r * 1.4, r * .05, x, ye, z, sides); // the chhajja
+  k.cyl(mat, r * .9, r * .92, r * .3, x, ye + r * .26, z, sides); domeL(k, domeMat, r * .88, r * 1.05, x, ye + r * .56, z, kind, D);
+  finial(k, fm, x, ye + r * 1.58, z, r * .45, D);
+}
+
+// ── a statue, roughly: a standing robed figure (plinth to head), for porches and rooflines
+export function figure(k, mat, x, y, z, h = 2.4, ry = 0, D = 1) {
+  const s = h / 2.4; k.add(mat, new THREE.CylinderGeometry(.28 * s, .42 * s, 1.5 * s, D ? 10 : 5), x, y + .75 * s, z, ry); // the robe
+  k.add(mat, new THREE.CylinderGeometry(.24 * s, .3 * s, .55 * s, D ? 10 : 5), x, y + 1.75 * s, z, ry); k.add(mat, new THREE.SphereGeometry(.14 * s, D ? 8 : 5, 6), x, y + 2.15 * s, z);
+  if (D) { k.add(mat, new THREE.CylinderGeometry(.06 * s, .07 * s, .7 * s, 5).rotateZ(.35), x + Math.cos(ry) * .3 * s, y + 1.55 * s, z - Math.sin(ry) * .3 * s); k.add(mat, new THREE.CylinderGeometry(.06 * s, .07 * s, .75 * s, 5).rotateZ(-.9), x - Math.cos(ry) * .35 * s, y + 1.85 * s, z + Math.sin(ry) * .35 * s); }
+}

@@ -62,6 +62,10 @@ copied from three.js (Basis Universal, Apache-2.0).
 | `tex/ground_col_512.ktx2` | https://polyhaven.com/a/grass_ground | CC0 1.0 | "Grass Ground" by Charlotte Baglioni; 2.51 m tile; open ground and river bank; phone size |
 | `tex/ground_nrm_512.ktx2` | https://polyhaven.com/a/grass_ground | CC0 1.0 | "Grass Ground" by Charlotte Baglioni; 2.51 m tile; open ground and river bank |
 | `tex/ground_rgh_1k.ktx2` | https://polyhaven.com/a/grass_ground | CC0 1.0 | "Grass Ground" by Charlotte Baglioni; 2.51 m tile; open ground and river bank |
+| `tex/marble_col_1k.ktx2` | https://polyhaven.com/a/marble_01 | CC0 1.0 | "Marble 01" by Rob Tuytel; 1.50 m tile; white marble: the Victoria Memorial, the Marble Palace |
+| `tex/marble_col_512.ktx2` | https://polyhaven.com/a/marble_01 | CC0 1.0 | "Marble 01" by Rob Tuytel; 1.50 m tile; white marble: the Victoria Memorial, the Marble Palace; phone size |
+| `tex/marble_nrm_512.ktx2` | https://polyhaven.com/a/marble_01 | CC0 1.0 | "Marble 01" by Rob Tuytel; 1.50 m tile; white marble: the Victoria Memorial, the Marble Palace |
+| `tex/marble_rgh_1k.ktx2` | https://polyhaven.com/a/marble_01 | CC0 1.0 | "Marble 01" by Rob Tuytel; 1.50 m tile; white marble: the Victoria Memorial, the Marble Palace |
 | `tex/paving_col_1k.ktx2` | https://polyhaven.com/a/concrete_tiles_02 | CC0 1.0 | "Concrete Tiles 02" by Charlotte Baglioni; 1.83 m tile; footpaths |
 | `tex/paving_col_512.ktx2` | https://polyhaven.com/a/concrete_tiles_02 | CC0 1.0 | "Concrete Tiles 02" by Charlotte Baglioni; 1.83 m tile; footpaths; phone size |
 | `tex/paving_nrm_512.ktx2` | https://polyhaven.com/a/concrete_tiles_02 | CC0 1.0 | "Concrete Tiles 02" by Charlotte Baglioni; 1.83 m tile; footpaths |
@@ -74,6 +78,18 @@ copied from three.js (Basis Universal, Apache-2.0).
 | `tex/redox_col_512.ktx2` | https://polyhaven.com/a/red_plaster_weathered | CC0 1.0 | "Red Plaster Weathered" by Amal Kumar; 2.00 m tile; red-oxide plinths and floors; phone size |
 | `tex/redox_nrm_512.ktx2` | https://polyhaven.com/a/red_plaster_weathered | CC0 1.0 | "Red Plaster Weathered" by Amal Kumar; 2.00 m tile; red-oxide plinths and floors |
 | `tex/redox_rgh_1k.ktx2` | https://polyhaven.com/a/red_plaster_weathered | CC0 1.0 | "Red Plaster Weathered" by Amal Kumar; 2.00 m tile; red-oxide plinths and floors |
+| `tex/sandstone_col_1k.ktx2` | https://polyhaven.com/a/large_sandstone_blocks | CC0 1.0 | "Large Sandstone Blocks" by Rob Tuytel; 3.00 m tile; sandstone blocks: plinths and steps |
+| `tex/sandstone_col_512.ktx2` | https://polyhaven.com/a/large_sandstone_blocks | CC0 1.0 | "Large Sandstone Blocks" by Rob Tuytel; 3.00 m tile; sandstone blocks: plinths and steps; phone size |
+| `tex/sandstone_nrm_512.ktx2` | https://polyhaven.com/a/large_sandstone_blocks | CC0 1.0 | "Large Sandstone Blocks" by Rob Tuytel; 3.00 m tile; sandstone blocks: plinths and steps |
+| `tex/sandstone_rgh_1k.ktx2` | https://polyhaven.com/a/large_sandstone_blocks | CC0 1.0 | "Large Sandstone Blocks" by Rob Tuytel; 3.00 m tile; sandstone blocks: plinths and steps |
+| `tex/steel_col_1k.ktx2` | https://polyhaven.com/a/metal_plate | CC0 1.0 | "Metal Plate" by Rob Tuytel; 0.50 m tile; painted steel plate: Howrah Bridge |
+| `tex/steel_col_512.ktx2` | https://polyhaven.com/a/metal_plate | CC0 1.0 | "Metal Plate" by Rob Tuytel; 0.50 m tile; painted steel plate: Howrah Bridge; phone size |
+| `tex/steel_nrm_512.ktx2` | https://polyhaven.com/a/metal_plate | CC0 1.0 | "Metal Plate" by Rob Tuytel; 0.50 m tile; painted steel plate: Howrah Bridge |
+| `tex/steel_rgh_1k.ktx2` | https://polyhaven.com/a/metal_plate | CC0 1.0 | "Metal Plate" by Rob Tuytel; 0.50 m tile; painted steel plate: Howrah Bridge |
+| `tex/tiles_col_1k.ktx2` | https://polyhaven.com/a/clay_roof_tiles | CC0 1.0 | "Clay Roof Tiles" by Amal Kumar; 4.00 m tile; clay roof tiles |
+| `tex/tiles_col_512.ktx2` | https://polyhaven.com/a/clay_roof_tiles | CC0 1.0 | "Clay Roof Tiles" by Amal Kumar; 4.00 m tile; clay roof tiles; phone size |
+| `tex/tiles_nrm_512.ktx2` | https://polyhaven.com/a/clay_roof_tiles | CC0 1.0 | "Clay Roof Tiles" by Amal Kumar; 4.00 m tile; clay roof tiles |
+| `tex/tiles_rgh_1k.ktx2` | https://polyhaven.com/a/clay_roof_tiles | CC0 1.0 | "Clay Roof Tiles" by Amal Kumar; 4.00 m tile; clay roof tiles |
 | `tex/tin_col_1k.ktx2` | https://polyhaven.com/a/rusty_corrugated_iron | CC0 1.0 | "Rusty Corrugated Iron" by Charlotte Baglioni; 2.00 m tile; tin sheds and roofs |
 | `tex/tin_col_512.ktx2` | https://polyhaven.com/a/rusty_corrugated_iron | CC0 1.0 | "Rusty Corrugated Iron" by Charlotte Baglioni; 2.00 m tile; tin sheds and roofs; phone size |
 | `tex/tin_nrm_512.ktx2` | https://polyhaven.com/a/rusty_corrugated_iron | CC0 1.0 | "Rusty Corrugated Iron" by Charlotte Baglioni; 2.00 m tile; tin sheds and roofs |

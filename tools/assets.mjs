@@ -235,6 +235,14 @@ const JOBS = {
     await phSet('red_plaster_weathered', 'redox', 'red-oxide plinths and floors');
     await phSet('rusty_corrugated_iron', 'tin', 'tin sheds and roofs');
   },
+  // Stage 5: the landmarks' own materials (src/real/): Makrana-like white marble, the bridges' painted steel plate, sandstone
+  // blocks for plinths and steps, clay roof tiles
+  async landmarks() {
+    await phSet('marble_01', 'marble', 'white marble: the Victoria Memorial, the Marble Palace');
+    await phSet('metal_plate', 'steel', 'painted steel plate: Howrah Bridge');
+    await phSet('large_sandstone_blocks', 'sandstone', 'sandstone blocks: plinths and steps');
+    await phSet('clay_roof_tiles', 'tiles', 'clay roof tiles');
+  },
   // Stage 1: an evening sky for reflections and ambient light
   async hdri() {
     const id = 'venice_sunset', f = await json(`https://api.polyhaven.com/files/${id}`), url = f.hdri['1k'].hdr.url;

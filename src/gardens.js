@@ -120,8 +120,9 @@ export function lion(k, x, y, z, f) {
 }
 
 // ───────── the Victoria Memorial's grounds (site frame: the hall at the origin, the north gate at z = 128)
-export function victoriaGrounds(k, c, ry) {
-  const G = gardenMats(), W = M.marble, q = rng(1901), lite = isLite(), F = G.flowers, fl = i => F[i % F.length];
+// the old hall's terrace, dome ribs and lantern columns (the hall is rebuilt in real/victoria.js; landmarks.js keeps these as a ghost)
+export function victoriaTerrace(k) {
+  const W = M.marble, lite = isLite();
   // the terrace round the hall: two broad steps, a balustrade on its edge, a grand staircase to the north door, cornices
   k.box(W, 103, .34, 73, 0, 0, 0); k.box(W, 100.6, .68, 70.6, 0, 0, 0);
   for (let i = 0; i < 6; i++) { const z1 = 42.5 - i * 1.4; k.box(W, 28, (i + 1) * .34, z1 - 34, 0, 0, (34 + z1) / 2); }
@@ -134,6 +135,9 @@ export function victoriaGrounds(k, c, ry) {
   // ribs on the great dome, columns round its lantern
   for (let i = 0; i < 16; i++) k.add(W, new THREE.TorusGeometry(13.62, .2, 4, lite ? 8 : 14, PI / 2).scale(1, 1.12, 1), 0, 36.9, 0, i * PI / 8);
   for (let i = 0; i < 8; i++) { const a = i * PI / 4; k.cyl(W, .16, .18, 3.4, Math.cos(a) * 2.75, 51.8, Math.sin(a) * 2.75, 6); }
+}
+export function victoriaGrounds(k, c, ry) {
+  const G = gardenMats(), W = M.marble, q = rng(1901), lite = isLite(), F = G.flowers, fl = i => F[i % F.length];
   // the lawns' flower beds: down both sides of the long walk, before the hall, along the cross walk, in the south garden
   for (const s of [-1, 1]) {
     for (let i = 0; i < 5; i++) bed(k, q, s * 10.5, 60 + i * 13, 4, 9, fl(i + (s > 0 ? 2 : 0)));

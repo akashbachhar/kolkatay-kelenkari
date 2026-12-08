@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { Kit, M, PI, R, rr, pick } from './kit.js';
 import { ll, bankX, BRIDGE as B, ROADS, RIVER_W, WATER_Y } from './data.js';
-import { addBox, addCirc, late } from './collide.js';
+import { addBox, addCirc, late, ghostBox, ghostCirc } from './collide.js';
 import { buildMore } from './landmarks2.js';
 import { buildNandan } from './nandan.js';
 import { buildMetro } from './metro.js';
 import { buildQuest } from './quest.js';
-import { gardenMats, victoriaGrounds, angel, queen, lion } from './gardens.js';
+import { gardenMats, victoriaGrounds, victoriaTerrace, angel, queen, lion } from './gardens.js';
+import { victoriaHall } from './real/victoria.js';
 
 export const LM = [];      // discoverable places {n, bn, x, z, r}
 export const clears = [];  // keep-out rectangles for filler buildings
@@ -16,20 +17,28 @@ export const folk = [];    // standing people: {x, z, ry, woman, pose, o}
 export const keeps = [];   // rectangles the Maidan's seeded trees are moved out of (world.js), not left out: their number is part of the sequence
 export const cuts = [];    // rectangles where a later landmark replaces the seeded houses (metro.js, quest.js): they are still drawn for, never built
 export const mapRoads = []; // streets a later landmark lays (quest.js): on the maps and named on the HUD, but not in ROADS (no traffic; the layout stays fixed)
-export const inCut =(x, z, m = 0) => cuts.some(c => { const dx = x - c.x, dz = z - c.z; return Math.abs(dx * c.c - dz * c.s) < c.hw + m && Math.abs(dx * c.s + dz * c.c) < c.hd + m; });
+export const zones = [];   // rectangles round a rebuilt landmark: the street props once set against its old walls go (props.js)
+export const inCut = (x, z, m = 0, list = cuts) => list.some(c => { const dx = x - c.x, dz = z - c.z; return Math.abs(dx * c.c - dz * c.s) < c.hw + m && Math.abs(dx * c.s + dz * c.c) < c.hd + m; });
 
 const V2 = (a) => a.map(p => new THREE.Vector2(p[0], p[1]));
 
 export function buildLandmarks(scene) {
   let lateOn = false; // a later landmark (metro.js, quest.js): its colliders wait for settle() (collide.js), its crowd's too (people.js)
+  // a rebuilt landmark (real/*.js): the old code still runs inside c.ghost(), so every random number it drew is still drawn and its people,
+  // trees and wander areas are as they were; its shapes are thrown away and its colliders are ghosts until settle(). The new model is built
+  // in c.later(), from its own random numbers, its colliders waiting for settle(). ?real=0 shows the old ones (comparisons)
+  let ghostOn = false;
   function site(n, bn, pos, ry, r, fn) {
-    const [x, z] = pos, k = new Kit(), cs = Math.cos(ry), sn = Math.sin(ry), put = lateOn ? late : f => f();
+    const [x, z] = pos, k = new Kit(), cs = Math.cos(ry), sn = Math.sin(ry), ghost = ghostOn, put = lateOn ? late : f => f();
     const W = (lx, lz) => [x + lx * cs + lz * sn, z - lx * sn + lz * cs];
     const c = {
       W,
       roam: (w, d, ox = 0, oz = 0, n = 6, o) => { const p = W(ox, oz); roams.push({ x: p[0], z: p[1], hw: w / 2, hd: d / 2, c: cs, s: sn, n, o }); },
-      box: (lx, lz, w, d, h = 60, r2 = 0) => { const p = W(lx, lz); put(() => addBox(p[0], p[1], w, d, ry + r2, h)); },
-      circ: (lx, lz, rad, h = 60) => { const p = W(lx, lz); put(() => addCirc(p[0], p[1], rad, h)); },
+      box: (lx, lz, w, d, h = 60, r2 = 0) => { const p = W(lx, lz); ghost ? ghostBox(p[0], p[1], w, d, ry + r2, h) : put(() => addBox(p[0], p[1], w, d, ry + r2, h)); },
+      circ: (lx, lz, rad, h = 60) => { const p = W(lx, lz); ghost ? ghostCirc(p[0], p[1], rad, h) : put(() => addCirc(p[0], p[1], rad, h)); },
+      zone: (w, d, ox = 0, oz = 0) => { const p = W(ox, oz); zones.push({ x: p[0], z: p[1], hw: w / 2, hd: d / 2, c: cs, s: sn }); },
+      ghost: f => { if (/real=0/.test(location.search)) return f(k, c); const was = ghostOn; ghostOn = true; site(null, null, pos, ry, 0, f); ghostOn = was; },
+      later: f => { if (/real=0/.test(location.search)) return; const was = lateOn; lateOn = true; site(null, null, pos, ry, 0, f); lateOn = was; },
       cut: (w, d, ox = 0, oz = 0) => { const p = W(ox, oz); cuts.push({ x: p[0], z: p[1], hw: w / 2, hd: d / 2, c: cs, s: sn }); },
       clear: (w, d, ox = 0, oz = 0) => { const p = W(ox, oz); clears.push({ x: p[0], z: p[1], hw: w / 2, hd: d / 2, c: cs, s: sn }); },
       keep: (w, d, ox = 0, oz = 0) => { const p = W(ox, oz); keeps.push({ x: p[0], z: p[1], hw: w / 2, hd: d / 2, c: cs, s: sn }); },
@@ -38,7 +47,9 @@ export function buildLandmarks(scene) {
     };
     k.cl = [];
     fn(k, c);
-    const cl = k.cl; put(() => { for (const [box, lx, lz, a, b, r2, y0, top, nf] of cl) { const p = W(lx, lz); box ? addBox(p[0], p[1], a, b, ry + r2, top, y0, nf) : addCirc(p[0], p[1], a, top, y0, nf); } }); // every solid part blocks or can be stood on
+    const cl = k.cl;
+    if (ghost) { for (const [box, lx, lz, a, b, r2, y0, top, nf] of cl) { const p = W(lx, lz); box ? ghostBox(p[0], p[1], a, b, ry + r2, top, y0, nf) : ghostCirc(p[0], p[1], a, top, y0, nf); } if (n) LM.push({ n, bn, x, z, r }); return; }
+    put(() => { for (const [box, lx, lz, a, b, r2, y0, top, nf] of cl) { const p = W(lx, lz); box ? addBox(p[0], p[1], a, b, ry + r2, top, y0, nf) : addCirc(p[0], p[1], a, top, y0, nf); } }); // every solid part blocks or can be stood on
     const g = k.build(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
     if (n) LM.push({ n, bn, x, z, r });
   }
@@ -79,7 +90,8 @@ export function buildLandmarks(scene) {
     k.box(G.lawn, 216, .1, 236, 0, 0, 10); k.box(G.morrum, 12, .14, 236, 0, 0, 10); k.box(G.morrum, 216, .14, 9, 0, 0, 50); k.box(G.morrum, 122, .13, 92, 0, 0, 0);
     for (const s of [-1, 1]) { k.box(M.stone, 60, .25, 64, s * 70, 0, 92); k.box(M.pond, 56, .3, 60, s * 70, 0, 92); }
     const W = M.marble;
-    k.box(W, 98, 2, 68, 0, 0, 0); // (the steps up to it: victoriaGrounds)
+    c.ghost((k, c) => { // the old hall (rebuilt in real/victoria.js)
+    k.box(W, 98, 2, 68, 0, 0, 0);
     k.box(W, 86, 15, 56, 0, 2, 0); k.box(W, 88, 1.2, 58, 0, 17, 0); k.box(W, 36, 10, 36, 0, 17, 0); k.box(W, 38, 1, 38, 0, 27, 0);
     k.cyl(W, 13.5, 14, 9, 0, 28, 0, 28);
     for (let i = 0; i < 16; i++) { const a = i * PI / 8; k.cyl(W, .55, .6, 8, Math.cos(a) * 14.8, 28, Math.sin(a) * 14.8, 8); }
@@ -97,6 +109,7 @@ export function buildLandmarks(scene) {
       k.cols(W, s * 30.5, -29.5, s * 17, -29.5, 6, .7, 11, 2); k.box(W, 16, 1.6, 4, s * 23.7, 13, -29.5);
       k.wins(M.glass, s * 43.05, -15, s * 43.05, 15, 7, 1.8, 6, 6); k.wins(M.glass, s * 30, s * 28.05, s * 17, s * 28.05, 4, 1.6, 5, 5);
     }
+    victoriaTerrace(k); c.box(0, 0, 98, 70); }); c.later(k => victoriaHall(k)); c.zone(112, 84);
     queen(k, W, 0, 66); // Queen Victoria on her throne, facing the gate
     fence(k, c, -108, -108, -108, 128); fence(k, c, 108, -108, 108, 128); // the compound: railings all round, gates north and south
     for (const z of [128, -108]) for (const s of [-1, 1]) {
@@ -108,7 +121,7 @@ export function buildLandmarks(scene) {
     c.roam(24, 74, -19, 87, 6); c.roam(24, 74, 19, 87, 6); c.roam(196, 10, 0, 50, 7);
     for (let i = 0; i < 16; i++) c.person(pick([-1, 1]) * rr(8, 34), rr(44, 122), rr(0, 6), R() < .5);
     k.sign('VICTORIA MEMORIAL HALL\nভিক্টোরিয়া মেমোরিয়াল', 14, 3, -46, 4.6, 128.6, 0, '#1d3b2a', '#f3e9c8');
-    c.box(0, 0, 98, 70); c.box(0, 66, 7, 7, 8);
+    c.box(0, 66, 7, 7, 8);
     ringTrees(c, 200, 222, 16, 1.1); for (const s of [-1, 1]) for (let z = -90; z < 40; z += 22) c.tree(s * rr(60, 95), z + 10, 1.2);
     for (const [x, kd] of [[-26, 'phuchka'], [-20, 'tea'], [20, 'phuchka'], [26, 'fruit'], [32, 'phuchka']]) stall(k, c, x, 134, 0, kd);
     c.person(-21, 136.6, PI, true); c.person(24, 136.4, PI); c.person(19, 136.8, PI, true); c.person(-27, 136.5, PI);

@@ -19,7 +19,8 @@ export function addCirc(x, z, r, h = 60, y0 = 0, nf = false) { ins({ x, z, r, h,
 // the replaced houses stay solid as ghosts, and the new buildings' own shapes wait (late). settle(), once everything is built,
 // takes the ghosts away and adds the waiting shapes.
 const LATE = [];
-export function ghostBox(x, z, w, d, ry = 0, h = 60) { ins({ x, z, hw: w / 2, hd: d / 2, c: Math.cos(ry), s: Math.sin(ry), h, y0: 0, nf: false, ghost: true }, x, z, Math.hypot(w, d) / 2 + 1.5); }
+export function ghostBox(x, z, w, d, ry = 0, h = 60, y0 = 0, nf = false) { ins({ x, z, hw: w / 2, hd: d / 2, c: Math.cos(ry), s: Math.sin(ry), h, y0, nf, ghost: true }, x, z, Math.hypot(w, d) / 2 + 1.5); }
+export function ghostCirc(x, z, r, h = 60, y0 = 0, nf = false) { ins({ x, z, r, h, y0, nf, ghost: true }, x, z, r + 1.5); }
 export const late = f => LATE.push(f);
 export function settle() { for (const a of cells.values()) for (let i = a.length - 1; i >= 0; i--) if (a[i].ghost) a.splice(i, 1); for (const f of LATE.splice(0)) f(); }
 export const near = (x, z) => cells.get(key(Math.floor(x / CS), Math.floor(z / CS))) || EMPTY;

@@ -9,7 +9,7 @@ import { rng } from './kit.js';
 import { SEG, nearestRoad } from './world.js';
 import { hits, addBox } from './collide.js';
 import { bankX } from './data.js';
-import { inCut } from './landmarks.js';
+import { inCut, zones } from './landmarks.js';
 
 const PI = Math.PI, CELL = 30;
 // how each model looks in the game: roughness, metalness, colours to pick from (multiplied with its texture), whether it blocks
@@ -65,8 +65,8 @@ export function makeProps(scene, kit, lite) {
       items.push(...put);
     }
   }
-  // the groups set against houses a later landmark replaced (cuts, landmarks.js) go: they were placed as before, so nothing else moves
-  for (let i = items.length - 1; i >= 0; i--) if (inCut(items[i][1], items[i][3], 3)) items.splice(i, 1);
+  // the groups set against houses a later landmark replaced (cuts, landmarks.js), or against a rebuilt landmark's old walls (zones), go: they were placed as before, so nothing else moves
+  for (let i = items.length - 1; i >= 0; i--) if (inCut(items[i][1], items[i][3], 3) || inCut(items[i][1], items[i][3], 0, zones)) items.splice(i, 1);
   // colliders: you walk round them; the low ones (a crate, a stack under .55 m) you step onto. Bags and sacks are soft: no collider
   for (const [n, x, y, z, yw, sc, sx] of items) if (!LOOK[n]?.soft) addBox(x, z, size[n][0] * sc * sx, size[n][1] * sc, yw, y + H[n] * sc, y);
   // one instanced mesh per model, filled with the items near the camera
