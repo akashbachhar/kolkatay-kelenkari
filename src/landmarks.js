@@ -9,6 +9,7 @@ import { buildQuest } from './quest.js';
 import { gardenMats, victoriaGrounds, victoriaTerrace, angel, queen, lion } from './gardens.js';
 import { victoriaHall } from './real/victoria.js';
 import { howrahBridge } from './real/howrah.js';
+import { writersBuilding } from './real/writers.js';
 
 export const LM = [];      // discoverable places {n, bn, x, z, r}
 export const clears = [];  // keep-out rectangles for filler buildings
@@ -212,6 +213,7 @@ export function buildLandmarks(scene) {
   // ───────── B.B.D. Bagh: Writers' Building, Lal Dighi, G.P.O.
   site("Writers' Building", 'মহাকরণ', ll(22.5744, 88.3497), 0, 70, (k, c) => {
     c.clear(124, 40, 0, 3); const Bk = M.brick, W = M.white;
+    c.ghost((k, c) => { // the old building (rebuilt in real/writers.js)
     k.box(Bk, 116, 15, 22, 0, 0, 0); k.box(W, 117, 1, 23, 0, 15, 0); k.box(W, 116.6, .6, 22.6, 0, 7.6, 0);
     k.box(Bk, 26, 19, 6, 0, 0, 12); portico(k, W, 0, 15, 22, 6, 12, 1.5, 3); k.cyl(W, .6, 1, 3.4, 0, 20.5, 16.5); k.dome(W, .7, 0, 23.9, 16.5);
     for (const s of [-1, 1]) {
@@ -222,6 +224,7 @@ export function buildLandmarks(scene) {
     }
     k.sign("WRITERS' BUILDINGS · মহাকরণ", 14, 1.6, 0, 15.6, 18.6, 0, '#f1ecdc', '#7a1f1a');
     c.box(0, 2, 116, 26); c.box(0, 15, 24, 8);
+    }); c.later(k => writersBuilding(k)); c.zone(124, 34, 0, 3);
   });
   site('Lal Dighi', 'লালদীঘি', ll(22.5724, 88.3496), 0, 45, (k, c) => {
     c.clear(66, 66); k.box(M.stone, 60, .35, 60, 0, 0, 0); k.box(M.pond, 54, .4, 54, 0, 0, 0);

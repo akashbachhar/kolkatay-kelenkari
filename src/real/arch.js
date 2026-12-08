@@ -19,6 +19,11 @@ export function rmat(name) {
     steelD: () => wallPatch(m('#7c8487', { roughness: .66, metalness: .2 }), { set: S?.plaster, tile: 3, mode: 'detail', k: .25, ns: .3, grime: .5 }),
     sandstone: () => wallPatch(m('#efe0c8'), { set: S?.sandstone, tile: TILE.sandstone, mode: 'full', gain: 1.05, grime: .4 }),
     tiles: () => wallPatch(m('#e8b9a0', { side: THREE.DoubleSide }), { set: S?.tiles, tile: TILE.tiles, mode: 'full', grime: .3 }),
+    plasterW: () => wallPatch(m('#efe9dc'), { set: S?.plaster, tile: TILE.plaster * 2, mode: 'detail', k: .25, ns: .5, grime: .4 }), // white-painted plaster trim
+    red: () => wallPatch(m('#a3412e'), { set: S?.plaster, tile: TILE.plaster * 2, mode: 'detail', k: .3, ns: .5, grime: .5 }), // the Writers' Building's red
+    roof: () => wallPatch(m('#8e8a83'), { set: S?.plaster, tile: TILE.plaster * 2, mode: 'detail', k: .5, grime: .8 }), // flat roofs: grey, stained
+    brick: () => wallPatch(m('#ffffff'), { set: S?.brick, tile: TILE.brick, mode: 'full', gain: 1.1, grime: .45 }), // exposed red brick
+    plasterY: () => wallPatch(m('#e9d6a8'), { set: S?.plaster, tile: TILE.plaster, mode: 'detail', k: .6, grime: .55 }), // cream-yellow wash
     bronze: () => m('#5a4a30', { metalness: .75, roughness: .38 }),
     glassD: () => m('#20262b', { metalness: .6, roughness: .12 }), // window glass in a dark room
     void: () => m('#141210', { roughness: 1 }), // deep shadow behind an opening
@@ -157,4 +162,66 @@ export function figure(k, mat, x, y, z, h = 2.4, ry = 0, D = 1) {
   const s = h / 2.4; k.add(mat, new THREE.CylinderGeometry(.28 * s, .42 * s, 1.5 * s, D ? 10 : 5), x, y + .75 * s, z, ry); // the robe
   k.add(mat, new THREE.CylinderGeometry(.24 * s, .3 * s, .55 * s, D ? 10 : 5), x, y + 1.75 * s, z, ry); k.add(mat, new THREE.SphereGeometry(.14 * s, D ? 8 : 5, 6), x, y + 2.15 * s, z);
   if (D) { k.add(mat, new THREE.CylinderGeometry(.06 * s, .07 * s, .7 * s, 5).rotateZ(.35), x + Math.cos(ry) * .3 * s, y + 1.55 * s, z - Math.sin(ry) * .3 * s); k.add(mat, new THREE.CylinderGeometry(.06 * s, .07 * s, .75 * s, 5).rotateZ(-.9), x - Math.cos(ry) * .35 * s, y + 1.85 * s, z + Math.sin(ry) * .35 * s); }
+}
+
+// ── build part of a landmark in its own frame turned by ry about the origin (a front built facing +z becomes a side or the back);
+// its colliders turn with it
+export function xform(k, ry, fn, ox = 0, oz = 0) {
+  const s = new Kit(); s.cl = k.cl ? [] : null; fn(s);
+  const m = new THREE.Matrix4().makeRotationY(ry).setPosition(ox, 0, oz), c = Math.cos(ry), sn = Math.sin(ry);
+  for (const [mat, list] of s.parts) { if (!k.parts.has(mat)) k.parts.set(mat, []); for (const g of list) k.parts.get(mat).push(g.applyMatrix4(m)); }
+  if (k.cl) for (const [b, x, z, a, d, r2, y0, top, nf] of s.cl) k.cl.push([b, ox + x * c + z * sn, oz - x * sn + z * c, a, d, r2 + ry, y0, top, nf]);
+  k.extras.push(...s.extras.map(e => { e.position.applyMatrix4(m); e.rotation.y += ry; return e; }));
+}
+// colliders by hand (for parts added as plain geometry): a box w × d turned by ry, a post of radius r; from y0 up to top
+export const block = (k, x, z, w, d, y0, top, ry = 0) => k.cl && k.cl.push([true, x, z, w, d, ry, y0, top, false]);
+export const post = (k, x, z, r, y0, top) => k.cl && k.cl.push([false, x, z, r, 0, 0, y0, top, false]);
+
+// ── windows. The arch outline (w wide, h tall to the crown), and an arched band round it (an architrave), open at the foot
+export const archShape = (w, h, x0 = 0, y0 = 0) => { const r = w / 2, s = new THREE.Shape(); s.moveTo(x0 - r, y0); s.lineTo(x0 + r, y0); s.lineTo(x0 + r, y0 + h - r); s.absarc(x0, y0 + h - r, r, 0, PI, false); s.lineTo(x0 - r, y0); return s; };
+export function archBand(w, h, t) { const r = w / 2, ro = r + t, cy = h - r, f = new THREE.Shape();
+  f.moveTo(-ro, 0); f.lineTo(-ro, cy); f.absarc(0, cy, ro, PI, 0, true); f.lineTo(ro, 0); f.lineTo(r, 0); f.lineTo(r, cy); f.absarc(0, cy, r, 0, PI, false); f.lineTo(-r, 0); f.lineTo(-ro, 0); return f; }
+let LOUV = null;
+export function louvre() { // green louvred shutters, the slats catching the light
+  if (LOUV) return LOUV;
+  const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = '#2c5a3a'; g.fillRect(0, 0, 64, 128); for (let y = 10; y < 118; y += 5) { g.fillStyle = '#1b3a25'; g.fillRect(6, y, 52, 2); g.fillStyle = '#3f7350'; g.fillRect(6, y + 2, 52, 1); }
+  g.strokeStyle = '#244b30'; g.lineWidth = 6; g.strokeRect(3, 3, 58, 122); g.fillStyle = '#244b30'; g.fillRect(3, 62, 58, 5);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return LOUV = new THREE.MeshStandardMaterial({ map: t, roughness: .7, side: THREE.DoubleSide });
+}
+// a window on a wall whose face is at (x, z) looking along ry, its sill at y: glass, a moulded frame, a sill, a pediment over it
+// ('tri', 'seg', 'cornice' or none), louvred shutters (open: 0 shut, 1 one leaf folded back, 2 both). arch: a round head
+export function rwin(k, D, w, h, x, y, z, ry, o = {}) {
+  const { trim = rmat('plasterW'), ped = null, open = 2, arch = false, glass = rmat('glassD') } = o;
+  const nx = Math.sin(ry), nz = Math.cos(ry), ax = Math.cos(ry), az = -Math.sin(ry);
+  const put = (mat, g, d, yy, u = 0) => k.add(mat, g, x + nx * d + ax * u, yy, z + nz * d + az * u, ry);
+  put(glass, arch ? new THREE.ShapeGeometry(archShape(w, h), D ? 8 : 3) : new THREE.PlaneGeometry(w, h), .03, arch ? y : y + h / 2);
+  const sh = arch ? h - w / 2 : h; // the shutters' height
+  if (open < 2) for (const s of open ? [1] : [-1, 1]) put(louvre(), new THREE.PlaneGeometry(w / 2, sh), .06, y + sh / 2, s * w / 4);
+  if (!D) return;
+  if (open > 0) for (const s of open === 1 ? [-1] : [-1, 1]) put(louvre(), new THREE.PlaneGeometry(w / 2, sh), .05, y + sh / 2, s * (w * .75 + .14));
+  const t = Math.max(.14, w * .12);
+  if (arch) put(trim, new THREE.ExtrudeGeometry(archBand(w, h, t), { depth: .12, bevelEnabled: false, curveSegments: 8 }), 0, y);
+  else { put(trim, new THREE.BoxGeometry(w + 2 * t, t, .12), .06, y + h + t / 2); for (const s of [-1, 1]) put(trim, new THREE.BoxGeometry(t, h, .12), .06, y + h / 2, s * (w + t) / 2); }
+  put(trim, new THREE.BoxGeometry(w + 2 * t + .3, .14, .3), .15, y - .07);
+  if (ped === 'cornice' || ped === 'tri' || ped === 'seg') put(trim, new THREE.BoxGeometry(w + 2 * t + .4, .16, .32), .16, y + h + t + .08);
+  if (ped === 'tri') { const s = new THREE.Shape(); s.moveTo(-w / 2 - t - .2, 0); s.lineTo(w / 2 + t + .2, 0); s.lineTo(0, w * .32); s.lineTo(-w / 2 - t - .2, 0); put(trim, new THREE.ExtrudeGeometry(s, { depth: .26, bevelEnabled: false }), 0, y + h + t + .16); }
+  if (ped === 'seg') { const R = w * .9, s = new THREE.Shape(), a = Math.asin((w / 2 + t + .2) / R); s.absarc(0, -R * Math.cos(a), R, PI / 2 + a, PI / 2 - a, true); s.lineTo(w / 2 + t + .2, 0); s.lineTo(-w / 2 - t - .2, 0); put(trim, new THREE.ExtrudeGeometry(s, { depth: .26, bevelEnabled: false, curveSegments: 8 }), 0, y + h + t + .16); }
+  if (arch) put(trim, new THREE.BoxGeometry(.36, .5, .2), .1, y + h + t * .4);
+}
+// a pilaster on a wall face at (x, z) looking along ry, from y up h: base, flat shaft, capital (a simple Corinthian block)
+export function pilaster(k, mat, w, x, y, z, ry, h, D = 1) {
+  const nx = Math.sin(ry), nz = Math.cos(ry), put = (g, d, yy) => k.add(mat, g, x + nx * d, yy, z + nz * d, ry);
+  put(new THREE.BoxGeometry(w * 1.25, w * .45, .34), .17, y + w * .22); put(new THREE.BoxGeometry(w, h - w * 1.5, .22), .11, y + w * .45 + (h - w * 1.5) / 2);
+  put(new THREE.BoxGeometry(w * 1.1, w * .7, .3), .15, y + h - w * .7); put(new THREE.BoxGeometry(w * 1.45, w * .35, .4), .2, y + h - w * .17);
+  if (D) for (const s of [-1, 1]) k.add(mat, new THREE.BoxGeometry(w * .3, w * .3, .36), x + nx * .2 + Math.cos(ry) * s * w * .55, y + h - w * .48, z + nz * .2 - Math.sin(ry) * s * w * .55, ry); // the volutes at its corners
+}
+// a pediment: a triangle w wide and h high on a wall face at z (front +z), y its foot, d deep; a raking cornice round it; the tympanum in mat
+export function pediment(k, trim, tym, w, h, x, y, z, d, D = 1) {
+  const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(0, h); s.lineTo(-w / 2, 0);
+  k.add(tym, new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }).translate(0, 0, -d), x, y, z);
+  const L = Math.hypot(w / 2, h), a = Math.atan2(h, w / 2);
+  for (const sg of [-1, 1]) k.add(trim, new THREE.BoxGeometry(L + .5, .45, d + .5).translate(0, .22, -d / 2 + .25), x + sg * w / 4, y + h / 2, z, 0, 0, -sg * a);
+  k.add(trim, new THREE.BoxGeometry(w + .6, .5, d + .5), x, y + .25 - .4, z - d / 2 + .25);
 }
