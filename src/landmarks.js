@@ -12,6 +12,7 @@ import { howrahBridge } from './real/howrah.js';
 import { writersBuilding } from './real/writers.js';
 import { highCourt } from './real/highcourt.js';
 import { generalPostOffice } from './real/gpo.js';
+import { indianMuseum } from './real/museum.js';
 
 export const LM = [];      // discoverable places {n, bn, x, z, r}
 export const clears = [];  // keep-out rectangles for filler buildings
@@ -137,7 +138,7 @@ export function buildLandmarks(scene) {
 
   // ───────── Indian Museum (Chowringhee)
   site('Indian Museum', 'ভারতীয় জাদুঘর', ll(22.5579, 88.3518), -PI / 2, 70, (k, c) => {
-    c.clear(100, 60, 0, 2); const W = M.white;
+    c.clear(100, 60, 0, 2); c.ghost((k, c) => { const W = M.white;
     k.box(W, 92, 16, 10, 0, 0, 17); k.box(W, 92, 16, 10, 0, 0, -17); for (const s of [-1, 1]) k.box(W, 10, 16, 24, s * 41, 0, 0);
     k.box(W, 93, 1.2, 45, 0, 16, 0); k.box(M.grass, 72, .2, 24, 0, 0, 0);
     k.box(W, 28, 20, 5, 0, 0, 23); portico(k, W, 0, 25.5, 24, 6, 12.5, 1.8, 5);
@@ -147,8 +148,9 @@ export function buildLandmarks(scene) {
       k.wins(M.glass, s * 15, 22.05, s * 45, 22.05, 8, 1.7, 4, 2.2); k.wins(M.glass, s * 15, 22.05, s * 45, 22.05, 8, 1.7, 4, 9);
       k.wins(M.glass, s * 46.05, -20, s * 46.05, 20, 9, 1.7, 4, 2.2); k.wins(M.glass, s * 46.05, -20, s * 46.05, 20, 9, 1.7, 4, 9);
     }
-    k.sign('INDIAN MUSEUM · ভারতীয় জাদুঘর\nEstd. 1814', 16, 2.6, 0, 16.3, 31.4, 0, '#f1ecdc', '#3a2a1a');
     c.box(0, 1, 92, 50);
+    }); c.later(k => indianMuseum(k)); c.zone(100, 60, 0, 2);
+    k.sign('INDIAN MUSEUM · ভারতীয় জাদুঘর\nEstd. 1814', 10, 1.7, 0, 17.95, 30.3, 0, '#f1ecdc', '#3a2a1a');
   });
 
   // ───────── Grand Hotel
