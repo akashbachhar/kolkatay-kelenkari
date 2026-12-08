@@ -17,7 +17,7 @@ export function poles(p, rad) {
 export class Player {
   constructor(scene, camera, dom, kit = null, lite = false) {
     this.camera = camera; this.pos = new THREE.Vector3(SPAWN[0], 0, SPAWN[1]); this.vel = new THREE.Vector3(); this.vy = 0;
-    this.heading = -PI / 2; this.yaw = PI / 2; this.pitch = .16; this.dist = 5.3; this.cd = 5.3; /* two wheel notches closer than the old 6.5 */ this.keys = {}; this.joy = { x: 0, y: 0 }; this.run = false; this.walk = false; this.speed = 0; this.edge = 0;
+    this.heading = -PI / 2; this.yaw = PI / 2; this.pitch = .16; this.dist = 2.5; this.cd = 2.5; /* starts close behind him; the wheel or a pinch zooms in to 1.4 m or out to 22 m (zoom) */ this.keys = {}; this.joy = { x: 0, y: 0 }; this.run = false; this.walk = false; this.speed = 0; this.edge = 0;
     this.zone = null; this.ride = false; this.car = null; // zone: a separate area (Dakshineswar); ride: on the ferry
     this.root = new THREE.Group(); scene.add(this.root);
     // the protagonist: from the model, a charcoal suit over an aqua shirt and dark glasses (chars.js);
@@ -30,8 +30,9 @@ export class Player {
     let drag = false;
     dom.addEventListener('mousedown', e => { if (e.button !== 0 || this.paused) return; if (document.pointerLockElement === dom) this.hit(); else drag = true; }); dom.addEventListener('contextmenu', e => e.preventDefault()); addEventListener('mouseup', () => drag = false);
     addEventListener('mousemove', e => { if (!this.paused && (document.pointerLockElement === dom || drag)) { this.lookT = 1.2; this.yaw -= e.movementX * .0026; this.pitch = Math.max(-.3, Math.min(1.35, this.pitch + e.movementY * .0022)); } });
-    dom.addEventListener('wheel', e => { e.preventDefault(); if (this.paused) return; this.dist = Math.max(2.5, Math.min(22, this.dist * (e.deltaY > 0 ? 1.1 : .9))); e.preventDefault(); }, { passive: false });
+    dom.addEventListener('wheel', e => { e.preventDefault(); if (this.paused) return; this.zoom(e.deltaY > 0 ? 1.1 : .9); }, { passive: false });
   }
+  zoom(f) { this.dist = Math.max(1.4, Math.min(22, this.dist * f)); } // f > 1 moves the camera out
   knock(fx, fz) { if (this.car || this.ride || this.held || this.down > 0) return false; this.down = 3.6; this.vel.set(fx * 5, 0, fz * 5); this.keys = {}; this.rig.play?.('hitrecieve', 1.3); return true; }
   hit() { // a punch, straight ahead
     if (this.car || this.ride || this.held || this.down > 0 || this.punchT > 0) return; this.punchT = .32;

@@ -27,9 +27,11 @@ export class Hud {
   setZone(d) { this.dak = d; this.base = d ? this.dakMap : this.city; OX = d ? DAK.bx - 430 : X0; OZ = d ? DAK.z - 330 : Z0; }
   toggleHelp(v) { this.help = v ?? !this.help; $('keys').classList.toggle('on', this.help); if (this.help && this.open) this.toggleMap(); if (this.help) this.togglePlaces(false); }
   togglePlaces(v) { // every place, ticked once found, and the count
-    this.pl = v ?? !this.pl; const e = $('plist'); e.classList.toggle('on', this.pl); if (!this.pl) return; if (this.open) this.toggleMap(); if (this.help) this.toggleHelp(false);
+    this.pl = v ?? !this.pl; const e = $('plist'); e.classList.toggle('on', this.pl); document.body.classList.toggle('plist', this.pl); if (!this.pl) return; if (this.open) this.toggleMap(); if (this.help) this.toggleHelp(false);
     e.firstElementChild.textContent = `Found ${LM.filter(l => Score.found.has(l.n)).length} / ${LM.length}`;
-    $('places2').innerHTML = LM.map(l => `<span class="${Score.found.has(l.n) ? 'ok' : ''}">${l.n}</span>`).join('');
+    const g = $('places2'); g.innerHTML = LM.map(l => `<span class="${Score.found.has(l.n) ? 'ok' : ''}">${l.n}</span>`).join('');
+    // one page, no scrolling: the text shrinks (and so more columns fit) until the whole list fits the screen
+    let f = 15; g.style.fontSize = f + 'px'; while (e.scrollHeight > e.clientHeight + 1 && f > 7) g.style.fontSize = (f -= .5) + 'px';
   }
   toggleMap() { if (!this.open && this.help) this.toggleHelp(false); if (!this.open && this.pl) this.togglePlaces(false); this.open = !this.open; this.big.style.display = this.open ? 'block' : 'none'; this.n = 0; }
   update(pl) {
