@@ -91,7 +91,7 @@ async function start() {
   const traffic = new Traffic(scene); await prog(76, 'Filling the streets…');
   const pk = prepPeople(await peopleP); // the people models (chars.js), or null: then everyone is drawn (human.js)
   traffic.riders(pk, TOUCH); // the buses fill up with them
-  const player = new Player(scene, camera, renderer.domElement, pk, TOUCH), hud = new Hud(), people = new People(scene, folk, roams, TOUCH ? 26 : 48, TOUCH, pk), sound = new Sound(music);
+  const player = new Player(scene, camera, renderer.domElement, pk, TOUCH), hud = new Hud(), people = new People(scene, folk, roams, TOUCH ? 26 : 48, TOUCH, pk), sound = new Sound(music, TOUCH);
   const couples = new Couples(scene, pk, TOUCH); player.couples = couples; // in the Victoria Memorial's gardens and round the Race Course
   let police; player.onStep = fast => sound.step(fast);
   player.onPunch = (x, z, fx, fz) => { // a person or an officer within reach falls; any officer within 50 m makes it a case
@@ -143,7 +143,7 @@ async function start() {
     t += dt;
     sound.listen(player.pos, player.yaw); traffic.update(dt, player.pos, playing ? sound : null); people.update(dt, player.pos, traffic); couples.update(dt, player.pos);
     if (playing && (oc -= dt) < 0) { oc = 1; open = !!player.zone || player.ride || nearestRoad(player.pos.x, player.pos.z).d > 45; }
-    if (playing) sound.tick(dt, open, !!player.zone && !player.ride);
+    if (playing) { const tmp = !!player.zone && !player.ride; sound.tick(dt, open, tmp); sound.street.vehicles(traffic.v, drive.v, dt); sound.street.tick(dt, life, tmp); } // the street's own sounds (streetsound.js)
     music.mood(police.busted ? 'none' : (puja.t >= 0 || player.zone) && !player.ride ? 'temple' : police.wanted ? (police.cases >= 3 ? 'chase' : 'alert') : 'explore');
     ferry.update(dt, t, playing); for (const f of anims) f(t);
     if (playing) { const L = LOCKED.find(q => Math.hypot(player.pos.x - q.x, player.pos.z - q.z) < q.r), el = $('lock'); if ((L?.html || '') !== el.dataset.h) { el.dataset.h = L?.html || ''; el.innerHTML = L?.html || ''; el.classList.toggle('on', !!L); if (L) { const s = LM.find(l => l.n === 'Sonagachi'); if (s) Score.find(s); } } }

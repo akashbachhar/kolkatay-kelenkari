@@ -1,4 +1,6 @@
 // All sound is synthesised in the browser (no audio files): city hum, crowd murmur, horns, tram bell, crows, footsteps.
+// The street's own sounds (passing engines, trams on their rails, conductors, hawkers, dogs, conches) are in streetsound.js.
+import { StreetSound } from './streetsound.js';
 
 // The soundtrack: four loops (explore, alert, chase, temple) built by musicgen.js in a background thread while the city loads.
 // All play together, silent but for the one that fits the moment; they cross-fade as the mood changes. Stingers (case1, case3)
@@ -27,7 +29,7 @@ export class Music {
   set(on) { this.on = on; if (this.dst) this.dst.gain.setTargetAtTime(on ? .7 : 0, this.ctx.currentTime, .3); }
 }
 export class Sound {
-  constructor(music) { this.music = music; this.px = 0; this.pz = 0; this.yaw = 0; this.muted = false; this.next = 2; this.crowT = 9; this.last = 0; }
+  constructor(music, lite) { this.music = music; this.street = new StreetSound(this, lite); this.px = 0; this.pz = 0; this.yaw = 0; this.muted = false; this.next = 2; this.crowT = 9; this.last = 0; }
   start() {
     if (this.ctx) { this.ctx.resume?.(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
