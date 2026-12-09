@@ -43,7 +43,7 @@ async function start() {
   const hdrP = new RGBELoader().loadAsync(ASSETS + `hdri/evening_${TOUCH ? '512' : '1k'}.hdr`).catch(e => { console.warn('evening sky not loaded, using the painted one', e); return null; });
   const surfP = Q.get('assets') === '0' ? Promise.resolve(null) : loadSurfaces(renderer, TOUCH); // ?assets=0: the painted textures, to compare
   const propsP = Q.get('assets') === '0' ? Promise.resolve(null) : loadProps(renderer, TOUCH); // street props (chairs, crates, drums…); none with ?assets=0
-  const peopleP = Q.get('assets') === '0' || Q.get('people') === '0' ? Promise.resolve(null) : loadPeople(renderer, TOUCH); // the walking crowd from models; ?people=0: the drawn ones
+  const peopleP = Q.get('assets') === '0' || Q.get('people') === '0' ? Promise.resolve(null) : loadPeople(); // the walking crowd from models; ?people=0: the drawn ones
   try { await Promise.race([Promise.all([document.fonts.load('700 36px "Baloo Da 2"', 'কলকাতা'), document.fonts.load('700 36px "Baloo Da 2"', 'Kolkata')]), new Promise(r => setTimeout(r, 2500))]); } catch { }
   // the loading bar: each stage of building the city reports in, and PLAY only appears once everything is ready and the first frames have been drawn
   const prog = async (p, txt) => { $('load').firstElementChild.textContent = `${txt} ${p}%`; $('load').lastElementChild.firstElementChild.style.width = p + '%'; await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); };

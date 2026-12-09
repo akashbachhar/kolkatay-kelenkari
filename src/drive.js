@@ -27,13 +27,6 @@ const HOLD = {
   bus: { legL: [-1.45, 0, 0], legR: [-1.45, 0, 0], shinL: [1.4, 0, 0], shinR: [1.4, 0, 0], armL: [-1.25, 0, .3], armR: [-1.25, 0, -.3], foreL: [-.25, 0, 0], foreR: [-.25, 0, 0], body: [.12, 0, 0] }, // the big flat wheel, nearly at shoulder height
   bike: { legL: [-1.25, 0, -.16], legR: [-1.25, 0, .16], /* knees out round the tank, hands out to the grips (the figure's armL/legL are on its right, −x) */ shinL: [1.45, 0, 0], shinR: [1.45, 0, 0], armL: [-1.3, 0, -.2], armR: [-1.3, 0, .2], foreL: [-.2, 0, 0], foreR: [-.2, 0, 0], body: [.6, 0, 0], head: [-.5, 0, 0] },
 };
-// the same over the sitting clip (rigs that have one): it already bends the hips and knees, so only small turns are added
-const SIT_UP = .1; // the sitting clip slumps a little: up by this much, his shoulders are where the seats were made for
-const HOLD_S = {
-  car: { legL: [-.12, 0, 0], legR: [-.12, 0, 0], body: [-.15, 0, 0], head: [.12, 0, 0] },
-  bus: { body: [.08, 0, 0] },
-  bike: { legL: [-.25, 0, -.22], legR: [-.25, 0, .22], shinL: [.45, 0, 0], shinR: [.45, 0, 0], body: [.6, 0, 0], head: [-.5, 0, 0] },
-};
 // the steering wheel turns st·SPIN radians (under a quarter turn either way, so the hands never have to cross)
 const SPIN = 1.5;
 // hands on the rim at ten to two (GRIP_A from the top), following it as it turns: each arm is solved every frame by two-bone IK
@@ -186,7 +179,7 @@ export class Drive {
       } // an empty, parked vehicle is free to take: no case, wherever it stands
       if (had || (v.park && !v.taken)) v.k === 0 ? Score.add(PTS.taxi, 'Stole a taxi') : isCar(v) ? Score.add(PTS.taxi, 'Stole a car') : v.k === 5 ? Score.add(PTS.taxi, 'Stole a bike') : Score.add(PTS.bus, 'Stole a bus');
       v.taken = true;
-      if (pl.rig.anim && (this.hip == null || pl.rig.sit)) { pl.rig.sit?.(true); if (pl.rig.sit) pl.rig.anim(0, 0); pl.root.updateMatrixWorld(true); this.hip = pl.rig.bone('Hips').getWorldPosition(V3).y - pl.root.position.y; this.footRef(); } // how high his hips are (seated, on rigs with a sitting clip; else standing), and how his feet hang
+      if (pl.rig.anim && this.hip == null) { pl.root.updateMatrixWorld(true); this.hip = pl.rig.bone('Hips').getWorldPosition(V3).y - pl.root.position.y; this.footRef(); } // how high his hips are when he stands, and how his feet hang
       v.hero = !!pl.rig.anim; // the hero model sits at the wheel (seat()); else the vehicle's own drawn bust of him shows
       this.v = v; v.own = true; v.me = true; v.sp = Math.max(-2, Math.min(3, v.sp)); v.kt = 0; pl.car = v; pl.root.visible = false; this.d0 = pl.dist; pl.dist = Math.max(pl.dist, BIG(v) ? 15 : v.k === 5 ? 6.5 : 8.5); pl.pitch = Math.max(pl.pitch, v.k === 4 ? .3 : .2); this.st = 0; pl.lookT = 0; pl.yaw = this.behind = Math.atan2(-Math.cos(v.a), Math.sin(v.a));
       document.body.classList.add('driving'); if ($('bJump')) $('bJump').innerHTML = ICON.brake;
@@ -265,7 +258,7 @@ export class Drive {
   // the hero model in the driver's seat, holding the wheel or the handlebars and turning them with the steering; null: stand up again
   seat(v) {
     const pl = this.pl, r = pl.rig; if (!r.anim) return;
-    r.sit?.(!!v); const pose = v && (r.seated ? this.holdS ?? HOLD_S : HOLD)[v.k === 5 ? 'bike' : BIG(v) ? 'bus' : 'car'];
+    const pose = v && HOLD[v.k === 5 ? 'bike' : BIG(v) ? 'bus' : 'car'];
     for (const k of Object.keys(HOLD.bike).concat('foreL', 'foreR')) r[k]?.rotation.set(...(pose?.[k] || [0, 0, 0]));
     // his own wheel shows in third person; in first person the cockpit's wheel (the same size and place) is the one he holds
     for (const [k, w] of Object.entries(this.wh)) { w.tilt.visible = !!v && +k === v.k && !this.fp; if (v) w.spin.rotation.x = (this.st || 0) * SPIN; }
@@ -276,7 +269,7 @@ export class Drive {
     // forward axis (order YXZ). With the default XYZ the lean went about a fixed world axis, so on a bike he tipped out of the
     // saddle whenever the bike was not pointing along x. The figure faces +z, so it is turned to the vehicle's +x below
     pl.root.visible = v.me; pl.root.position.set(v.x, 0, v.z); pl.root.rotation.order = 'YXZ'; pl.root.rotation.set(v.roll || 0, v.a, v.pitch || 0);
-    r.g.scale.setScalar(S); r.g.position.set(sx, sy - this.hip * S + (r.seated ? this.sitUp ?? SIT_UP : 0), sz); r.g.rotation.set(0, Math.PI / 2, 0);
+    r.g.scale.setScalar(S); r.g.position.set(sx, sy - this.hip * S, sz); r.g.rotation.set(0, Math.PI / 2, 0);
     if (v.k === 5) r.head.rotation.y = -st * .25; else { r.body.rotation.z = -st * .06; r.head.rotation.y = -st * .2; } // lean and look a little into the turn
     this.ik(v); // both hands on the rim or the grips
     pl.root.updateMatrixWorld(true); this.feet(true); // and the feet where his shins put them
@@ -289,7 +282,7 @@ export class Drive {
     this.ab ??= ['L', 'R'].map(h => ({ up: r.bone('arm' + h), lo: r.bone('fore' + h), wr: r.bone('hand' + h), s: r.bone('hand' + h).name.slice(-1) }));
     if (!this.ab.every(h => h.up && h.lo && h.wr)) return;
     for (const k of ARMS) r[k].rotation.set(0, 0, 0); // the handles stay out of it
-    for (const h of this.ab) { h.ref ??= [h.up.quaternion.clone(), h.lo.quaternion.clone(), (r.seated && r.restQ?.(h.wr.name) || h.wr.quaternion).clone()]; /* seated on the sitting clip the hands rest bent on the knees: the wrists start straight */ h.up.quaternion.copy(h.ref[0]); h.lo.quaternion.copy(h.ref[1]); h.wr.quaternion.copy(h.ref[2]); }
+    for (const h of this.ab) { h.ref ??= [h.up.quaternion.clone(), h.lo.quaternion.clone(), h.wr.quaternion.clone()]; h.up.quaternion.copy(h.ref[0]); h.lo.quaternion.copy(h.ref[1]); h.wr.quaternion.copy(h.ref[2]); }
     this.pl.root.updateMatrixWorld(true);
     const fx = Math.cos(v.a), fz = -Math.sin(v.a), sp = w?.spin, F = new THREE.Vector3(fx, 0, fz), RT = new THREE.Vector3(-fz, 0, fx), C = sp?.localToWorld(new THREE.Vector3());
     this.ab.forEach((h, i) => {
@@ -308,7 +301,7 @@ export class Drive {
         const th = sg * GRIP_A, rim = sp.localToWorld(new THREE.Vector3(0, R * Math.cos(th), R * Math.sin(th))); out = rim.clone().sub(C).normalize(); G = rim.clone().addScaledVector(out, .025); // the knuckles, just outside the rim
       }
       const S = h.up.getWorldPosition(new THREE.Vector3()), E0 = h.lo.getWorldPosition(new THREE.Vector3()), W0 = h.wr.getWorldPosition(new THREE.Vector3());
-      const A = E0.distanceTo(S), B = W0.distanceTo(E0), K = (r.bone('Middle1' + h.s) || m2)?.getWorldPosition(_e).distanceTo(W0) || .08;
+      const A = E0.distanceTo(S), B = W0.distanceTo(E0), K = r.bone('Middle1' + h.s)?.getWorldPosition(_e).distanceTo(W0) || .08;
       const T = D ? G.clone().addScaledVector(D, -m2.getWorldPosition(_e).distanceTo(W0)) // the wrist behind the knuckles, along the hand
         : G.clone().sub(_a.copy(G).sub(S).normalize().multiplyScalar(K)); // the wrist: one hand's length short of the knuckles
       const L = T.distanceTo(S), d = Math.max(Math.abs(A - B) + 1e-3, Math.min(A + B - 1e-3, L)), n = T.clone().sub(S).divideScalar(L || 1);
@@ -319,7 +312,7 @@ export class Drive {
       const E1 = h.lo.getWorldPosition(new THREE.Vector3()), W1 = h.wr.getWorldPosition(new THREE.Vector3());
       turn(h.lo, _q.setFromUnitVectors(_c.copy(W1).sub(E1).normalize(), _d.copy(Tr).sub(E1).normalize()));
       // twist the forearm about its own axis so the closed fingers wrap the rim: fingertips towards the wheel's centre and forward
-      const ax = _c.copy(Tr).sub(E1).normalize(), m1 = r.bone('Middle1' + h.s) || m2, m4 = r.bone('Middle4' + h.s);
+      const ax = _c.copy(Tr).sub(E1).normalize(), m1 = r.bone('Middle1' + h.s), m4 = r.bone('Middle4' + h.s);
       if (D) { // the fingers' bending axis along the bar, so closing them wraps them over its front and round under it
         const align = (b, f, want, ax) => { f.addScaledVector(ax, -f.dot(ax)); want.addScaledVector(ax, -want.dot(ax)); if (f.lengthSq() > 1e-8 && want.lengthSq() > 1e-8) turn(b, _q.setFromAxisAngle(ax, Math.atan2(_e.crossVectors(f, want).dot(ax), f.dot(want)))); };
         const bend = () => FAX.clone().applyQuaternion(m2.getWorldQuaternion(_fq)), WANT = t; // the curl's axis; a negative turn about t takes front to under

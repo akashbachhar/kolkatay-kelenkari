@@ -32,14 +32,12 @@ export async function loadProps(renderer, lite) {
     return out;
   } catch (e) { console.warn('street props not loaded, the footpaths stay bare', e); return null; }
 }
-// people (stage 7): Quaternius' Universal Base Characters, clothed and animated by tools/people2.mjs, one skinned mesh each,
-// compressed with meshopt; one skin atlas per sex (1024 desktop, 512 phones)
-export async function loadPeople(renderer, lite) {
+// people (stage 5): Quaternius' animated men and women, one skinned mesh each, compressed with meshopt
+export async function loadPeople() {
   try {
-    const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), K = loader(renderer), out = { tex: {} };
-    // the walkers, their low-poly copies for the standing crowd (`man_lo`…), and the protagonist (`hero`)
-    await Promise.all([...['man', 'man2', 'kurta', 'suit', 'dress', 'woman', 'man_lo', 'man2_lo', 'kurta_lo', 'suit_lo', 'dress_lo', 'woman_lo', 'hero'].map(async n => { out[n] = await L.loadAsync(`${ASSETS}people/${n}.glb`); }),
-      ...['m', 'f'].map(async s => { const t = await K.loadAsync(`${ASSETS}people/skin_${s}_${lite ? 512 : 1024}.ktx2`); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; out.tex[s] = t; })]);
+    const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), out = {};
+    // the four walkers, their low-poly copies for the standing crowd (`man_lo`…), and the protagonist (`hero`)
+    await Promise.all(['man', 'suit', 'dress', 'woman', 'man_lo', 'suit_lo', 'dress_lo', 'woman_lo', 'hero'].map(async n => { out[n] = await L.loadAsync(`${ASSETS}people/${n}.glb`); }));
     return out;
   } catch (e) { console.warn('people models not loaded, using the drawn ones', e); return null; }
 }

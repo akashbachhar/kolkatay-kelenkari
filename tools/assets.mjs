@@ -179,8 +179,6 @@ const JOBS = {
       console.log(`  ${name}: ${tris} triangles, ${root.listSkins()[0].listJoints().length} bones, clips ${anims.join(', ')}`);
     }
   },
-  // stage 7: realistic people (Universal Base Characters + mocap clips); replaces the files the people job writes
-  async people2() { const { people2 } = await import('./people2.mjs'); await people2({ get, put, credit, ktx2, CACHE }); },
   async props() {
     await MeshoptSimplifier.ready;
     const io = new NodeIO().registerExtensions(ALL_EXTENSIONS), out = new Document(), buf = out.createBuffer(), scene = out.createScene();
