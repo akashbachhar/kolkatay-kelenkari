@@ -37,8 +37,13 @@ const CSS = `
 #aChk:empty{display:none}#aChk{grid-column:1/3;font-size:13px;font-weight:700;margin-top:-4px;min-height:1em;text-align:left}#aChk.no{color:#ff8a7a}#aChk.yes{color:#9be29b}
 #acct .anote{display:none;grid-column:1/3;margin:0;font-size:13px;line-height:1.35;text-align:left;background:rgba(242,193,24,.12);border-left:4px solid var(--taxi);padding:6px 10px}
 #acct.reg .anote{display:block}
-#acct .guest{font-size:13px;opacity:.7;margin-top:6px}
-#acct .who{font-size:17px}#acct .who b{color:var(--taxi)}
+#acct .guest{display:block;margin:10px auto 0;font-size:14px;opacity:.75;text-decoration:underline}#acct .guest:hover{opacity:1}
+#acct .who{font-size:19px}#acct .who b{color:var(--taxi)}#acct .who #aOut{display:block;margin:8px auto 0;font-size:14px;text-decoration:underline}
+#aCont{display:block;margin:14px auto 0;border:0;background:var(--red);color:#fff;font:800 20px "Baloo Da 2",system-ui;padding:9px 40px;border-radius:4px;cursor:pointer;box-shadow:0 4px 0 #6d140f}
+/* step one: the account screen comes first; the loading bar and PLAY only after it, and it never comes back */
+#overlay.acct #load,#overlay.acct #play{display:none!important}#overlay:not(.acct) #acct{display:none}
+/* paused: clicks go through the title to the log out beside the best score */
+#overlay.paused{pointer-events:none}#overlay.paused>*{pointer-events:auto}
 #acct .who,#acct.in form,#acct.in .guest{display:none}#acct.in .who{display:block}
 #overlay.pages #acct{display:none}
 #board{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;width:min(760px,96vw);max-height:94vh;overflow:hidden;background:rgba(23,19,15,.96);border:5px solid var(--ink);box-shadow:0 0 0 2px var(--taxi),0 20px 60px rgba(0,0,0,.6);padding:clamp(8px,2vh,14px) clamp(12px,2.5vw,24px) clamp(6px,1.5vh,12px);color:var(--paper);pointer-events:auto;font-size:16px}
@@ -55,6 +60,7 @@ const CSS = `
 #board p{text-align:center;opacity:.75;margin:.6em 0 0;font-size:.85em}#board p:empty{display:none}
 #board small{display:block;text-align:center;margin-top:.6em;opacity:.6;font-size:.8em}
 #best{display:none;position:absolute;right:0;top:100%;font-size:14px;line-height:1;font-weight:700;color:#fff;white-space:nowrap}#best span{color:#f2c118}
+#bOut{margin-left:8px;border:1px solid rgba(255,255,255,.55);background:rgba(23,19,15,.55);color:#fff;font:700 11px "Baloo Da 2",system-ui;padding:2px 7px 1px;border-radius:3px;cursor:pointer;pointer-events:auto;vertical-align:1px}#bOut.sure{background:#b3261e;border-color:#b3261e}
 body.kkin #best{display:block}
 body.kkin #ptsWhy{margin-top:18px}
 @media (max-width:520px),(max-height:480px){body.touch.kkin #where{margin-top:14px}body.touch #best{font-size:12px}}
@@ -65,13 +71,16 @@ export const Account = {
   name: null, token: null, best: 0, mode: 'login', on: false, bo: false,
   acc: 0, t: 0, hi: 0, shown: -1,
 
-  init() {
-    if (!URL || !KEY) return; // no keys: no accounts, the game as before
+  // step one of the title: log in, register, carry on as the remembered player, or play as a guest; then onDone (the
+  // loading bar and PLAY). skip: straight on (?auto=1)
+  init({ onDone, skip } = {}) {
+    this.onDone = onDone;
+    if (!URL || !KEY) return onDone?.(); // no keys: no accounts, the game as before
     this.on = true;
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     const box = document.createElement('div'); box.id = 'acct';
     box.innerHTML = `
-      <div class="who">Playing as <b id="aName"></b> · best <b id="aBest">0</b> <button type="button" class="lnk" id="aOut">Log out</button></div>
+      <div class="who">Welcome back, <b id="aName"></b> · best <b id="aBest">0</b><button type="button" id="aCont">CONTINUE ▶</button><button type="button" class="lnk" id="aOut">Not you? Log out</button></div>
       <form id="aForm" autocomplete="on" novalidate>
         <div class="tabs"><button type="button" data-m="login" class="on">Log in</button><button type="button" data-m="reg">Register</button></div>
         <input id="aUser" class="full" placeholder="User name" maxlength="16" autocomplete="username" autocapitalize="off" spellcheck="false">
@@ -82,18 +91,22 @@ export const Account = {
         <button id="aGo" type="submit">Log in</button>
         <div id="aMsg"></div>
       </form>
-      <div class="guest">Or just press PLAY as a guest: your score will not be saved.</div>`;
-    $('overlay').insertBefore(box, $('load'));
+      <button type="button" class="lnk guest" id="aGuest">Play as guest (your score will not be saved)</button>`;
+    $('overlay').insertBefore(box, $('load')); if (skip) onDone?.(); else $('overlay').classList.add('acct');
     const bd = document.createElement('div'); bd.id = 'board';
     bd.innerHTML = `<h4>Leaderboard</h4><div class="cols"><div><h5>Today</h5><ol id="bD"></ol></div><div><h5>This week</h5><ol id="bW"></ol></div></div><p id="bNote"></p><small>Press L to close</small>`;
     document.body.appendChild(bd);
-    const bs = document.createElement('div'); bs.id = 'best'; bs.innerHTML = 'BEST <span>0</span>'; $('points')?.appendChild(bs);
+    const bs = document.createElement('div'); bs.id = 'best'; bs.innerHTML = 'BEST <span>0</span><button type="button" id="bOut">Log out</button>'; $('points')?.appendChild(bs);
 
     // typing in the boxes must not reach the game's keys (Enter would start, WASD would walk)
     for (const ev of ['keydown', 'keyup']) box.addEventListener(ev, e => e.stopPropagation());
     box.querySelectorAll('.tabs button').forEach(b => b.onclick = () => this.setMode(b.dataset.m));
     $('aForm').onsubmit = e => { e.preventDefault(); this.submit(); };
-    $('aOut').onclick = () => this.logout();
+    $('aOut').onclick = () => this.logout(); $('aCont').onclick = $('aGuest').onclick = () => this.done();
+    // in the game, beside the best: log out (a second tap within 3 s confirms; the game goes on as a guest)
+    $('bOut').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); const b = e.currentTarget;
+      if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Sure?'; clearTimeout(this.st); this.st = setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Log out'; }, 3000); return; }
+      clearTimeout(this.st); b.classList.remove('sure'); b.textContent = 'Log out'; this.logout(); });
     for (const id of ['aPin', 'aPin2']) $(id).addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); });
     $('aUser').addEventListener('input', () => this.checkName());
     bd.addEventListener('pointerdown', e => { e.stopPropagation(); this.toggleBoard(false); });
@@ -127,10 +140,11 @@ export const Account = {
     if (reg && $('aPin2').value !== p) return this.say(MSG.repeat);
     $('aGo').disabled = true; this.say('');
     try { const r = await rpc(reg ? 'register' : 'login', { p_name: n, p_pin: p });
-      if (r?.error) this.say(MSG[r.error] || r.error); else { this.set(r); $('aPin').value = $('aPin2').value = ''; } }
+      if (r?.error) this.say(MSG[r.error] || r.error); else { this.set(r); $('aPin').value = $('aPin2').value = ''; this.done(); } }
     catch (e) { this.say(MSG.net); }
     $('aGo').disabled = false;
   },
+  done() { if (!$('overlay').classList.contains('acct')) return; $('overlay').classList.remove('acct'); document.activeElement?.blur?.(); this.onDone?.(); },
   keep() { try { localStorage.setItem(STORE, JSON.stringify({ name: this.name, token: this.token, best: this.best })); } catch (e) { } },
   set(r) { this.show(r.name, r.best, r.token); this.keep(); },
   show(name, best, token) { this.name = name; this.best = best; this.token = token; $('aName').textContent = name; $('aBest').textContent = best; $('acct').classList.add('in'); document.body.classList.add('kkin'); this.showBest(0); },
@@ -138,7 +152,7 @@ export const Account = {
   logout() { const t = this.token; this.flush(); this.clear(); if (t) rpc('logout', { p_token: t }).catch(() => { }); },
   showBest(pts) { // under the points: the best ever, which the score of this visit can beat as it goes
     const b = Math.max(this.best, pts); if (b === this.shown) return; this.shown = b;
-    const e = $('best'); if (e) e.lastElementChild.textContent = b; $('aBest').textContent = b;
+    const e = $('best'); if (e) e.querySelector('span').textContent = b; $('aBest').textContent = b;
   },
 
   // called every frame while playing (paused or hidden frames never get here)

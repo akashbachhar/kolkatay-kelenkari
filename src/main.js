@@ -40,7 +40,7 @@ document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, .3, 12000);
 
 async function start() {
-  Account.init(); // log in / register on the title screen while the city loads (account.js)
+  Account.init({ skip: Q.has('auto') }); // log in / register on the title screen while the city loads (account.js)
   // real assets (Poly Haven, CC0) are fetched while the fonts load: the evening sky for reflections and ambient light, and the ground textures; phones get half-size files
   const hdrP = new RGBELoader().loadAsync(ASSETS + `hdri/evening_${TOUCH ? '512' : '1k'}.hdr`).catch(e => { console.warn('evening sky not loaded, using the painted one', e); return null; });
   const surfP = Q.get('assets') === '0' ? Promise.resolve(null) : loadSurfaces(renderer, TOUCH); // ?assets=0: the painted textures, to compare
@@ -129,12 +129,12 @@ async function start() {
   // and nothing reaches the game until CONTINUE (or Enter) takes the mouse again; the title hides once it has it
   let paused = false;
   const pause = on => {
-    if (on === paused) return; paused = on; player.paused = drive.paused = on; ov.classList.toggle('hide', !on); $('play').textContent = 'CONTINUE';
+    if (on === paused) return; paused = on; player.paused = drive.paused = on; ov.classList.toggle('hide', !on); ov.classList.toggle('paused', on); $('play').textContent = 'CONTINUE';
     if (on) { hud.toggleHelp(false); hud.togglePlaces(false); Account.toggleBoard(false); if (hud.open) hud.toggleMap(); }
     if (on) { player.keys = {}; player.joy.x = player.joy.y = 0; } if (sound.ctx) on ? sound.ctx.suspend() : sound.ctx.resume(); if (!on) clock.getDelta();
   };
   document.addEventListener('pointerlockchange', () => pause(playing && !TOUCH && !police.busted && document.pointerLockElement !== dom));
-  addEventListener('keydown', e => { if (paused) { if (e.code === 'Enter') lock(); return; } if (e.code === 'KeyM' && playing) hud.toggleMap(); if (e.code === 'KeyC' && playing) hud.toggleHelp(); if (e.code === 'KeyP' && playing) { Account.toggleBoard(false); hud.togglePlaces(); } if (e.code === 'KeyL' && playing) { hud.togglePlaces(false); Account.toggleBoard(); } if (e.code === 'KeyN' && playing) note({ on: 'Music & sound on', nomusic: 'Music off', off: 'All sound off' }[sound.cycle()]); if (e.code === 'Enter' && !playing) window.kkPage(); });
+  addEventListener('keydown', e => { if (paused) { if (e.code === 'Enter') lock(); return; } if (e.code === 'KeyM' && playing) hud.toggleMap(); if (e.code === 'KeyC' && playing) hud.toggleHelp(); if (e.code === 'KeyP' && playing) { Account.toggleBoard(false); hud.togglePlaces(); } if (e.code === 'KeyL' && playing) { hud.togglePlaces(false); Account.toggleBoard(); } if (e.code === 'KeyN' && playing) note({ on: 'Music & sound on', nomusic: 'Music off', off: 'All sound off' }[sound.cycle()]); if (e.code === 'Enter' && !playing && !ov.classList.contains('acct')) window.kkPage(); });
   const fit = () => { camera.aspect = innerWidth / innerHeight; camera.fov = innerWidth < innerHeight ? 72 : 58; camera.updateProjectionMatrix(); fx.size(); };
   addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250)); fit();
   if (Q.has('auto')) go();
