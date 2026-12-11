@@ -24,6 +24,7 @@ import { nearestRoad } from './world.js';
 import * as collide from './collide.js';
 import { RACE, LOCKED, ROADS, BRIDGE, DAK, COPS } from './data.js';
 import { Couples } from './couples.js';
+import { Account } from './account.js';
 
 const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search);
 // phones and tablets: touch controls, lighter rendering
@@ -39,6 +40,7 @@ document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, .3, 12000);
 
 async function start() {
+  Account.init({ onBoard: () => window.kk?.hud?.togglePlaces(false) }); // log in / register on the title screen while the city loads (account.js)
   // real assets (Poly Haven, CC0) are fetched while the fonts load: the evening sky for reflections and ambient light, and the ground textures; phones get half-size files
   const hdrP = new RGBELoader().loadAsync(ASSETS + `hdri/evening_${TOUCH ? '512' : '1k'}.hdr`).catch(e => { console.warn('evening sky not loaded, using the painted one', e); return null; });
   const surfP = Q.get('assets') === '0' ? Promise.resolve(null) : loadSurfaces(renderer, TOUCH); // ?assets=0: the painted textures, to compare
@@ -131,7 +133,7 @@ async function start() {
     if (on) { player.keys = {}; player.joy.x = player.joy.y = 0; } if (sound.ctx) on ? sound.ctx.suspend() : sound.ctx.resume(); if (!on) clock.getDelta();
   };
   document.addEventListener('pointerlockchange', () => pause(playing && !TOUCH && !police.busted && document.pointerLockElement !== dom));
-  addEventListener('keydown', e => { if (paused) return; if (e.code === 'KeyM' && playing) hud.toggleMap(); if (e.code === 'KeyC' && playing) hud.toggleHelp(); if (e.code === 'KeyP' && playing) hud.togglePlaces(); if (e.code === 'KeyN' && playing) note({ on: 'Music & sound on', nomusic: 'Music off', off: 'All sound off' }[sound.cycle()]); if (e.code === 'Enter' && !playing) window.kkPage(); });
+  addEventListener('keydown', e => { if (paused) return; if (e.code === 'KeyM' && playing) hud.toggleMap(); if (e.code === 'KeyC' && playing) hud.toggleHelp(); if (e.code === 'KeyP' && playing) { Account.toggleBoard(false); hud.togglePlaces(); } if (e.code === 'KeyL' && playing) { hud.togglePlaces(false); Account.toggleBoard(); } if (e.code === 'KeyN' && playing) note({ on: 'Music & sound on', nomusic: 'Music off', off: 'All sound off' }[sound.cycle()]); if (e.code === 'Enter' && !playing) window.kkPage(); });
   const fit = () => { camera.aspect = innerWidth / innerHeight; camera.fov = innerWidth < innerHeight ? 72 : 58; camera.updateProjectionMatrix(); fx.size(); };
   addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250)); fit();
   if (Q.has('auto')) go();
@@ -156,7 +158,7 @@ async function start() {
       }
     }
     drive.playing = playing; drive.update(dt); if (playing) police.update(dt);
-    if (playing) { player.update(dt, traffic, people); drive.camera(); puja.update(dt, t); } else { player.yaw += dt * .05; player.update(0, traffic); }
+    if (playing) { player.update(dt, traffic, people); drive.camera(); puja.update(dt, t); Account.tick(dt, Score.pts); } else { player.yaw += dt * .05; player.update(0, traffic); }
     sun.position.copy(player.pos).addScaledVector(sunDir, 420); sun.target.position.copy(player.pos); glow.position.copy(camera.position).addScaledVector(sunDir, 8000); band.position.copy(camera.position).addScaledVector(bandDir, 8000);
     world.update(t, camera.position); props.update(camera.position); life.update(camera.position); if (playing) hud.update(player);
     if (window.kkCam) window.kkCam(camera, t, dt);
