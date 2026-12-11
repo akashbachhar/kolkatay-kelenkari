@@ -109,6 +109,42 @@ export const tubGeo = H => { const k = H / 1.72, ring = [];
   return merge([...ring, shape(new THREE.CylinderGeometry(.05 * k, .05 * k, .01, 8), '#c8202a', 0, -.065 * k, 0), shape(new THREE.SphereGeometry(.058 * k, 8, 4, 0, PI * 2, 0, PI / 2), '#f3d06a', 0, .055 * k, 0)]);
 };
 const ACC = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55 });
+// the hero's nose and lips. The model only has a thin wedge for a nose and no mouth; these sit on its face, measured in
+// the rest pose by tracing the surface down the middle (figure frame, metres, H 1.72): eyes and brow at 1.56–1.58, the
+// wedge from 1.51 to 1.56 standing ~1.7 cm proud, the face plane at z ≈ .19–.195 below it, chin at 1.47. Faceted
+// shapes (flat shaded, like the model), each lofted through cross-sections: the nose from between the eyes to the tip,
+// widening into the wings, closed underneath with two dark nostrils; the lips along the mouth, tapering to the corners,
+// the upper one thinner with a cupid's bow, the lower one fuller, a dark line between
+const FACE = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .78, flatShading: true, side: THREE.DoubleSide });
+// rings: lists of points (same count), joined in order; each end closed on its middle
+function loft(rings, c) {
+  const p = [], tri = (a, b, d) => p.push(a.x, a.y, a.z, b.x, b.y, b.z, d.x, d.y, d.z), mid = r => r.reduce((s, v) => s.add(v), new THREE.Vector3()).multiplyScalar(1 / r.length);
+  for (let i = 0; i + 1 < rings.length; i++) { const A = rings[i], B = rings[i + 1]; for (let j = 0; j < A.length; j++) { const j2 = (j + 1) % A.length; tri(A[j], B[j], B[j2]); tri(A[j], B[j2], A[j2]); } }
+  const a = rings[0], b = rings[rings.length - 1], ma = mid(a), mb = mid(b);
+  for (let j = 0; j < a.length; j++) { const j2 = (j + 1) % a.length; tri(ma, a[j2], a[j]); tri(mb, b[j], b[j2]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); return shape(g, c);
+}
+function faceGeo() {
+  const X = .0036, V = (x, y, z) => new THREE.Vector3(X + x, y, z), SKIN = '#a06d49', UP = '#7b4a3b', LO = '#8c5646';
+  // nose: [y, half width, z at the front, z at the back (inside the face)], top to bottom; each ring a half-ellipse round the front
+  const N = [[1.563, .0055, .2075, .2015], [1.550, .0068, .2105, .2005], [1.536, .0080, .2148, .1995], [1.524, .0094, .2195, .1985],
+    [1.5155, .0128, .2232, .1975], [1.5095, .0176, .2215, .1970], [1.5050, .0172, .2165, .1970], [1.5022, .0110, .2095, .1975]];
+  // (the lower rings dip a little at the front, so the tip hangs over the nostrils); the back edge sits inside the face
+  const nose = loft(N.map(([y, w, zf, zb], i) => { const r = []; for (let k = 0; k <= 10; k++) { const t = -PI / 2 + PI * k / 10, f = Math.cos(t);
+    r.push(V(w * Math.sin(t), y - (i >= 5 ? .0012 * f : 0), zb + (zf - zb) * Math.pow(f, .7))); }
+    r.push(V(w * .6, y, zb - .002), V(-w * .6, y, zb - .002)); return r; }), SKIN);
+  const nostril = sx => { const g = new THREE.SphereGeometry(1, 8, 4); g.scale(.0034, .0011, .0036); g.translate(X + sx * .0058, 1.5016, .2085); return shape(g, '#2a140d'); };
+  // lips along x, corners at ±W; face surface at the mouth z ≈ .1925 − 9x² (traced); each cross-section a closed loop in y–z
+  const W = .0228, face = x => .1925 - 9 * x * x, lip = (top, bot, out, n) => { const rings = [];
+    for (let i = 0; i <= n; i++) { const x = -W + 2 * W * i / n, u = x / W, f = Math.pow(Math.max(0, 1 - u * u), .55), z = face(x), yt = top(u), yb = bot(u), d = out * f + .0004;
+      rings.push([V(x, yt, z - .0015), V(x, yt - (yt - yb) * .08, z + d * .55), V(x, yt - (yt - yb) * .35, z + d), V(x, yt - (yt - yb) * .7, z + d * .92), V(x, yb, z + d * .45), V(x, yb, z - .0015)]); }
+    return rings; };
+  const M = 1.4885; // the line where the lips meet
+  const upper = loft(lip(u => M + (.0050 - .0013 * Math.exp(-u * u * 60) + .0006 * Math.exp(-((Math.abs(u) - .3) ** 2) * 40)) * Math.pow(Math.max(0, 1 - u * u), .6) + .0004, () => M, .0050, 14), UP);
+  const lower = loft(lip(() => M, u => M - (.0064 * Math.pow(Math.max(0, 1 - u * u), .7) + .0004), .0062, 14), LO);
+  const line = loft(lip(() => M + .0005, () => M - .0005, .0042, 10), '#2e150f');
+  return merge([nose, nostril(-1), nostril(1), upper, lower, line]);
+}
 
 // the drawn figures' handles, laid over the clip: each handle's rotation turns its bone about its joint, in the figure's frame
 const HANDLES = ['body', 'head', 'armL', 'armR', 'foreL', 'foreR', 'legL', 'legR', 'shinL', 'shinR'];
@@ -180,7 +216,8 @@ export function makeCop(kit, o, lite) {
 export function makeHero(kit, lite) {
   const k = kit.hero; if (!k) return null; const H = HEIGHT.hero;
   const r = rig(kit, 'hero', ['#a06d49', '#26282e', '#1c1d21', '#120d0a', '#2aa7a2', '#2aa7a2'], H, { lite, split: true });
-  attach(r.g, r.bone('head'), new THREE.Mesh(shadesGeo(k.head, H), ACC)); r.hero = true; return r;
+  const head = r.bone('head'); attach(r.g, head, new THREE.Mesh(shadesGeo(k.head, H), ACC));
+  attach(r.g, head, new THREE.Mesh(faceGeo(), FACE)); r.hero = true; return r;
 }
 
 // ── the standing crowd: a frame of a clip on the low-poly copy, coloured per person
