@@ -163,6 +163,10 @@ body.touch #where{top:44px}body.touch #ptsWhy{top:100px;right:14px;font-size:14p
 #plist h4{margin:0 0 clamp(4px,1.2vh,10px);font-size:clamp(17px,3vh,22px);color:var(--taxi);text-align:center}#plist small{display:block;text-align:center;margin-top:10px;opacity:.6}
 #places2{display:grid;grid-template-columns:repeat(auto-fill,minmax(12em,1fr));gap:.2em 1em;font-size:15px;font-weight:600;line-height:1.25}#places2 span{opacity:.7}#places2 span::before{content:"○ ";color:var(--taxi)}#places2 span.ok{opacity:1;color:var(--taxi)}#places2 span.ok::before{content:"✓ "}
 #points{pointer-events:auto;cursor:pointer}
+/* v16: controls on one page, no scrolling: two pairs of columns, text sized to the screen's height */
+#keys .grid.kb,#ctl.kb{grid-template-columns:auto auto auto auto;gap:clamp(2px,.8vh,6px) clamp(10px,1.6vw,22px);font-size:clamp(12px,2.3vh,16px)}
+#keys{overflow:hidden;padding:clamp(10px,2vh,20px) clamp(14px,2.5vw,30px) clamp(8px,1.6vh,16px)}#keys h4{font-size:clamp(18px,3.4vh,24px);margin-bottom:clamp(4px,1.4vh,12px)}#keys small{margin-top:clamp(6px,1.4vh,14px)}
+@media (max-height:500px){#keys .grid.tc,#ctl.tc{grid-template-columns:auto auto auto auto;gap:2px 14px;font-size:13px}}
 </style>
 </head>
 <body>
@@ -173,8 +177,8 @@ body.touch #where{top:44px}body.touch #ptsWhy{top:100px;right:14px;font-size:14p
   <div id="where"><div id="road"></div><div id="area"></div></div>
   <button id="bHelp" aria-label="Controls">C</button>
   <div id="keys"><h4>Controls</h4>
-    <div class="grid kb"><b>W A S D</b><span>walk / drive</span><b>Mouse</b><span>look around</span><b>Shift</b><span>sprint</span><b>Space</b><span>jump · brake</span><b>Left click</b><span>hit</span><b>X</b><span>walk / jog</span><b>E</b><span>get in / out of a taxi or bus</span><b>V</b><span>first / third person</span><b>H</b><span>horn</span><b>Wheel</b><span>zoom</span><b>G</b><span>graphics quality</span><b>M</b><span>city map</span><b>P</b><span>places to find</span><b>L</b><span>leaderboard</span><b>N</b><span>music off · all off · on</span><b>C</b><span>these controls</span><b>Esc</b><span>free the mouse</span></div>
-    <div class="grid tc"><b>Left thumb</b><span>walk / drive</span><b>Right thumb</b><span>drag to look</span><b>RUN</b><span>sprint on / off</span><b>JUMP</b><span>jump · brake</span><b>HIT</b><span>hit</span><b>CAR</b><span>get in / out</span><b>VIEW</b><span>first / third person</span><b>MAP</b><span>city map</span><b>Points</b><span>tap for places and leaderboard</span><b>SOUND</b><span>music off · all off · on</span></div>
+    <div class="grid kb"><b>W A S D</b><span>walk / drive</span><b>Mouse</b><span>look around</span><b>Shift</b><span>sprint</span><b>Space</b><span>jump · brake</span><b>Left click</b><span>hit</span><b>X</b><span>walk / jog</span><b>E</b><span>get in / out of a taxi or bus</span><b>V</b><span>first / third person</span><b>H</b><span>horn</span><b>Wheel</b><span>zoom</span><b>G</b><span>graphics quality</span><b>M</b><span>city map</span><b>P</b><span>places to find</span><b>L</b><span>leaderboard</span><b>N</b><span>music off · all off · on</span><b>C</b><span>these controls</span><b>Esc</b><span>pause</span></div>
+    <div class="grid tc"><b>Left thumb</b><span>walk / drive</span><b>Right thumb</b><span>drag to look</span><b>RUN</b><span>sprint on / off</span><b>JUMP</b><span>jump · brake</span><b>HIT</b><span>hit</span><b>CAR</b><span>get in / out</span><b>VIEW</b><span>first / third person</span><b>MAP</b><span>city map</span><b>Points</b><span>tap for places to find</span><b>SOUND</b><span>music off · all off · on</span></div>
     <small>Tap or press C to close</small></div>
   <div id="plist"><h4></h4><div id="places2"></div><small>Tap or press P to close</small></div>
   <canvas id="big"></canvas>
