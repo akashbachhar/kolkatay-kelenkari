@@ -95,12 +95,34 @@ function capGeo(hb, H, col) {
   return merge([shape(new THREE.CylinderGeometry(r * 1.12, r, r * .7, 14), col, cx, top - r * .42, cz), shape(new THREE.CylinderGeometry(r * 1.01, r * 1.01, r * .22, 14), '#b3261e', cx, top - r * .74, cz),
     shape(new THREE.BoxGeometry(r * 1.3, r * .07, r * .7), '#111111', cx, top - r * .84, cz + r * .98, -.22)]);
 }
-// sunglasses: two dark lenses and a bridge across the eyes
-function shadesGeo(hb, H) {
-  const w = (hb.max.x - hb.min.x) * H, cx = (hb.min.x + hb.max.x) / 2 * H, y = (hb.min.y + (hb.max.y - hb.min.y) * .3) * H, z = hb.max.z * H - .012, lw = w * .3;
-  return merge([shape(new THREE.BoxGeometry(lw, lw * .52, .012), '#0b0d10', cx - w * .2, y, z), shape(new THREE.BoxGeometry(lw, lw * .52, .012), '#0b0d10', cx + w * .2, y, z),
-    shape(new THREE.BoxGeometry(w * .16, .01, .01), '#2a2420', cx, y + lw * .12, z), shape(new THREE.BoxGeometry(.008, .008, w * .7), '#2a2420', cx - w * .47, y + lw * .12, z - w * .33), shape(new THREE.BoxGeometry(.008, .008, w * .7), '#2a2420', cx + w * .47, y + lw * .12, z - w * .33)]);
+// the hero's sunglasses, made to fit his head (figure frame, metres; traced on the model in the rest pose: eyes ±4.2 cm
+// from the middle at 1.556–1.564 on a face at z ≈ .198, the face turning to the temples ~7 cm out, the sides of the
+// head ~9 cm out with hair to 9.2 cm, the ears round z .08–.12). Wayfarer lenses curved round the face 1.2 cm in front
+// of the eyes, a rim thicker along the brow, a bridge arching over the nose, arms hinged at the outer corners running
+// back just outside the hair and hooking down behind the ears. Returns [frame, lenses]
+function shadesGeo() {
+  const X = .0036, Y = 1.5565, A = .0222, B = .0132, V = (x, y, z) => new THREE.Vector3(X + x, y, z);
+  const wrap = x => .2135 - 3.2 * Math.max(0, Math.abs(x) - .011) ** 2; // the lenses' z: curving back towards the temples
+  // one lens's outline round its centre (rounded rectangle, a little narrower at the bottom), anticlockwise from the right
+  const outline = (cx, grow = 0) => { const p = []; for (let i = 0; i < 28; i++) { const t = i / 28 * 2 * PI, c = Math.cos(t), s = Math.sin(t);
+    const yy = B * Math.sign(s) * Math.abs(s) ** .5, xx = A * Math.sign(c) * Math.abs(c) ** .5 * (1 - .1 * Math.max(0, -yy / B)), up = Math.max(0, yy / B);
+    const g = grow ? grow + .0022 * up * up : 0, l = Math.hypot(xx / A, yy / B) || 1; p.push([cx + xx + g * xx / A / l, Y + yy + g * (yy / B) / l * 1.25]); } return p; };
+  const lens = cx => { const o = outline(cx), p = [], c = V(cx, Y, wrap(cx)); for (let i = 0; i < o.length; i++) { const a = o[i], b = o[(i + 1) % o.length];
+    p.push(c.x, c.y, c.z, X + a[0], a[1], wrap(a[0]), X + b[0], b[1], wrap(b[0])); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); return shape(g, '#ffffff'); };
+  // the rim: a band from the lens's edge out to the frame's edge, 4.4 mm deep
+  const rim = cx => { const i = outline(cx), o = outline(cx, .0030), rings = i.map((a, k) => { const b = o[k], za = wrap(a[0]), zb = wrap(b[0]);
+    return [V(a[0], a[1], za + .0026), V(b[0], b[1], zb + .0026), V(b[0], b[1], zb - .0026), V(a[0], a[1], za - .0026)]; }); rings.push(rings[0]); return loft(rings, '#141414'); };
+  // a bar along a path, w wide and h high (sideways and up from the path)
+  const bar = (path, w, h) => { const up = new THREE.Vector3(0, 1, 0); return loft(path.map((p, k) => { const t = path[Math.min(k + 1, path.length - 1)].clone().sub(path[Math.max(k - 1, 0)]).normalize(),
+    s = new THREE.Vector3().crossVectors(t, up).normalize(), u = new THREE.Vector3().crossVectors(s, t).normalize(), ww = typeof w === 'function' ? w(k / (path.length - 1)) : w, hh = typeof h === 'function' ? h(k / (path.length - 1)) : h;
+    return [p.clone().addScaledVector(s, ww / 2).addScaledVector(u, hh / 2), p.clone().addScaledVector(s, -ww / 2).addScaledVector(u, hh / 2), p.clone().addScaledVector(s, -ww / 2).addScaledVector(u, -hh / 2), p.clone().addScaledVector(s, ww / 2).addScaledVector(u, -hh / 2)]; }), '#141414'); };
+  const L = .0338, bridge = bar([-.0118, -.008, -.004, 0, .004, .008, .0118].map(x => V(x, Y + .0085 + .0022 * Math.cos(x / .0118 * PI / 2), wrap(x) + .0004)), .0042, .003);
+  const arm = sx => bar([[.0575, Y + .0085, wrap(.0575)], [.068, Y + .0082, .2], [.082, Y + .0072, .186], [.0925, Y + .0058, .165], [.0952, Y + .0046, .135], [.0958, Y + .0038, .108], [.0952, Y + .0022, .088], [.0935, Y - .0045, .074], [.0915, Y - .0115, .068]]
+    .map(([x, y, z]) => V(sx * x, y, z)), .0026, f => .0062 - .0030 * f);
+  return [merge([rim(-L), rim(L), bridge, arm(-1), arm(1)]), merge([lens(-L), lens(L)])];
 }
+const LENS = new THREE.MeshStandardMaterial({ color: '#020304', roughness: .05, metalness: .7, envMapIntensity: .9, side: THREE.DoubleSide });
 const lathi = () => shape(new THREE.CylinderGeometry(.016, .02, .95, 6), '#6b4a2b', 0, 0, 0);
 const cupGeo = H => shape(new THREE.CylinderGeometry(.05 * H / 1.72, .036 * H / 1.72, .09 * H / 1.72, 8), '#7e2a16'); // a fired-clay bhaar, darker than any skin
 // a cinema popcorn tub: red and white stripes, heaped yellow on top
@@ -216,8 +238,9 @@ export function makeCop(kit, o, lite) {
 export function makeHero(kit, lite) {
   const k = kit.hero; if (!k) return null; const H = HEIGHT.hero;
   const r = rig(kit, 'hero', ['#a06d49', '#26282e', '#1c1d21', '#120d0a', '#2aa7a2', '#2aa7a2'], H, { lite, split: true });
-  const head = r.bone('head'); attach(r.g, head, new THREE.Mesh(shadesGeo(k.head, H), ACC));
-  attach(r.g, head, new THREE.Mesh(faceGeo(), FACE)); r.hero = true; return r;
+  const head = r.bone('head'), [frame, glass] = shadesGeo(); attach(r.g, head, new THREE.Mesh(frame, FACE)); attach(r.g, head, new THREE.Mesh(glass, LENS));
+  attach(r.g, head, new THREE.Mesh(faceGeo(), FACE)); r.hero = true;
+  return r;
 }
 
 // ── the standing crowd: a frame of a clip on the low-poly copy, coloured per person
