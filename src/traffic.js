@@ -8,7 +8,7 @@ import { bake, look } from './human.js';
 import { bakeModel } from './chars.js';
 
 const route = p => { const cum = [0]; for (let i = 1; i < p.length; i++) cum.push(cum[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return { p, cum, len: cum.at(-1) }; };
-const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), ZERO = new THREE.Matrix4().makeScale(0, 0, 0), WHITE = new THREE.Color(1, 1, 1);
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), ZERO = new THREE.Matrix4().makeScale(0, 0, 0), TURN = new THREE.Matrix4().makeRotationY(Math.PI), FLIP = new THREE.Matrix4(), WHITE = new THREE.Color(1, 1, 1);
 const cz = (r, w, s = 14) => new THREE.CylinderGeometry(r, r, w, s).rotateX(PI / 2), cx = (r, w, s = 14) => new THREE.CylinderGeometry(r, r, w, s).rotateZ(PI / 2);
 
 // Road graph: vehicles drive from junction to junction and turn onto another road there,
@@ -180,7 +180,7 @@ function tramKit() {
     }
     // the outer end: panel, windscreen, the band, the headlamp and the red tail light (the tram runs either way), the fender
     const ex = c > 0 ? x1 : x0;
-    k.box(W, .04, SILL - .45, 2.3, ex, .45, 0); k.box(M.blue, .02, .36, 2.32, ex + c * .025, .66, 0); k.box(M.glass, .03, TOP - SILL, 2.2, ex, SILL, 0); k.box(W, .04, ROOF - TOP, 2.3, ex, TOP, 0);
+    k.box(W, .04, SILL - .45, 2.3, ex, .45, 0); k.box(M.blue, .02, .36, 2.32, ex + c * .025, .66, 0); k.box(M.cglass, .03, TOP - SILL, 2.2, ex, SILL, 0); k.box(W, .04, ROOF - TOP, 2.3, ex, TOP, 0);
     for (const z of [-.75, 0, .75]) k.box(W, .05, TOP - SILL, .06, ex + c * .01, SILL, z); k.add(M.lamp, new THREE.SphereGeometry(.13, 10, 6).scale(.4, 1, 1), ex + c * .04, 1.15, 0); for (const z of [-.8, .8]) k.box(M.red, .04, .1, .16, ex + c * .03, .95, z);
     k.box(M.dark, .25, .18, 2.2, ex + c * .1, .25, 0);
     // the inner end, against the joint: a doorway through to the other car
@@ -196,8 +196,8 @@ function tramKit() {
     } }
     for (const z of [-.4, .4]) { k.beam(CH, [x0 + .4, ROOF - .3, z], [x1 - .4, ROOF - .3, z], .016); for (let x = x0 + .7; x < x1 - .5; x += .7) { k.beam(M.dark, [x, ROOF - .3, z], [x, ROOF - .46, z], .008); k.add(M.dark, new THREE.TorusGeometry(.045, .009, 5, 12), x, ROOF - .5, z); } } // straps with their hand rings
     for (const x of [cx - 2.2, cx + 2.2]) k.beam(CH, [x, F, .4], [x, ROOF - .05, .4], .02);
-    // the motorman's controller and brake handle, at the outer end on the left
-    const mx = ex - c * .35; k.box(M.dark, .32, 1.0, .36, mx, F, -.62); k.box(M.gold, .05, .04, .22, mx, F + 1.02, -.62); k.beam(M.gold, [mx, F + 1.04, -.55], [mx - c * .16, F + 1.08, -.4], .015); k.beam(M.iron, [mx, F, -.18], [mx, F + 1.05, -.18], .025);
+    // the motorman's controller and brake handle, at the outer end on his left (so each end is the other turned round)
+    const mx = ex - c * .35; k.box(M.dark, .32, 1.0, .36, mx, F, -.62 * c); k.box(M.gold, .05, .04, .22, mx, F + 1.02, -.62 * c); k.beam(M.gold, [mx, F + 1.04, -.55 * c], [mx - c * .16, F + 1.08, -.4 * c], .015); k.beam(M.iron, [mx, F, -.18 * c], [mx, F + 1.05, -.18 * c], .025);
     // notices
     k.sign(c > 0 ? 'প্রথম শ্রেণী · FIRST CLASS' : 'দ্বিতীয় শ্রেণী · SECOND CLASS', 1.6, .2, cx, ROOF - .17, -(hz - .03), 0, '#f8f4ea', '#1d3b6b');
     k.sign('পকেটমার হইতে সাবধান', 1.5, .2, cx, ROOF - .17, hz - .03, PI, '#f8f4ea', '#b3261e');
@@ -362,7 +362,11 @@ export class Traffic {
         for (const [x, z] of seats.slice(0, lite ? 9 : 20)) put(look(rnd), 'sit', x - .1, TRAM_FLOOR, z, PI / 2);
         for (const x of [-5.6, -2.6, 6.2]) put(look(rnd), 'strap', x + rnd() * .4, TRAM_FLOOR, (rnd() - .5) * .16, rnd() < .5 ? 0 : PI);
         put({ ...look(rnd, false), top: '#e8e2d4', bottom: '#3d3a33', kurta: false, bag: '#6b4a2b' }, 'strap', -3.4, TRAM_FLOOR, .1, PI / 2);
-        s.pas.geometry.dispose(); s.pas.geometry = mergeGeometries(L); continue;
+        s.pas.geometry.dispose(); s.pas.geometry = mergeGeometries(L);
+        // the motorman in his khaki, standing at the front controller with his left hand on it (draw() turns him to the other end
+        // when the tram runs the other way)
+        if (s.drv) { s.drv.geometry.dispose(); s.drv.geometry = bakeModel(kit, { ...look(rnd, false), top: '#b9a77a', bottom: '#5b5242', kurta: false }, 'motorman').applyMatrix4(m4.makeRotationY(PI / 2).setPosition(8.05, TRAM_FLOOR, -.4)); }
+        continue;
       }
       const decks = k === 1 ? [[.52, -4.1, 2.3]] : [[.52, -3.1, 2.5], [2.43, -4.1, 3.9]], seats = [];
       for (const [y, x0, x1] of decks) for (const x of seatRows(x0, x1)) for (const s2 of [-1, 1]) for (const z of SEAT_Z) seats.push([x, y, s2 * z]);
@@ -393,7 +397,7 @@ export class Traffic {
     m.position.set(v.x, 0, v.z); m.rotation.set(v.roll || 0, v.a, v.pitch || 0); m.updateMatrix();
     for (const im of s.ims) im.setMatrixAt(idx, v.inside ? ZERO : m.matrix); // v.inside: first person in a taxi, whose open cabin drive.js draws instead
     if (v.tag) { v.tag.position.set(v.x, 0, v.z); v.tag.rotation.set(v.roll || 0, v.a, v.pitch || 0); }
-    if (s.drv) s.drv.setMatrixAt(idx, v.own ? ZERO : m.matrix); if (s.boy) s.boy.setMatrixAt(idx, v.me && !v.hero ? m.matrix : ZERO); // v.hero: the hero model sits there instead (drive.js)
+    if (s.drv) s.drv.setMatrixAt(idx, v.own ? ZERO : v.k === 2 && v.dir < 0 ? FLIP.multiplyMatrices(m.matrix, TURN) : m.matrix); if (s.boy) s.boy.setMatrixAt(idx, v.me && !v.hero ? m.matrix : ZERO); // v.hero: the hero model sits there instead (drive.js)
     if (s.fr) { const f = Math.floor(((v.ph || 0) / (PI * 2)) * s.fr.length) % s.fr.length; s.fr.forEach((im, i) => im.setMatrixAt(idx, i === f ? m.matrix : ZERO)); }
     if (s.pas && v.ps >= 0) s.pas.setMatrixAt(v.ps, m.matrix);
     if (s.paint) s.paint.setColorAt(idx, v.col);

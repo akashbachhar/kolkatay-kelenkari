@@ -4,69 +4,27 @@
 //  - bus conductors call the route from the door ("Dhormotola, Dhormotola!"), hawkers call by their stalls (streetlife.js),
 //    dogs bark now and then, and at dusk a conch is blown in a house somewhere near;
 //  - at the temple: three long blows of a conch and a hand bell rung fast, over the old chimes.
-// The voices are a small formant synth: a buzz and a noise through three moving band-pass filters, phoneme by phoneme.
+// The voices are the browser's own Bengali speech (speechSynthesis, a voice whose lang is bn-IN or bn-BD: Android Chrome and
+// Microsoft Edge have one; where none is installed the street is just quiet). The words are written in Bengali so they are
+// read as Bengali. Each line gets its own pitch and speed, and is louder the nearer its speaker stands; the browser speaks it
+// straight to the speakers, so it has no left and right, and one line is spoken at a time.
 // Uses Math.random only: nothing here touches the city's sequence.
 
-const R = Math.random;
-// ── the formant voice ──────────────────────────────────────────────────────────
-const VOW = { a: [760, 1250, 2550], e: [500, 1850, 2550], i: [330, 2250, 2950], o: [580, 950, 2450], u: [380, 850, 2300] };
-// consonants: [kind, voiced?, burst/hiss frequency]; kinds: p plosive, f fricative, h breath, n nasal or liquid (its formants), r tap
-const CON = {
-  p: ['p', 0, 1000], b: ['p', 1, 900], t: ['p', 0, 3000], d: ['p', 1, 2600], k: ['p', 0, 1800], g: ['p', 1, 1600], c: ['p', 0, 3200, 1], j: ['p', 1, 2800, 1],
-  s: ['f', 0, 6000], S: ['f', 0, 3000], h: ['h'], m: ['n', [280, 1100, 2400]], n: ['n', [280, 1500, 2500]], l: ['n', [380, 1250, 2700]], r: ['r'], y: ['n', [300, 2100, 2900]], w: ['n', [320, 750, 2300]],
-};
-// a phrase as tokens: ch → c, jh → j, sh → S, an h after a plosive is breath; doubled vowels are long; ',' a pause, ' ' a word gap
-function tokens(text) {
-  const t = text.toLowerCase().replace(/ch/g, 'c').replace(/sh/g, 'S').replace(/jh/g, 'j'), out = [];
-  for (let i = 0; i < t.length; i++) {
-    const ch = t[i];
-    if (ch === ',' || ch === ' ') { out.push({ gap: ch === ',' ? .22 : .05 }); continue; }
-    if (VOW[ch]) { const long = t[i + 1] === ch; if (long) i++; out.push({ v: ch, long }); continue; }
-    if (CON[ch]) out.push({ c: ch });
-  }
-  return out;
-}
+const R = Math.random, SP = typeof speechSynthesis !== 'undefined' ? speechSynthesis : null;
 export class StreetSound {
   constructor(snd, lite) {
     this.s = snd; this.lite = lite; this.N = lite ? 3 : 6; this.voices = null; this.pick = 0; this.busy = 0;
     this.conchT = 25 + R() * 30; this.dogT = 8 + R() * 12; this.hawkT = 3; this.tconchT = 6; this.ghantaT = 3; this.calls = new WeakMap();
+    this.bn = null; if (SP) { const find = () => { const V = SP.getVoices().filter(v => /^bn/i.test(v.lang)); this.bn = V.find(v => /IN/i.test(v.lang)) || V[0] || null; }; find(); SP.addEventListener?.('voiceschanged', find); }
   }
   get ok() { return this.s.ctx && !this.s.muted; }
-  // a shouted phrase at (x, z): base pitch hz, loudness vol (at 10 m), reach in metres
-  say(text, x, z, hz = 210, vol = .35, reach = 70, bright = 1) {
-    const S = this.s; if (!this.ok) return 0; const a = S.at(x, z, vol, reach); if (!a) return 0;
-    const c = S.ctx, t0 = c.currentTime + .03, toks = tokens(text);
-    const src = c.createOscillator(); src.type = 'sawtooth'; const nz = c.createBufferSource(); nz.buffer = S.white; nz.loop = true;
-    const vg = c.createGain(), nf = c.createGain(), nh = c.createGain(), hiss = c.createBiquadFilter(), sum = c.createGain(), lp = c.createBiquadFilter(), out = c.createGain();
-    vg.gain.value = nf.gain.value = nh.gain.value = 0; hiss.type = 'bandpass'; hiss.Q.value = 1.2; lp.type = 'lowpass'; lp.frequency.value = 3600 * bright; out.gain.value = a[0];
-    // the buzz falls off like a voice's (a two-pole low-pass on the saw), then three formants, each two band-passes deep
-    const F = [0, 1, 2].map(i => { const f = c.createBiquadFilter(), f2 = c.createBiquadFilter(), g = c.createGain(); f.type = f2.type = 'bandpass'; f.Q.value = f2.Q.value = [3.5, 6, 7][i]; f.frequency.value = f2.frequency.value = VOW.a[i]; g.gain.value = [2.2, 3.2, 2.6][i]; vg.connect(f); nf.connect(f); f.connect(f2); f2.connect(g); g.connect(sum); f.twin = f2; return f; });
-    const glot = c.createBiquadFilter(); glot.type = 'lowpass'; glot.frequency.value = 800; glot.Q.value = .6;
-    src.connect(glot); glot.connect(vg); nz.connect(nf); nz.connect(hiss); hiss.connect(nh); nh.connect(sum); sum.connect(lp); lp.connect(out);
-    let dst = S.out; if (c.createStereoPanner) { const pn = c.createStereoPanner(); pn.pan.value = a[1]; pn.connect(S.out); dst = pn; } out.connect(dst);
-    const form = (fs, t, k = .018) => F.forEach((f, i) => { f.frequency.setTargetAtTime(fs[i], t, k); f.twin.frequency.setTargetAtTime(fs[i], t, k); }), set = (g, v, t, k = .008) => g.gain.setTargetAtTime(v, t, k);
-    // the pitch: each word starts high and steps down; the phrase's last vowel is drawn out and falls, as a call does
-    const nv = toks.filter(o => o.v).length; let t = t0, vi = 0, wi = 0;
-    src.frequency.setValueAtTime(hz, t0);
-    for (let i = 0; i < toks.length; i++) {
-      const o = toks[i];
-      if (o.gap !== undefined) { set(vg, 0, t, .02); t += o.gap; if (o.gap > .1) wi = 0; continue; }
-      if (o.v) {
-        const last = ++vi === nv, dur = last ? .42 : o.long ? .24 : .13, p = hz * (wi === 0 ? 1.12 : 1 - wi * .03) * (.98 + R() * .04); wi++;
-        form(VOW[o.v], t); set(vg, 1, t); set(nf, .03, t); set(nh, 0, t);
-        src.frequency.setTargetAtTime(p, t, .03); if (last) src.frequency.setTargetAtTime(p * .78, t + dur * .45, dur * .4);
-        t += dur; continue;
-      }
-      const [kind, v2, fq, aff] = CON[o.c];
-      if (kind === 'p') { set(vg, v2 ? .12 : 0, t); t += .045; hiss.frequency.setValueAtTime(fq, t); set(nh, aff ? .5 : .35, t, .002); set(nh, 0, t + (aff ? .07 : .02), .01); t += aff ? .07 : .025; if (toks[i + 1]?.c === 'h') { set(nf, .5, t); t += .05; set(nf, 0, t); i++; } }
-      else if (kind === 'f') { set(vg, 0, t); hiss.frequency.setValueAtTime(fq, t); set(nh, .4, t); t += .1; set(nh, 0, t); }
-      else if (kind === 'h') { set(vg, 0, t); set(nf, .55, t); t += .06; set(nf, 0, t); }
-      else if (kind === 'n') { form(v2, t); set(vg, .45, t); t += .07; }
-      else if (kind === 'r') { set(vg, .3, t, .004); t += .03; }
-    }
-    set(vg, 0, t, .03); set(nf, 0, t); set(nh, 0, t);
-    src.start(t0); nz.start(t0); src.stop(t + .3); nz.stop(t + .3);
-    return t + .3 - c.currentTime;
+  // a line called out at (x, z): loudness vol (at 10 m), reach in metres. Returns a guess at how long it lasts, or 0 if it was
+  // not spoken (no Bengali voice, muted, too far, or another line still being spoken)
+  say(text, x, z, vol = .4, reach = 70) {
+    const S = this.s; if (!this.ok || !this.bn || SP.speaking || SP.pending) return 0; const a = S.at(x, z, vol, reach); if (!a) return 0;
+    const u = new SpeechSynthesisUtterance(text); u.voice = this.bn; u.lang = this.bn.lang;
+    u.volume = Math.min(1, a[0] * 2.4); u.pitch = .8 + R() * .45; u.rate = 1 + R() * .15; // a different voice each time, called briskly
+    SP.speak(u); return 1.5 + text.length * .08;
   }
   // ── a conch (shankha): a breathy horn, scooping up into the note, three blows; vol at the listener, pan
   conch(vol, pan, f0 = 290 + R() * 50) {
@@ -150,21 +108,22 @@ export class StreetSound {
       o.g.gain.setTargetAtTime(K.vol * fall * (.55 + Math.min(.45, sp * .05)), t, .1);
     }
     // a bus's conductor calls its route at the door: as it waits or goes slowly past, now and then
-    if (this.busy > t) return;
+    if (this.busy > t || this.hawkT < 0) return; // a hawker due to call goes first (tick), so the buses do not drown them out
     for (const v of V) {
       if (!(v.k === 1 || v.k === 4) || v === mine) continue; const d = Math.hypot(v.x - S.px, v.z - S.pz); if (d > 45) continue;
       const due = this.calls.get(v) ?? t + 1 + R() * 4; if (!this.calls.has(v)) this.calls.set(v, due);
       if (t < due || (Math.abs(v.sp || 0) > 4 && R() < .7)) continue;
       this.calls.set(v, t + 9 + R() * 12);
-      const dest = ROUTE[v.route] || ROUTE[Object.keys(ROUTE)[(R() * 12) | 0]], line = R() < .25 ? `${dest}, aaste aaste` : R() < .5 ? `${dest} ${dest} ${dest}` : `${dest}, ${dest}`;
-      const len = this.say(line, v.x, v.z, 190 + R() * 60, .5, 70); if (len) this.busy = t + len + 5 + R() * 6; break; // one at a time, with a breath between
+      // the route ("Dhormotola! Dhormotola!"), and now and then a word to the passengers after it, in the same voice
+      const dn = ROUTE[v.route] || ROUTE.D28B, line = (R() < .5 ? `${dn}! ${dn}! ${dn}!` : `${dn}, ${dn}!`) + (R() < .45 ? ' ' + pick(EXTRA) : '');
+      const len = this.say(line, v.x, v.z, .55, 70); if (len) this.busy = t + len + 5 + R() * 6; break; // one at a time, with a breath between
     }
   }
   clack(v, k) { if (!this.ok) return; const S = this.s, a = S.at(v.x, v.z, .5 * k, 90); if (!a) return; S.voice([95], 0, .09, a[0] * .5, a[1], 'sine', 600, .7); S.noise(1100 + R() * 400, 1.4, a[0] * .45, .05); }
 
   // ── the rest of the street, once a frame: hawkers and dogs near you (life: streetlife.js), the dusk conch, the temple
   tick(dt, life, temple) {
-    const S = this.s; if (!this.ok) return; const t = S.ctx.currentTime;
+    const S = this.s; if (S.muted && SP?.speaking) SP.cancel(); if (!this.ok) return; const t = S.ctx.currentTime;
     if (temple) {
       if ((this.tconchT -= dt) < 0) { this.tconchT = 35 + R() * 30; this.conch(.06, R() * 1.2 - .6); }
       if ((this.ghantaT -= dt) < 0) { this.ghantaT = 9 + R() * 12; this.ghanta(.012, R() * 1.4 - .7); }
@@ -176,7 +135,7 @@ export class StreetSound {
     if ((this.hawkT -= dt) < 0 && this.busy < t) {
       this.hawkT = 4 + R() * 6; let best = null, bd = 30;
       for (const o of items) { if (!CRY[o.n]) continue; const d = Math.hypot(o.x - S.px, o.z - S.pz); if (d < bd && R() < .8) { bd = d; best = o; } }
-      if (best) { const cr = CRY[best.n]; const len = this.say(cr[(R() * cr.length) | 0], best.x, best.z, 200 + R() * 70, .32, 40, .85); if (len) this.busy = t + len + 1; }
+      if (best) { const len = this.say(pick(CRY[best.n]), best.x, best.z, .4, 40); if (len) this.busy = t + len + 1; }
     }
     if ((this.dogT -= dt) < 0) {
       this.dogT = 10 + R() * 22; let best = null, bd = 70;
@@ -186,7 +145,10 @@ export class StreetSound {
     }
   }
 }
+const pick = a => a[(R() * a.length) | 0];
 // the routes as their conductors call them (BUS_ROUTES in data.js)
-const ROUTE = { D28B: 'dhormotolaa', 43: 'dokkhineshor', '34B': 'danlop', 46: 'eyarport', '46B': 'munbim', '34C': 'noapara', '30A': 'shinthi', '214A': 'sodepur', 'RT-18': 'kona mor', 'RT-11': 'belur mot', 'RT-3': 'kodomtola', '12 SHUTTLE': 'badortola' };
-// what the sellers call
-const CRY = { tea: ['chaa, gorom chaa', 'chaa chaa'], phuchka: ['phuchkaa', 'phuchka, phuchkaa'], muri: ['jhaal muri', 'jhaalmuri, jhaal muri'] };
+const ROUTE = { D28B: 'ধর্মতলা', 43: 'দক্ষিণেশ্বর', '34B': 'ডানলপ', 46: 'এয়ারপোর্ট', '46B': 'মুনবিম', '34C': 'নোয়াপাড়া', '30A': 'সিঁথি', '214A': 'সোদপুর', 'RT-18': 'কোনা মোড়', 'RT-11': 'বেলুড় মঠ', 'RT-3': 'কদমতলা', '12 SHUTTLE': 'বাদারতলা' };
+// what a conductor adds after the route: slow down, a lady is getting off; move up to the back; get on; seats free
+const EXTRA = ['আস্তে, লেডিস!', 'পেছন দিকে এগিয়ে যান!', 'উঠে পড়ুন, উঠে পড়ুন!', 'সিট খালি আছে, উঠে আসুন!'];
+// what the sellers call, by stall
+const CRY = { tea: ['চা! গরম চা!', 'চা, চা, চা!', 'লেবু চা, দুধ চা!'], phuchka: ['ফুচকা! ফুচকা!', 'টক জলের ফুচকা!'], muri: ['ঝালমুড়ি! ঝালমুড়ি!', 'মশলা মুড়ি, ঝালমুড়ি!'] };
