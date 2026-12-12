@@ -203,12 +203,17 @@ export class Drive {
     }
     if (!v) { if (this.n++ % 8 === 0) { const nr = this.playing && !pl.ride ? this.find() : null; if (nr !== this.near) { this.near = nr; document.body.classList.toggle('nearcar', !!nr); $('hint').textContent = nr ? `E — drive the ${NAME[nr.k].toLowerCase()}` : ''; } } return; }
     if (this.near) { this.near = null; document.body.classList.remove('nearcar'); $('hint').textContent = ''; }
-    const k = pl.keys, thr = Math.max(-1, Math.min(1, (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) - pl.joy.y)), sr = Math.max(-1, Math.min(1, (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + pl.joy.x)), brake = !!k.Space, cs = CARS[v.k], max = cs ? cs.max : v.k === 4 ? 13 : v.k === 5 ? 28 : v.k ? 15 : 25;
+    const k = pl.keys, thr = Math.max(-1, Math.min(1, (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) - pl.joy.y)), sr = Math.max(-1, Math.min(1, (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + pl.joy.x)), brake = !!k.Space, cs = CARS[v.k];
+    // top speed: every car (taxi and private) 80 km/h (others as before), the motorbike 100 km/h (the meter shows sp × 3.2). The pull fades as the
+    // speed nears `max` while the drag (.12 sp) grows, so `max` is set to settle a little above the top and the top is a hard cap
+    const top = v.k === 5 ? 100 / 3.2 : cs || v.k === 0 ? 80 / 3.2 : 0, pull = cs ? cs.acc : 9;
+    const max = top ? pull * top * 1.06 / (pull - .12 * top * 1.06) : v.k === 4 ? 13 : 15;
     // a bus is heavy: slow to pick up speed, longer to stop, slow at the wheel
     const big = BIG(v), was = v.sp;
     if (brake) { if (Math.abs(v.sp) > 9 && !this.sk) { this.sk = 1; this.snd.skid(); } v.sp -= Math.sign(v.sp) * Math.min(Math.abs(v.sp), (big ? 15 : 28) * dt); }
     else if (thr > .05) v.sp += (v.sp < 0 ? (big ? 14 : 24) : (big ? 4.2 : cs ? cs.acc : 9) * (1 - v.sp / max)) * thr * dt;
     else if (thr < -.05) v.sp += (v.sp > 0 ? (big ? 14 : 24) : (big ? 3.5 : 6) * (1 + v.sp / 7)) * thr * dt;
+    if (top && v.sp > top) v.sp = top;
     if (!brake || Math.abs(v.sp) < 2) this.sk = 0;
     v.sp -= v.sp * (Math.abs(thr) > .05 ? .12 : big ? .3 : .5) * dt; if (Math.abs(thr) < .05 && Math.abs(v.sp) < .25) v.sp = 0;
     this.st += (sr - this.st) * Math.min(1, dt * (big ? 3 : 7));
