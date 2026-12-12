@@ -4,7 +4,7 @@ import { lean, M, T, R, rr, pick, PI, surface, TINT, isLite, wallPatch, rng } fr
 import { plantTrees, TREE_T } from './trees.js';
 import { houseDetail } from './houses.js';
 import { TILE } from './assets.js';
-import { BANK, RIVER_W, WATER_Y, bankX, ROADS, MAIDAN, TRAM, X0, X1, Z0, Z1, LAT0, LON0, DAK } from './data.js';
+import { BANK, RIVER_W, WATER_Y, bankX, ROADS, MAIDAN, TRAMS, X0, X1, Z0, Z1, LAT0, LON0, DAK } from './data.js';
 import { addBox, addCirc, ghostBox, late } from './collide.js';
 import { buildLandmarks, clears, keeps, trees, anims, cuts, inCut } from './landmarks.js';
 import { ftrees } from './gardens.js';
@@ -130,7 +130,24 @@ export function buildWorld(scene) {
   }
   kerbs(add);
   const rail = decal(new THREE.MeshStandardMaterial({ color: '#77797c', metalness: .7, roughness: .4 }), 60);
-  for (const side of [1, -1]) for (const g of [-.72, .72]) add(ribbon(TRAM, .16, .02, 12, side * 3.5 + g), rail);
+  // every tram line's two tracks, and over them the overhead: a contact wire above each track, hung from span wires between
+  // iron poles at both kerbs every 40 m. Where two lines share a road they share all of it. Merged: one mesh each, no colliders
+  { const done = new Set(), rails = [], ohe = [], key = (a, b) => [a, b].map(q => q.map(v => Math.round(v)).join(',')).sort().join('|');
+    const bar = (ax, ay, az, bx, by, bz, t) => { const L = Math.hypot(bx - ax, by - ay, bz - az), g = new THREE.BoxGeometry(L, t, t), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), new THREE.Vector3((bx - ax) / L, (by - ay) / L, (bz - az) / L)); g.applyQuaternion(q).translate((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2); ohe.push(g); };
+    for (const t of TRAMS) for (let i = 0; i < t.p.length - 1; i++) {
+      const a = t.p[i], b = t.p[i + 1], k = key(a, b); if (done.has(k)) continue; done.add(k);
+      for (const side of [1, -1]) for (const g of [-.72, .72]) rails.push(ribbon([a, b], .16, .02, 12, side * 3.5 + g));
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, nx = uz, nz = -ux, w = nearestRoad((a[0] + b[0]) / 2, (a[1] + b[1]) / 2).s?.w || 14, po = w / 2 + .7;
+      for (const s of [1, -1]) bar(a[0] + nx * 3.5 * s, 5.5, a[1] + nz * 3.5 * s, b[0] + nx * 3.5 * s, 5.5, b[1] + nz * 3.5 * s, .025); // contact wires
+      for (let d = 8; d < L - 4; d += 40) { const cx = a[0] + ux * d, cz = a[1] + uz * d;
+        for (const s of [1, -1]) { const px = cx + nx * po * s, pz = cz + nz * po * s, g = new THREE.CylinderGeometry(.07, .1, 6.6, 7).translate(px, 3.3, pz); ohe.push(g); bar(px, 6.2, pz, px - nx * .9 * s, 6.2, pz - nz * .9 * s, .05); } // poles, with a short arm
+        bar(cx + nx * po, 5.95, cz + nz * po, cx - nx * po, 5.95, cz - nz * po, .02); // the span wire across
+        for (const s of [1, -1]) bar(cx + nx * 3.5 * s, 5.95, cz + nz * 3.5 * s, cx + nx * 3.5 * s, 5.5, cz + nz * 3.5 * s, .02); // droppers to the contact wires
+      }
+    }
+    add(mergeGeometries(rails), rail);
+    add(mergeGeometries(ohe.map(g => { g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; })), new THREE.MeshStandardMaterial({ color: '#3a3d40', metalness: .55, roughness: .55 }), true);
+  }
 
   // ── filler city: houses, offices, shops
   const A = () => ({ p: [], n: [], u: [], c: [] }), FB = [A(), A(), A(), A(), A(), A()], SH = A(), RF = A(), tanks = [], HS = []; // HS: each house built, for its 3D detail (houses.js)

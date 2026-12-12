@@ -3,7 +3,7 @@ import { resolve, solid } from './collide.js';
 import { bankX, BRIDGE as B, X1, Z0, Z1, RACE } from './data.js';
 import { POLES } from './world.js';
 import { M, Kit } from './kit.js';
-import { taxiKit } from './traffic.js';
+import { taxiKit, TRAM_FLOOR } from './traffic.js';
 import { CARS, carCabin, carPaint, isCar } from './cars.js';
 import { makeFigure, look } from './human.js';
 import { makePerson } from './chars.js';
@@ -160,10 +160,10 @@ export class Drive {
     btn('bCar', () => this.toggle()); btn('bView', () => this.view());
   }
   view() { if (this.v) { this.fp = !this.fp; this.cam.near = this.fp ? .05 : .3; this.cam.updateProjectionMatrix(); if (!this.fp) for (const c of Object.values(this.cock)) c.g.visible = false; this.hud.toast(this.fp ? '<small>VIEW</small>First person' : '<small>VIEW</small>Third person'); } }
-  find() { // nearest taxi or bus within reach
+  find() { // nearest vehicle within reach (a tram: to ride in, not to drive)
     const p = this.pl.pos; let best = null, bd = 2.4;
     for (const v of this.tr.v) {
-      if (v.k === 2 || v.k === 3 || v.k === 6) continue; const dx = p.x - v.x, dz = p.z - v.z; if (dx * dx + dz * dz > 100) continue;
+      if (v.k === 3 || v.k === 6) continue; const dx = p.x - v.x, dz = p.z - v.z; if (dx * dx + dz * dz > 100) continue;
       const c = Math.cos(v.a), s = Math.sin(v.a), lx = dx * c - dz * s, lz = dx * s + dz * c, d = Math.hypot(Math.max(0, Math.abs(lx) - v.hl), Math.max(0, Math.abs(lz) - v.hw));
       if (d < bd) { bd = d; best = v; }
     }
@@ -171,8 +171,10 @@ export class Drive {
   }
   toggle(force) {
     const pl = this.pl; if (pl.ride || pl.held || (force && !this.v)) return;
+    if (this.tram) return this.offTram();
     if (!this.v) {
       const v = this.find(); if (!v) return;
+      if (v.k === 2) return this.onTram(v);
       const fx = Math.cos(v.a), fz = -Math.sin(v.a), rx = Math.sin(v.a), rz = Math.cos(v.a), had = !v.own;
       if (had) { // the driver is turned out and stands by his door, shaking his fist
         const r = this.dr[this.di++ % this.dr.length], off = v.hw + 1.1, fo = BIG(v) ? 3.6 : .3; r.g.visible = true; r.g.position.set(v.x + rx * off + fx * fo, 0, v.z + rz * off + fz * fo); r.t = 0; r.car = v; this.snd.yelp(v.x, v.z); this.police?.offence(v.x, v.z, 'steal', 20);
@@ -194,6 +196,24 @@ export class Drive {
       document.body.classList.remove('driving'); if ($('bJump')) $('bJump').innerHTML = ICON.jump; this.snd.engine(false); $('speed').textContent = '';
     }
   }
+  // a tram is ridden, never driven: he climbs aboard and stands in the aisle where he got on (never in the joint between the
+  // cars), facing the way it goes, while it runs its line, stops and turns back at the end. E again: off on the kerb side.
+  // The tram waits a moment for him each time. Police rules are as on foot (he is not in a vehicle of his own)
+  onTram(t) {
+    const pl = this.pl, c = Math.cos(t.a), s = Math.sin(t.a), lx = (pl.pos.x - t.x) * c - (pl.pos.z - t.z) * s;
+    this.tram = t; t.rider = true; pl.tram = t; t.hold = Math.max(t.hold || 0, 2.5);
+    this.tlx = Math.sign(lx || 1) * Math.min(7.4, Math.max(1.6, Math.abs(lx))); this.d0 = pl.dist; pl.dist = 2.6; pl.pitch = .12; pl.vel.set(0, 0, 0); pl.keys = {};
+    document.body.classList.remove('nearcar'); this.near = null; $('hint').textContent = 'E — get off the tram';
+    this.snd.bell?.(t.x, t.z);
+    this.hud.toast(`<small>TRAM · ${t.line.no}</small>Esplanade ⇄ ${t.line.to.toLowerCase().replace(/\b\w/g, c => c.toUpperCase())}${document.body.classList.contains('touch') ? '' : '<i>E get off</i>'}`);
+  }
+  offTram() {
+    const pl = this.pl, t = this.tram; if (!t) return;
+    const fx = Math.cos(t.a), fz = -Math.sin(t.a), d = t.hw + .9, bx = t.x + fx * this.tlx, bz = t.z + fz * this.tlx;
+    let ex = null; for (const s of [1, -1]) { const x = bx + (t.ox || 0) * s * d, z = bz + (t.oz || 0) * s * d; if (!solid(x, 1, z)) { ex = [x, z]; break; } }
+    if (!ex) ex = [bx + (t.ox || 0) * d, bz + (t.oz || 0) * d];
+    t.rider = false; t.hold = Math.max(t.hold || 0, 2.5); this.tram = null; pl.tram = null; pl.pos.set(ex[0], 0, ex[1]); pl.vel.set(0, 0, 0); pl.dist = this.d0; $('hint').textContent = '';
+  }
   update(dt) {
     const pl = this.pl, v = this.v;
     for (const r of this.dr) if (r.g.visible) { // turned-out drivers: angry at first, then resigned
@@ -201,7 +221,9 @@ export class Drive {
       r.armR.rotation.x = mad * (-2.5 + Math.sin(r.t * 11) * .35); r.armL.rotation.x = mad * (-.9 + Math.sin(r.t * 7) * .2);
       if (r.anim) { r.foreR.rotation.x = mad * -1.1; r.anim(0, dt); r.t -= dt; } // a model driver stands and breathes under the shaking fist (anim counts r.t too)
     }
-    if (!v) { if (this.n++ % 8 === 0) { const nr = this.playing && !pl.ride ? this.find() : null; if (nr !== this.near) { this.near = nr; document.body.classList.toggle('nearcar', !!nr); $('hint').textContent = nr ? `E — drive the ${NAME[nr.k].toLowerCase()}` : ''; } } return; }
+    if (this.tram) { const t = this.tram; if (pl.held) this.offTram(); else { // riding: carried along in the aisle
+      const fx = Math.cos(t.a), fz = -Math.sin(t.a); pl.pos.set(t.x + fx * this.tlx, TRAM_FLOOR, t.z + fz * this.tlx); pl.heading = Math.atan2(fx * t.dir, fz * t.dir); return; } }
+    if (!v) { if (this.n++ % 8 === 0) { const nr = this.playing && !pl.ride ? this.find() : null; if (nr !== this.near) { this.near = nr; document.body.classList.toggle('nearcar', !!nr); $('hint').textContent = nr ? (nr.k === 2 ? 'E — get on the tram' : `E — drive the ${NAME[nr.k].toLowerCase()}`) : ''; } } return; }
     if (this.near) { this.near = null; document.body.classList.remove('nearcar'); $('hint').textContent = ''; }
     const k = pl.keys, thr = Math.max(-1, Math.min(1, (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) - pl.joy.y)), sr = Math.max(-1, Math.min(1, (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + pl.joy.x)), brake = !!k.Space, cs = CARS[v.k];
     // top speed: every car (taxi and private) 80 km/h (others as before), the motorbike 100 km/h (the meter shows sp × 3.2). The pull fades as the

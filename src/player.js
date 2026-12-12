@@ -33,9 +33,9 @@ export class Player {
     dom.addEventListener('wheel', e => { e.preventDefault(); if (this.paused) return; this.zoom(e.deltaY > 0 ? 1.1 : .9); }, { passive: false });
   }
   zoom(f) { this.dist = Math.max(1.4, Math.min(22, this.dist * f)); } // f > 1 moves the camera out
-  knock(fx, fz) { if (this.car || this.ride || this.held || this.down > 0) return false; this.down = 3.6; this.vel.set(fx * 5, 0, fz * 5); this.keys = {}; this.rig.play?.('hitrecieve', 1.3); return true; }
+  knock(fx, fz) { if (this.car || this.ride || this.tram || this.held || this.down > 0) return false; this.down = 3.6; this.vel.set(fx * 5, 0, fz * 5); this.keys = {}; this.rig.play?.('hitrecieve', 1.3); return true; }
   hit() { // a punch, straight ahead
-    if (this.car || this.ride || this.held || this.down > 0 || this.punchT > 0) return; this.punchT = .32;
+    if (this.car || this.ride || this.tram || this.held || this.down > 0 || this.punchT > 0) return; this.punchT = .32;
     if (this.rig.play) { // the model throws a combination: right jab, left hook, then a kick, if the blows come quickly
       this.combo = this.tt - (this.lastHit ?? -9) < .9 ? (this.combo + 1) % 3 : 0; this.lastHit = this.tt;
       const c = ['punch_right', 'punch_left', 'kick_right'][this.combo]; this.rig.play(c, this.rig.dur(c) / (this.combo === 2 ? .62 : .5), .05, .18);
@@ -47,7 +47,7 @@ export class Player {
     if (this.down > 0) { // knocked over: flung, lies a while, then gets up
       this.down -= dt; p.x += this.vel.x * dt; p.z += this.vel.z * dt; this.vel.multiplyScalar(1 - Math.min(1, 3 * dt)); resolve(p, .45, p.y); this.vy = 0; p.y = floorAt(p.x, p.z, p.y); this.grounded = true;
       const k = this.down <= 0 ? 0 : this.down < 1 ? this.down : Math.min(1, (3.6 - this.down) * 5); this.rig.g.rotation.x = -Math.PI / 2 * k; this.rig.g.position.y = .14 * k;
-    } else if (this.ride || this.car || this.held) { this.vel.set(0, 0, 0); this.vy = 0; this.edge = 0; this.grounded = true; if (this.car) p.y = 0; }
+    } else if (this.ride || this.car || this.held || this.tram) { this.vel.set(0, 0, 0); this.vy = 0; this.edge = 0; this.grounded = true; if (this.car) p.y = 0; }
     else {
       const jm = Math.hypot(this.joy.x, this.joy.y), f = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) - this.joy.y, s = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + this.joy.x;
       const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw); let mx = fx * f - fz * s, mz = fz * f + fx * s; const ml = Math.hypot(mx, mz);
@@ -87,6 +87,6 @@ export class Player {
     let d = this.dist;
     for (let t = .5; t <= this.dist; t += .5) if (solid(tx + dx * t, ty + dy * t, tz + dz * t)) { d = Math.max(.7, t - .6); break; }
     this.cd = d < this.cd ? d : this.cd + (d - this.cd) * Math.min(1, dt * 6);
-    this.camera.position.set(tx + dx * this.cd, Math.max((this.ride ? p.y : 0) + .35, ty + dy * this.cd), tz + dz * this.cd); this.camera.lookAt(tx, ty, tz);
+    this.camera.position.set(tx + dx * this.cd, Math.max((this.ride || this.tram ? p.y : 0) + .35, ty + dy * this.cd), tz + dz * this.cd); this.camera.lookAt(tx, ty, tz);
   }
 }

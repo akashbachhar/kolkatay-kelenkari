@@ -25,6 +25,7 @@ import * as collide from './collide.js';
 import { RACE, LOCKED, ROADS, BRIDGE, DAK, COPS } from './data.js';
 import { Couples } from './couples.js';
 import { Account } from './account.js';
+import { riverside, riverLife } from './riverside.js';
 
 const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search);
 // phones and tablets: touch controls, lighter rendering
@@ -105,7 +106,9 @@ async function start() {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, fog: false, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); sp.material.opacity = .45; sp.scale.set(9000, 1500, 1); scene.add(sp); return sp; })();
   const bandDir = new THREE.Vector3(sunDir.x, .015, sunDir.z).normalize();
 
-  const world = buildWorld(scene); await prog(62, 'Putting taxis on the road…');
+  const world = buildWorld(scene);
+  const river = Q.get('river') === '0' ? { update() { } } : riverside(scene); // the riverside walk on the east bank: before the couples, props and street life, which use it
+  await prog(62, 'Putting taxis on the road…');
   const traffic = new Traffic(scene); await prog(76, 'Filling the streets…');
   const pk = prepPeople(await peopleP); // the people models (chars.js), or null: then everyone is drawn (human.js)
   traffic.riders(pk, TOUCH); // the buses fill up with them
@@ -117,7 +120,7 @@ async function start() {
     if (who) { Score.add(PTS.person, 'Hit a passer-by'); police.offence(who.x, who.z, 'person'); }
   };
   const props = makeProps(scene, await propsP, TOUCH); // after the buildings, stalls and standing people, so props keep clear of them
-  const life = Q.get('life') === '0' ? { update() { } } : makeStreetLife(scene, pk, TOUCH); // hawkers, rickshaws, dogs, adda: after the props, from their own seed
+  const life = Q.get('life') === '0' ? { update() { } } : makeStreetLife(scene, pk, TOUCH, riverLife); // hawkers, rickshaws, dogs, adda: after the props, from their own seed
   const ferry = new Ferry(scene, player, hud, sound); if (Q.get('zone') === 'dak') ferry.jump('dak');
   for (const k of ['x', 'z']) if (Q.has(k)) player.pos[k] = +Q.get(k);
   for (const k of ['yaw', 'pitch', 'dist', 'heading']) if (Q.has(k)) player[k] = +Q.get(k);
@@ -177,7 +180,7 @@ async function start() {
     drive.playing = playing; drive.update(dt); if (playing) police.update(dt);
     if (playing) { player.update(dt, traffic, people); drive.camera(); puja.update(dt, t); Account.tick(dt, Score.pts); } else { player.yaw += dt * .05; player.update(0, traffic); }
     sun.position.copy(player.pos).addScaledVector(sunDir, 420); sun.target.position.copy(player.pos); glow.position.copy(camera.position).addScaledVector(sunDir, 8000); band.position.copy(camera.position).addScaledVector(bandDir, 8000);
-    world.update(t, camera.position); props.update(camera.position); life.update(camera.position); if (playing) hud.update(player);
+    world.update(t, camera.position); river.update(camera.position); props.update(camera.position); life.update(camera.position); if (playing) hud.update(player);
     if (window.kkCam) window.kkCam(camera, t, dt);
     if (!skip) fx.render(t);
   };

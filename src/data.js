@@ -47,8 +47,16 @@ export const ROADS = [
   ['Rabindra Sarani', 10, [[22.5712, 88.3545], [22.5772, 88.3553], [22.5857, 88.3585], [22.5905, 88.3592]]],
 ].map(([n, w, p]) => ({ n, w, p: L(p) }));
 
-// Esplanade - Lenin Sarani - College Street - Bidhan Sarani tram line
-export const TRAM = L([[22.5645, 88.3511], [22.5652, 88.359], [22.57, 88.3626], [22.5783, 88.3641], [22.5905, 88.3665]]);
+// The tram lines, all from Esplanade (the depot) along the roads the old Calcutta Tramways ran on: [number, far end, far end in
+// Bengali, points]. Each runs on two tracks in the middle of the road; where two lines share a road they share its tracks
+export const TRAMS = [
+  ['11', 'SHYAMBAZAR', 'শ্যামবাজার', [[22.5645, 88.3511], [22.5652, 88.359], [22.57, 88.3626], [22.5783, 88.3641], [22.5905, 88.3665]]], // Lenin Sarani, College Street, Bidhan Sarani
+  ['25', 'BALLYGUNGE', 'বালিগঞ্জ', [[22.5645, 88.3509], [22.56, 88.3506], [22.5545, 88.3508], [22.549, 88.3492], [22.545, 88.3474], [22.5413, 88.3462]]], // down Chowringhee
+  ['1', 'GALIFF STREET', 'গ্যালিফ স্ট্রিট', [[22.5645, 88.3509], [22.5649, 88.3501], [22.5662, 88.35], [22.5712, 88.351], [22.5712, 88.3545], [22.5772, 88.3553], [22.5857, 88.3585], [22.5905, 88.3592]]], // Old Court House Street, up Rabindra Sarani
+  ['5', 'HOWRAH', 'হাওড়া', [[22.5645, 88.3509], [22.5649, 88.3501], [22.5662, 88.35], [22.5712, 88.351], [22.5735, 88.351], [22.58, 88.3506], [22.5848, 88.3493]]], // B.B.D. Bagh, Brabourne Road to the bridge
+  ['14', 'RAJABAZAR', 'রাজাবাজার', [[22.5645, 88.3511], [22.5652, 88.359], [22.5642, 88.369], [22.5682, 88.3699], [22.5725, 88.3701], [22.58, 88.3712], [22.5905, 88.3722]]], // Lenin Sarani, Sealdah, A.P.C. Road
+].map(([no, to, bn, p]) => ({ no, to, bn, p: L(p) }));
+export const TRAM = TRAMS[0].p; // the first line (older code)
 
 export const MAIDAN = L([[22.5645, 88.3509], [22.56, 88.3506], [22.5545, 88.3508], [22.549, 88.3492], [22.545, 88.3474], [22.5413, 88.3462], [22.542, 88.34], [22.544, 88.3312], [22.548, 88.3308], [22.556, 88.3323], [22.562, 88.3371], [22.5672, 88.3408], [22.5672, 88.3414], [22.5666, 88.344], [22.566, 88.3478]]);
 

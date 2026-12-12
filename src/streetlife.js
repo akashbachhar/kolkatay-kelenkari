@@ -105,7 +105,7 @@ function build(fn) {
   return { geo: mergeGeometries(body), glow: glow.length ? mergeGeometries(glow) : null };
 }
 
-export function makeStreetLife(scene, kit, lite) {
+export function makeStreetLife(scene, kit, lite, extra = []) { // extra: groups placed elsewhere (the riverside's sellers), drawn and made solid here
   const t0 = performance.now(), r = rng(6161), groups = [], taken = new Map();
   const tkey = (x, z) => Math.floor(x / 8) + ',' + Math.floor(z / 8);
   const free = (x, z, rad) => { const cx = Math.floor(x / 8), cz = Math.floor(z / 8); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const [a, b, c] of taken.get((cx + i) + ',' + (cz + j)) || []) if (Math.hypot(a - x, b - z) < c + rad + .3) return false; return true; };
@@ -166,6 +166,7 @@ export function makeStreetLife(scene, kit, lite) {
       groups.push({ things, folk, ok: true });
     }
   }
+  for (const G of extra) groups.push({ things: G.things, folk: G.folk, ok: true });
   // colliders once everything is in (settle): a group now standing in a rebuilt landmark's wall goes
   const SZ = { tea: [1.62, 1.25, 2.1, 0, .66], bench: [1.5, .34, .43], rowak: [2.46, .6, .45, 0, .3], rick: [3.6, 1.3, 1.4, .35], muri: [.5, .45, 1.2], phuchka: [1.0, 1.0, 1.0], dogLie: [.42, .8, .3], dogSit: [.3, .5, .6] };
   const box = (o, fn) => { const [w, d, h, ox = 0, oz = 0] = SZ[o.n], c = Math.cos(o.ry), s = Math.sin(o.ry); return fn(o.x + c * ox + s * oz, o.z - s * ox + c * oz, w, d, h); };
