@@ -31,6 +31,7 @@ export class Music {
 export class Sound {
   constructor(music, lite) { this.music = music; this.street = new StreetSound(this, lite); this.px = 0; this.pz = 0; this.yaw = 0; this.muted = false; this.next = 2; this.crowT = 9; this.last = 0; }
   start() {
+    this.street.unlock(); // called from a tap: Safari only lets a page speak after it has spoken once inside one
     if (this.ctx) { this.ctx.resume?.(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     const c = this.ctx = new AC(); this.out = c.createGain(); this.out.gain.value = .9; this.out.connect(c.destination); this.music?.start(c, this.out);

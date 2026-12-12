@@ -18,6 +18,8 @@ export class StreetSound {
     this.bn = null; if (SP) { const find = () => { const V = SP.getVoices().filter(v => /^bn/i.test(v.lang)); this.bn = V.find(v => /IN/i.test(v.lang)) || V[0] || null; }; find(); SP.addEventListener?.('voiceschanged', find); }
   }
   get ok() { return this.s.ctx && !this.s.muted; }
+  // a silent line spoken inside the player's tap (sound.start): iOS Safari refuses speech that never began in one
+  unlock() { if (!SP || this.unlocked) return; this.unlocked = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; SP.speak(u); } catch (e) { /* no speech */ } }
   // a line called out at (x, z): loudness vol (at 10 m), reach in metres. Returns a guess at how long it lasts, or 0 if it was
   // not spoken (no Bengali voice, muted, too far, or another line still being spoken)
   say(text, x, z, vol = .4, reach = 70) {
