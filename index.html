@@ -14,6 +14,11 @@
 canvas{display:block}
 #overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:linear-gradient(180deg,rgba(23,19,15,.25),rgba(23,19,15,.82) 62%);transition:opacity .6s}
 #overlay.hide{opacity:0;pointer-events:none}
+/* the title picture (the hero before the Victoria Memorial, rendered in the game) until the game starts */
+#overlay.home{background:linear-gradient(180deg,rgba(23,19,15,.05),rgba(23,19,15,.35) 55%,rgba(23,19,15,.7)),url(/assets/title/home-wide.webp) 62% 50%/cover no-repeat,#17130f}
+@media (orientation:portrait){#overlay.home{background:linear-gradient(180deg,rgba(23,19,15,.1),rgba(23,19,15,.3) 50%,rgba(23,19,15,.6)),url(/assets/title/home-tall.webp) 50% 100%/cover no-repeat,#17130f}
+  #overlay.home.acct{justify-content:flex-start;padding-top:max(24px,5vh)}}
+#overlay.acct #load,#overlay.acct #play{display:none!important}
 .plate{background:var(--taxi);color:var(--ink);padding:2px 14px;font-weight:800;letter-spacing:.18em;font-size:13px;border-radius:3px;margin-bottom:14px}
 h1{margin:0;font-size:clamp(44px,9vw,116px);line-height:.95;font-weight:800;text-shadow:0 4px 0 var(--red),0 10px 30px rgba(0,0,0,.5)}
 h2{margin:6px 0 26px;font-size:clamp(18px,3vw,34px);font-weight:500;letter-spacing:.32em;text-transform:uppercase;color:var(--taxi)}
@@ -187,7 +192,7 @@ body.touch #where{top:44px}body.touch #ptsWhy{top:100px;right:14px;font-size:14p
 </div>
 <div id="touch"><div id="joy"><div id="knob"></div></div><button id="bRun">RUN</button><button id="bHit">HIT</button><button id="bCar">CAR</button><button id="bView">VIEW</button><button id="bJump">JUMP</button><button id="bMap">MAP</button><button id="bSnd">SOUND</button></div>
 <div id="busted"><h3>যান, কিছুক্ষণ শ্রীঘরে কাটিয়ে আসুন!</h3><button id="retry">Start again at Lalbazar</button></div>
-<div id="overlay">
+<div id="overlay" class="home acct">
   <h1>কলকাতায় কেলেঙ্কারি</h1>
   <h2>Kolkatay Kelenkari</h2>
   <div id="load"><span>Loading… 0%</span><i><b></b></i></div>
@@ -200,6 +205,6 @@ body.touch #where{top:44px}body.touch #ptsWhy{top:100px;right:14px;font-size:14p
     <div id="inav"><span id="pgno"></span><button id="next"></button></div>
   </div>
 </div>
-<script type="module" src="./src/main.js"></script>
+<script type="module" src="./src/boot.js"></script>
 </body>
 </html>

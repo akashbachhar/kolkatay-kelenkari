@@ -55,7 +55,7 @@ document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, .3, 12000);
 
 async function start() {
-  Account.init({ skip: Q.has('auto') }); // log in / register on the title screen while the city loads (account.js)
+  // (the account screen came first, in boot.js: this file is only loaded once the player is through it)
   // real assets (Poly Haven, CC0) are fetched while the fonts load: the evening sky for reflections and ambient light, and the ground textures; phones get half-size files
   const hdrP = new RGBELoader().loadAsync(ASSETS + `hdri/evening_${TOUCH ? '512' : '1k'}.hdr`).catch(e => { console.warn('evening sky not loaded, using the painted one', e); return null; });
   const surfP = Q.get('assets') === '0' ? Promise.resolve(null) : loadSurfaces(renderer, TOUCH); // ?assets=0: the painted textures, to compare
@@ -129,7 +129,7 @@ async function start() {
 
   let playing = false; const dom = renderer.domElement, ov = $('overlay');
   const lock = () => { if (!TOUCH) dom.requestPointerLock?.()?.catch?.(() => { }); };
-  const go = () => { playing = true; sound.start(); ov.classList.add('hide'); $('hud').classList.add('on'); lock(); };
+  const go = () => { playing = true; sound.start(); ov.classList.add('hide'); ov.classList.remove('home'); $('hud').classList.add('on'); lock(); };
   if (TOUCH) initTouch(player, dom, { map: () => hud.toggleMap(), sound: () => sound.cycle() });
   $('bHelp').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); hud.toggleHelp(); }); $('keys').addEventListener('pointerdown', () => hud.toggleHelp(false)); $('plist').addEventListener('pointerdown', e => { e.stopPropagation(); hud.togglePlaces(false); }); $('points').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); hud.togglePlaces(); });
   // before play: what earns points, the places to find, the controls

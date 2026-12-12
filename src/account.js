@@ -10,19 +10,24 @@ const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
 async function rpc(fn, args, keepalive) {
   if (!URL || !KEY) throw new Error('offline');
-  const r = await fetch(`${URL}/rest/v1/rpc/${fn}`, { method: 'POST', keepalive, headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) });
-  if (!r.ok) throw new Error('http ' + r.status);
-  return r.status === 204 ? null : r.json();
+  // never wait for ever: a free Supabase project that has gone to sleep can take a while to answer the first call
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 15000);
+  try {
+    const r = await fetch(`${URL}/rest/v1/rpc/${fn}`, { method: 'POST', keepalive, signal: ac.signal, headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) });
+    if (!r.ok) throw new Error('http ' + r.status);
+    return r.status === 204 ? null : r.json();
+  } finally { clearTimeout(tm); }
 }
 
 const MSG = {
   taken: 'That name is already taken. Pick another.', bad_name: 'Name: 3–16 letters, digits or _ only.',
   bad_pin: 'The PIN must be exactly 6 digits.', wrong: 'Wrong name or PIN.', locked: 'Too many wrong PINs. Try again in 10 minutes.',
   repeat: 'The two PINs are not the same.', net: 'Cannot reach the server. You can still play as a guest.',
+  slow: 'The server is taking too long. Try again, or play as a guest.',
 };
 
 const CSS = `
-#acct{width:min(420px,92vw);margin:0 0 18px;font-size:15px}
+#acct{width:min(420px,92vw);margin:0 0 18px;font-size:15px;background:rgba(23,19,15,.62);padding:14px 16px 12px;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 #acct form{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #acct .tabs{grid-column:1/3;display:flex;justify-content:center;gap:4px;margin-bottom:2px}
 #acct .tabs button,#acct .lnk{border:0;background:none;color:var(--paper);font:700 15px "Baloo Da 2",system-ui;opacity:.6;cursor:pointer;padding:2px 12px;border-bottom:2px solid transparent}
@@ -75,7 +80,7 @@ export const Account = {
   // loading bar and PLAY). skip: straight on (?auto=1)
   init({ onDone, skip } = {}) {
     this.onDone = onDone;
-    if (!URL || !KEY) return onDone?.(); // no keys: no accounts, the game as before
+    if (!URL || !KEY) { $('overlay').classList.remove('acct'); return onDone?.(); } // no keys: no accounts, the game as before
     this.on = true;
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     const box = document.createElement('div'); box.id = 'acct';
@@ -92,7 +97,7 @@ export const Account = {
         <div id="aMsg"></div>
       </form>
       <button type="button" class="lnk guest" id="aGuest">Play as guest (your score will not be saved)</button>`;
-    $('overlay').insertBefore(box, $('load')); if (skip) onDone?.(); else $('overlay').classList.add('acct');
+    $('overlay').insertBefore(box, $('load')); if (skip) { $('overlay').classList.remove('acct'); onDone?.(); } else $('overlay').classList.add('acct');
     const bd = document.createElement('div'); bd.id = 'board';
     bd.innerHTML = `<h4>Leaderboard</h4><div class="cols"><div><h5>Today</h5><ol id="bD"></ol></div><div><h5>This week</h5><ol id="bW"></ol></div></div><p id="bNote"></p><small>Press L to close</small>`;
     document.body.appendChild(bd);
@@ -138,11 +143,12 @@ export const Account = {
     if (!/^[A-Za-z0-9_]{3,16}$/.test(n)) return this.say(MSG.bad_name);
     if (!/^\d{6}$/.test(p)) return this.say(MSG.bad_pin);
     if (reg && $('aPin2').value !== p) return this.say(MSG.repeat);
-    $('aGo').disabled = true; this.say('');
+    if (this.busy) return; this.busy = true; const go = $('aGo'), label = go.textContent;
+    go.disabled = true; go.textContent = reg ? 'Registering…' : 'Logging in…'; this.say('');
     try { const r = await rpc(reg ? 'register' : 'login', { p_name: n, p_pin: p });
       if (r?.error) this.say(MSG[r.error] || r.error); else { this.set(r); $('aPin').value = $('aPin2').value = ''; this.done(); } }
-    catch (e) { this.say(MSG.net); }
-    $('aGo').disabled = false;
+    catch (e) { this.say(e.name === 'AbortError' ? MSG.slow : MSG.net); }
+    go.disabled = false; go.textContent = label; this.busy = false;
   },
   done() { if (!$('overlay').classList.contains('acct')) return; $('overlay').classList.remove('acct'); document.activeElement?.blur?.(); this.onDone?.(); },
   keep() { try { localStorage.setItem(STORE, JSON.stringify({ name: this.name, token: this.token, best: this.best })); } catch (e) { } },
