@@ -11,13 +11,14 @@ const loader = renderer => ktx || (ktx = new KTX2Loader().setTranscoderPath(ASSE
 
 // ground and wall surfaces: one tile of each is this many metres across (from Poly Haven's measurements)
 export const TILE = { asphalt: 3, paving: 1.83, ground: 2.51, grass: 2, ghat: 2, plaster: 1.8, brick: 2.5, redox: 2, tin: 2, marble: 1.5, sandstone: 3, tiles: 4 };
-// desktops: 1k colour, 512 normal map, 1k roughness. Phones: 512 colour only
+// 1k colour, 512 normal map, 1k roughness, phones too (the whole set is a few MB to download and ~25 MB on the card;
+// the relief and the wet/dry sheen are much of what makes the ground and walls look real)
 export async function loadSurfaces(renderer, lite) {
-  const L = loader(renderer), one = async (n, k, r) => { const t = await L.loadAsync(`${ASSETS}tex/${n}_${k}_${r}.ktx2`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = lite ? 4 : 8; return t; };
+  const L = loader(renderer), one = async (n, k, r) => { const t = await L.loadAsync(`${ASSETS}tex/${n}_${k}_${r}.ktx2`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
   try {
     const out = {};
     await Promise.all(Object.keys(TILE).map(async n => {
-      const [map, normalMap, roughnessMap] = await Promise.all([one(n, 'col', lite ? '512' : '1k'), lite ? null : one(n, 'nrm', '512'), lite ? null : one(n, 'rgh', '1k')]);
+      const [map, normalMap, roughnessMap] = await Promise.all([one(n, 'col', '1k'), one(n, 'nrm', '512'), one(n, 'rgh', '1k')]);
       out[n] = { map, normalMap, roughnessMap };
     }));
     return out;

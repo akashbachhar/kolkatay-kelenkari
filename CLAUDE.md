@@ -85,7 +85,7 @@ and all sound and music is synthesised with Web Audio. Real CC0 assets are being
 - No pop-ups except the lock message (`#lock`) and the arrest screen (`#busted`).
 
 ## Performance budget (phones crashed before; keep within this)
-- Phones (`TOUCH` in `main.js`) run plain rendering with no sun shadows, half-size textures and mono music.
+- Phones (`TOUCH` in `main.js`) have no post-processing passes and no sun shadows (the evening sun is ~7° up, so they barely show, and a shadow pass would draw the city twice), mono music, and half-size painted building textures. They do get: multisampled edges (`antialias`), the desktop's colour grade folded into the tone mapping (`CustomToneMapping`, no extra pass) and a CSS vignette (`#vig`), the full ground and wall texture sets (1k colour, normal, roughness) and the facades' relief, shine and lit windows. Sharpness is a ladder of its own (`fx.mobile`: up to 1.6× pixels, stepping down to 1.4, 1.2, 1.0 while the frame rate stays under 28 fps; `?mq=0..3` forces a step).
 - At load, every mesh and texture is uploaded to the GPU, then CPU copies are freed. Keep that pass for anything new.
 - Static crowds, trees and shops are merged or instanced and chunked by area so far ones are culled. Do the same for new repeated things.
 - Check new work with `kk.renderer.info.render` (calls, triangles) and texture memory; aim for under about 2 M triangles drawn and under about 200 MB of texture on phones (doubled: realism comes first, as long as phones still load).

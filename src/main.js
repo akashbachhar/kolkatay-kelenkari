@@ -29,12 +29,27 @@ import { Account } from './account.js';
 const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search);
 // phones and tablets: touch controls, lighter rendering
 const TOUCH = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && Math.min(innerWidth, innerHeight) < 900);
-const renderer = new THREE.WebGLRenderer({ antialias: !TOUCH, powerPreference: 'high-performance' });
+// phones get multisampled edges too (resolved on the chip by their tiled GPUs, so cheap). They still have no sun shadows:
+// the evening sun is ~7° up, so its shadows barely show on the ground (the sky light does most of the lighting), and a
+// shadow pass would cost a second drawing of the city; the budget goes to sharpness, clean edges, colour and textures
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.25 : 1.5)); renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = !TOUCH; renderer.shadowMap.type = THREE.PCFSoftShadowMap; // phones: no sun shadows (half the drawing work)
+renderer.shadowMap.enabled = !TOUCH; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 // tone mapping: ACES keeps the warm, saturated evening; AgX (?tm=agx, exposure matched) was tried and looked grey and flat
 const TM = Q.get('tm') === 'agx' ? [THREE.AgXToneMapping, .86] : [THREE.ACESFilmicToneMapping, .82];
 renderer.toneMapping = TM[0]; renderer.toneMappingExposure = TM[1];
+// phones have no post-processing passes, so the desktop's colour grade (fx.js: saturation, warm highlights, cool shadows)
+// is done inside the tone mapping instead, in every material's own shader, at no cost; the vignette is a CSS overlay
+if (TOUCH && !Q.has('tm')) {
+  THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',
+    `vec3 CustomToneMapping( vec3 color ) { float l = dot( color, vec3( .2126, .7152, .0722 ) );
+      color = max( mix( vec3( l ), color, 1.16 ), 0.0 );
+      color *= mix( vec3( .95, .99, 1.06 ), vec3( 1.06, 1.0, .93 ), smoothstep( .03, .8, l ) );
+      return ACESFilmicToneMapping( color ); }`);
+  renderer.toneMapping = THREE.CustomToneMapping;
+  const v = document.createElement('div'); v.id = 'vig'; v.style.cssText = 'position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 75% 70% at 50% 48%,transparent 55%,rgba(10,6,4,.42) 100%)';
+  renderer.domElement.after(v);
+}
 const HDR_SUN_U = .6, ENV_I = 1; // where the sun is in the evening sky picture (tools/assets.mjs prints it); how strongly it lights
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, .3, 12000);
@@ -73,7 +88,8 @@ async function start() {
   Object.assign(sun.shadow.camera, { left: -150, right: 150, top: 150, bottom: -150, near: 1, far: 900 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .4;
   scene.add(sun, sun.target);
   // picture quality: 2 High (ambient occlusion, bloom, grade), 1 Medium (bloom, grade), 0 Low (plain). G changes it; it steps down by itself if the frame rate is poor
-  const fx = makeFx(renderer, scene, camera, sun); fx.maxPR = TOUCH ? 1.25 : 9; fx.set(Q.has('gfx') ? +Q.get('gfx') : TOUCH ? 0 : 1); // desktops start on Medium (bloom and grade); High adds ambient occlusion, on G. Phones start plain
+  const fx = makeFx(renderer, scene, camera, sun); fx.maxPR = TOUCH ? 1.6 : 9; fx.set(Q.has('gfx') ? +Q.get('gfx') : TOUCH ? 0 : 1); // desktops start on Medium (bloom and grade); High adds ambient occlusion, on G
+  if (TOUCH) fx.mobile(Q.has('mq') ? +Q.get('mq') : 3); // phones: their own ladder (fx.js), starting at the top and stepping down if the frame rate is poor
   const note = s => { const w = $('ptsWhy'); w.style.color = ''; w.textContent = s; w.classList.add('on'); clearTimeout(fx.nt); fx.nt = setTimeout(() => w.classList.remove('on'), 2200); };
   const gfxNote = () => { const w = $('ptsWhy'); w.style.color = ''; w.textContent = 'Graphics · ' + fx.names[fx.tier]; w.classList.add('on'); clearTimeout(fx.nt); fx.nt = setTimeout(() => w.classList.remove('on'), 2200); };
   addEventListener('keydown', e => { if (e.code === 'KeyG' && !e.repeat) { fx.set((fx.tier + 2) % 3); fx.auto = false; gfxNote(); } });
@@ -168,7 +184,7 @@ async function start() {
   let ft = 0, fn = 0, warm = 0; fx.auto = !Q.has('gfx');
   renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); const l = $('load'); ov.classList.remove('hide', 'pages'); $('play').style.display = 'none'; l.style.display = 'block'; l.textContent = 'The graphics ran out of memory. Close other tabs and reload.'; });
   renderer.setAnimationLoop(() => { const raw = clock.getDelta(), dt = Math.min(.05, raw); if (window.kkManual || paused) return; frame(dt);
-    if (playing && fx.auto && fx.tier > 0 && document.visibilityState === 'visible' && raw < .5) { if ((warm += raw) > 1.5) { ft += raw; fn++; if (ft > 2.5) { if (fn / ft < 32) { fx.set(fx.tier - 1); gfxNote(); warm = 0; } ft = fn = 0; } } } });
+    if (playing && fx.auto && (TOUCH ? fx.plv > 0 : fx.tier > 0) && document.visibilityState === 'visible' && raw < .5) { if ((warm += raw) > 1.5) { ft += raw; fn++; if (ft > 2.5) { if (fn / ft < (TOUCH ? 28 : 32)) { if (TOUCH) fx.mobile(fx.plv - 1); else { fx.set(fx.tier - 1); gfxNote(); } warm = 0; } ft = fn = 0; } } } });
   Object.assign(window.kk, { fx, collide, step: (dt, skip) => frame(dt, skip), LM, ROADS, BRIDGE, DAK, COPS, go: () => go() });
   await prog(84, 'Warming up…');
   try { await renderer.compileAsync(scene, camera); } catch (e) { }

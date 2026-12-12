@@ -44,6 +44,12 @@ export function makeFx(renderer, scene, camera, sun) {
     fx.grade = new ShaderPass(Grade); c.addPass(fx.grade); c.addPass(new OutputPass());
     if (tier === 2) c.addPass(new SMAAPass(size.x, size.y));
   };
+  // phones: no passes (the grade is in the tone mapping, main.js), but a ladder of sharpness of their own: 3 starts at
+  // up to 1.6× pixels; main.js steps down to 1.4×, 1.2×, 1.0× while the frame rate stays under 28 fps
+  fx.mobile = lv => {
+    fx.plv = Math.max(0, Math.min(3, lv));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, [1, 1.2, 1.4, 1.6][fx.plv])); renderer.setSize(innerWidth, innerHeight);
+  };
   fx.size = () => { renderer.setSize(innerWidth, innerHeight); if (fx.composer) { fx.composer.setPixelRatio(renderer.getPixelRatio()); fx.composer.setSize(innerWidth, innerHeight); } };
   fx.render = t => { if (fx.composer) { try { fx.grade.uniforms.time.value = t % 10; fx.composer.render(); return; } catch (e) { console.error(e); fx.set(0); } } renderer.render(scene, camera); };
   return fx;

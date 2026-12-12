@@ -80,7 +80,7 @@ function facade(i) {
     if (R() < .5) { g.fillStyle = 'rgba(40,30,20,.13)'; g.fillRect((x + R() * 110) * sc, y * sc, (6 + R() * 12) * sc, 128 * sc); } // rain streaks
     if (R() < .3) { const gx = (x + R() * 100) * sc, gr = g.createLinearGradient(0, (y + 119) * sc, 0, (y + 128 + 60) * sc); gr.addColorStop(0, 'rgba(30,40,25,.28)'); gr.addColorStop(1, 'rgba(30,40,25,0)'); g.fillStyle = gr; g.fillRect(gx, (y + 119) * sc, (20 + R() * 40) * sc, 70 * sc); } // damp under the ledge
   }
-  if (LITE) return { map: tex(L.c[0]) }; // phones: colour only
+  // phones too (at half size): the relief, the glass's shine and the lit windows at dusk are what make the streets look rich
   return { map: tex(L.c[0]), normalMap: nrmMap(L.c[1], 3.2), orm: data(L.c[2]), emissiveMap: tex(L.c[3]) };
 }
 
@@ -127,7 +127,7 @@ function shops() {
     eg.globalAlpha = .3; eg.drawImage(c, x + 6, 4, 244, 58, x + 6, 4, 244, 58); eg.globalAlpha = 1; // the signboard, faintly
     open.push(!shut);
   }
-  return LITE ? { map: tex(c) } : { map: tex(c), emissiveMap: tex(ec) };
+  return { map: tex(c), emissiveMap: tex(ec) }; // the lit shops glow on phones too
 }
 function road() { // worn asphalt: tar patches, cracks, polished wheel tracks; one tile is the road's width by 12 m
   const S = 1024, [c, g] = canvas(S, S), [hc, h] = canvas(S, S), [oc, o] = canvas(S, S); speckle(g, S, S, '#3a3a3c', 60000, .16, 90);
