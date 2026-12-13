@@ -203,7 +203,7 @@ export class Drive {
     const pl = this.pl, c = Math.cos(t.a), s = Math.sin(t.a), lx = (pl.pos.x - t.x) * c - (pl.pos.z - t.z) * s;
     this.tram = t; t.rider = true; pl.tram = t; t.hold = Math.max(t.hold || 0, 2.5);
     this.tlx = Math.sign(lx || 1) * Math.min(7.4, Math.max(1.6, Math.abs(lx))); this.d0 = pl.dist; pl.dist = 2.6; pl.pitch = .12; pl.vel.set(0, 0, 0); pl.keys = {};
-    document.body.classList.remove('nearcar'); this.near = null; $('hint').textContent = 'E — get off the tram';
+    document.body.classList.remove('nearcar'); document.body.classList.add('ontram'); this.near = null; $('hint').textContent = 'E — get off the tram'; // ontram: phones keep the car button, to get off
     this.snd.bell?.(t.x, t.z);
     this.hud.toast(`<small>TRAM · ${t.line.no}</small>Esplanade ⇄ ${t.line.to.toLowerCase().replace(/\b\w/g, c => c.toUpperCase())}${document.body.classList.contains('touch') ? '' : '<i>E get off</i>'}`);
   }
@@ -212,7 +212,7 @@ export class Drive {
     const fx = Math.cos(t.a), fz = -Math.sin(t.a), d = t.hw + .9, bx = t.x + fx * this.tlx, bz = t.z + fz * this.tlx;
     let ex = null; for (const s of [1, -1]) { const x = bx + (t.ox || 0) * s * d, z = bz + (t.oz || 0) * s * d; if (!solid(x, 1, z)) { ex = [x, z]; break; } }
     if (!ex) ex = [bx + (t.ox || 0) * d, bz + (t.oz || 0) * d];
-    t.rider = false; t.hold = Math.max(t.hold || 0, 2.5); this.tram = null; pl.tram = null; pl.pos.set(ex[0], 0, ex[1]); pl.vel.set(0, 0, 0); pl.dist = this.d0; $('hint').textContent = '';
+    document.body.classList.remove('ontram'); t.rider = false; t.hold = Math.max(t.hold || 0, 2.5); this.tram = null; pl.tram = null; pl.pos.set(ex[0], 0, ex[1]); pl.vel.set(0, 0, 0); pl.dist = this.d0; $('hint').textContent = '';
   }
   update(dt) {
     const pl = this.pl, v = this.v;

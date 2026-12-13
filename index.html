@@ -67,7 +67,7 @@ body.touch #toast{top:136px;font-size:19px;padding:8px 18px 6px 14px;max-width:9
 #hint{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);background:rgba(23,19,15,.8);border-left:5px solid var(--taxi);padding:5px 16px 3px 12px;font-size:17px;font-weight:700}#hint:empty{display:none}
 #speed{position:absolute;right:22px;bottom:64px;font-size:34px;font-weight:800;text-shadow:0 2px 8px rgba(0,0,0,.8)}
 #bCar,#bView{display:none}#bCar{right:34px;bottom:132px;width:68px;height:68px;background:rgba(242,193,24,.9)!important;color:#17130f!important;border-color:#f2c118!important}#bView{right:120px;bottom:22px;width:68px;height:68px}
-body.touch.nearcar #bCar,body.touch.driving #bCar,body.touch.driving #bView{display:block}body.touch.driving #bRun{display:none}
+body.touch.nearcar #bCar,body.touch.driving #bCar,body.touch.ontram #bCar,body.touch.driving #bView{display:block}body.touch.driving #bRun{display:none}
 body.touch #hint{display:none}body.touch #speed{right:auto;left:50%;transform:translateX(-50%);bottom:18px;font-size:26px}
 #wanted{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:#b3261e;color:#fff;font-weight:800;font-size:17px;padding:4px 16px 2px;border-radius:3px;letter-spacing:.04em;white-space:nowrap}#wanted:empty{display:none}
 body.touch #wanted{top:72px;font-size:13px}
@@ -120,7 +120,7 @@ body.touch #touch #bMap,body.touch #touch #bSnd{top:132px;bottom:auto;right:auto
 body.touch #where{top:40px}
 body.touch #touch #bCar,body.touch #touch #bView{display:none;right:24px;bottom:auto;width:62px;height:62px}
 body.touch #touch #bCar{top:calc(50% - 76px)}body.touch #touch #bView{top:calc(50% + 2px)}
-body.touch.nearcar #touch #bCar,body.touch.driving #touch #bCar,body.touch.driving #touch #bView{display:flex}
+body.touch.nearcar #touch #bCar,body.touch.driving #touch #bCar,body.touch.ontram #touch #bCar,body.touch.driving #touch #bView{display:flex}
 body.touch #touch #bJump{right:20px;bottom:20px;width:76px;height:76px}
 body.touch #touch #bRun{right:108px;bottom:26px;width:62px;height:62px}
 body.touch #touch #bHit{right:182px;bottom:26px;width:62px;height:62px}
