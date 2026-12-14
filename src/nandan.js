@@ -4,7 +4,7 @@ import { ll } from './data.js';
 
 // Nandan, the West Bengal Film Centre, at the Maidan's south-east corner by A.J.C. Bose Road: the hall, its posters, the box office
 // queue, a popcorn cart and an evening crowd of every age. Built last, from its own random numbers (rng), so nothing else moves.
-// The posters are painted here: original designs with the films' Bengali titles, not the real posters or anyone's likeness.
+// The posters are painted here: original designs with the films' Bengali titles (পাগলু, পথের পাঁচালী, শোলে), not the real posters or anyone's likeness.
 
 // ── posters, painted on a 400 × 600 canvas
 function heart(g, x, y, s, col) {
@@ -59,21 +59,26 @@ const PAINT = {
     title(g, 'পথের পাঁচালী', 490, 60, '#f3e6c4'); title(g, 'সত্যজিৎ রায় · ১৯৫৫', 542, 28, '#e0b45a', null, 0, 700); title(g, 'অপরাজিত · অপুর সংসার · চারুলতা', 578, 18, '#cdbb94', null, 0, 600);
     g.strokeStyle = '#2a1a0e'; g.lineWidth = 8; g.strokeRect(4, 4, 392, 592);
   },
-  // the lady at the shuttered window with her opera glass, in gold on black
-  charu(g, r) {
-    g.fillStyle = '#140d0a'; g.fillRect(0, 0, 400, 600);
-    g.fillStyle = '#3a2614'; for (let x = 34; x < 150; x += 16) g.fillRect(x, 70, 8, 330); g.fillRect(30, 70, 124, 8); g.fillRect(30, 230, 124, 6); g.fillRect(30, 396, 124, 8);
-    g.fillStyle = '#e8d2b0';
-    g.beginPath(); g.ellipse(236, 232, 50, 62, -.12, 0, PI * 2); g.fill(); g.beginPath(); g.arc(288, 196, 30, 0, PI * 2); g.fill();
-    g.beginPath(); g.moveTo(220, 284); g.quadraticCurveTo(214, 320, 170, 350); g.lineTo(150, 400); g.lineTo(350, 400); g.quadraticCurveTo(334, 330, 268, 288); g.closePath(); g.fill();
-    g.fillStyle = '#9a1f1a'; g.beginPath(); g.moveTo(268, 290); g.quadraticCurveTo(300, 330, 330, 400); g.lineTo(290, 400); g.quadraticCurveTo(262, 330, 244, 300); g.closePath(); g.fill();
-    g.fillStyle = '#140d0a'; g.beginPath(); g.ellipse(296, 200, 18, 22, .3, 0, PI * 2); g.fill(); // the bun's shadow
-    g.strokeStyle = '#e8d2b0'; limb(g, 16, 238, 300, 200, 300, 180, 252);
-    g.fillStyle = '#2a1a10'; g.fillRect(150, 210, 34, 22); g.strokeStyle = '#c9a24a'; g.lineWidth = 3; g.strokeRect(150, 210, 34, 22); g.beginPath(); g.arc(150, 221, 11, 0, PI * 2); g.stroke();
-    g.strokeStyle = '#c9a24a'; g.lineWidth = 4; g.strokeRect(14, 14, 372, 572); g.fillStyle = '#c9a24a';
-    for (let x = 24; x <= 376; x += 16) { g.beginPath(); g.arc(x, 24, 2.4, 0, PI * 2); g.arc(x, 576, 2.4, 0, PI * 2); g.fill(); }
-    title(g, 'নন্দন · রেট্রোস্পেক্টিভ', 46, 18, '#c9a24a', null, 0, 600);
-    title(g, 'চারুলতা', 470, 78, '#d9b45a'); title(g, 'সত্যজিৎ রায় · ১৯৬৪', 528, 26, '#e8d2b0', null, 0, 700);
+  // Sholay: the two friends on their motorbike and sidecar across the rocky Ramgarh hills under a blazing sky
+  sholay(g, r) {
+    const gr = g.createLinearGradient(0, 0, 0, 440); gr.addColorStop(0, '#5a0c06'); gr.addColorStop(.45, '#d8461a'); gr.addColorStop(.8, '#f7a531'); gr.addColorStop(1, '#ffd36a'); g.fillStyle = gr; g.fillRect(0, 0, 400, 440);
+    const sun = g.createRadialGradient(200, 300, 10, 200, 300, 140); sun.addColorStop(0, 'rgba(255,245,200,1)'); sun.addColorStop(.3, 'rgba(255,220,120,.6)'); sun.addColorStop(1, 'rgba(255,180,60,0)'); g.fillStyle = sun; g.fillRect(0, 140, 400, 300);
+    g.fillStyle = '#3a1608'; g.beginPath(); g.moveTo(0, 440); g.lineTo(0, 300); g.lineTo(40, 262); g.lineTo(70, 280); g.lineTo(96, 230); g.lineTo(150, 300); g.lineTo(230, 310); g.lineTo(280, 250); g.lineTo(320, 214); g.lineTo(352, 250); g.lineTo(400, 236); g.lineTo(400, 440); g.fill(); // the boulders
+    g.fillStyle = '#4e1e0a'; for (const [x, y, s] of [[60, 300, 34], [300, 262, 40], [360, 280, 28], [120, 318, 24]]) { g.beginPath(); g.ellipse(x, y, s, s * .7, .3, 0, PI * 2); g.fill(); }
+    g.fillStyle = '#1c0904'; g.fillRect(0, 370, 400, 70); // the road
+    // the motorbike and its sidecar: two men riding, one with a mouth organ, the other's arm on his shoulder
+    const ink = '#120603'; g.fillStyle = g.strokeStyle = ink;
+    for (const x of [120, 200, 270]) { g.lineWidth = 7; g.beginPath(); g.arc(x, 366, 20, 0, PI * 2); g.stroke(); }
+    g.beginPath(); g.moveTo(108, 352); g.lineTo(150, 330); g.lineTo(206, 334); g.lineTo(214, 352); g.closePath(); g.fill(); // the bike
+    g.beginPath(); g.moveTo(232, 360); g.quadraticCurveTo(236, 326, 268, 324); g.quadraticCurveTo(300, 326, 298, 360); g.closePath(); g.fill(); // the sidecar
+    limb(g, 6, 196, 334, 214, 300, 230, 296); // the handlebar
+    g.beginPath(); g.arc(166, 262, 12, 0, PI * 2); g.fill(); limb(g, 24, 166, 278, 162, 320); limb(g, 9, 166, 286, 200, 300, 226, 298); limb(g, 12, 162, 320, 186, 336, 190, 360); // the rider
+    g.beginPath(); g.arc(268, 280, 12, 0, PI * 2); g.fill(); limb(g, 22, 268, 296, 266, 326); limb(g, 9, 262, 300, 244, 290, 178, 278); limb(g, 9, 274, 300, 280, 286, 274, 282); // the friend in the sidecar
+    for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(255,200,120,${r() * .35})`; g.beginPath(); g.arc(40 + r() * 70, 350 + r() * 30, 4 + r() * 10, 0, PI * 2); g.fill(); } // the dust
+    title(g, 'রমেশ সিপ্পি-র', 34, 22, '#ffe2a0', null, 0, 700);
+    g.fillStyle = '#1a0a04'; g.fillRect(0, 440, 400, 160);
+    g.shadowColor = 'rgba(255,120,0,.6)'; g.shadowBlur = 18; title(g, 'শোলে', 488, 104, '#ffb21f', '#5a0c06', 10, 900); g.shadowColor = 'transparent';
+    title(g, 'SHOLAY · ১৯৭৫', 548, 28, '#f3d27a', null, 0, 800); title(g, 'বন্ধুত্ব · প্রতিশোধ · রামগড়', 580, 18, '#d8b88a', null, 0, 600);
   },
 };
 const MATS = {};
@@ -123,14 +128,14 @@ export function buildNandan(site) {
     for (const x of [-14, -7, 0, 7, 14]) k.cyl(W, .32, .32, 4.6, x, 0, -9.2, 10);
     k.sign('নন্দন', 8, 3, 0, 9.4, -8.44, 0, '#7a1a1a', '#f8e7b8');
     k.sign('NANDAN · পশ্চিমবঙ্গ চলচ্চিত্র কেন্দ্র', 13, .9, 0, 6.1, -8.44, 0, '#f4efe4', '#3a1a12');
-    k.sign('আজকের শো\nপাগলু — ১২টা · ৩টে · ৬টা\nপথের পাঁচালী — ২টো · ৫:৩০', 3.4, 2, 0, 2.6, -11.18, 0, '#141414', '#ffe9a8');
+    k.sign('আজকের শো\nপাগলু — ১২টা · ৩টে · ৬টা\nপথের পাঁচালী — ২টো · ৫:৩০\nশোলে — ৯টা', 3.4, 2, 0, 2.6, -11.18, 0, '#141414', '#ffe9a8');
     // lightbox posters: four across the front, two on stands in the forecourt
     const board = (kind, x, y, z, w, h, legs = false) => {
       k.box(M.dark, w + .24, h + .24, .14, x, y - h / 2 - .12, z - .08); const p = poster(kind, w, h); p.position.set(x, y, z + .005); k.extras.push(p);
       if (legs) for (const s of [-1, 1]) k.box(M.dark, .1, y - h / 2 - .12, .1, x + s * w * .4, 0, z - .08);
     };
-    board('paglu', -12.6, 8.6, -8.36, 2.8, 4.2); board('pather', -8.8, 8.6, -8.36, 2.8, 4.2); board('charu', 8.8, 8.6, -8.36, 2.8, 4.2); board('paglu', 12.6, 8.6, -8.36, 2.8, 4.2);
-    board('paglu', -5.5, 1.85, -5.5, 1.6, 2.4, true); board('pather', 5.5, 1.85, -5.5, 1.6, 2.4, true);
+    board('paglu', -12.6, 8.6, -8.36, 2.8, 4.2); board('pather', -8.8, 8.6, -8.36, 2.8, 4.2); board('sholay', 8.8, 8.6, -8.36, 2.8, 4.2); board('paglu', 12.6, 8.6, -8.36, 2.8, 4.2);
+    board('sholay', -5.5, 1.85, -5.5, 1.6, 2.4, true); board('pather', 5.5, 1.85, -5.5, 1.6, 2.4, true);
 
     // the box office: a window with bars, the queue between ropes
     const bx = -12, bz = -4;
