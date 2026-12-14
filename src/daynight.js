@@ -9,15 +9,16 @@ const LAT = 22.6 * Math.PI / 180, DEC = -15 * Math.PI / 180;
 export const PRESETS = [['day', 'Day', 12], ['evening', 'Evening', 17], ['night', 'Night', 21.5]];
 
 // keys by the sun's height (sin of its elevation): the 0.14 row is the game's original evening
-const K = [
-  { e: -1, sun: 0, sc: '#ffc49a', moon: .55, hs: '#44558a', hg: '#3e2e1e', hi: 1.2, env: .16, fog: '#111827', fd: .0011, exp: 1.1, lit: 1.25, band: 0, star: 1, cl: .12, glow: 0 },
-  { e: -.16, sun: 0, sc: '#ffc49a', moon: .55, hs: '#44558a', hg: '#3e2e1e', hi: 1.2, env: .16, fog: '#111827', fd: .0011, exp: 1.1, lit: 1.25, band: 0, star: .7, cl: .12, glow: 0 },
-  { e: -.06, sun: 0, sc: '#ff8a5a', moon: .25, hs: '#646c98', hg: '#4c3628', hi: 1.1, env: .3, fog: '#3a3650', fd: .00105, exp: .95, lit: 1.15, band: .35, star: .08, cl: .35, glow: 0 },
-  { e: .02, sun: 1.3, sc: '#ff9560', moon: 0, hs: '#c4c4e0', hg: '#8a6a58', hi: 1.5, env: .8, fog: '#c99a86', fd: .00105, exp: .86, lit: 1.05, band: .6, star: 0, cl: .8, glow: 1 },
-  { e: .14, sun: 2.5, sc: '#ffc49a', moon: 0, hs: '#dfe4f2', hg: '#9a7c62', hi: 1.75, env: 1, fog: '#d9b596', fd: .00105, exp: .82, lit: 1, band: .45, star: 0, cl: 1, glow: 1 },
-  { e: .3, sun: 2.9, sc: '#ffe0bd', moon: 0, hs: '#dfe8f6', hg: '#95806a', hi: 1.7, env: 1, fog: '#cfc6b8', fd: .00095, exp: .79, lit: .2, band: .08, star: 0, cl: 1, glow: .8 },
-  { e: .6, sun: 3.1, sc: '#fff1de', moon: 0, hs: '#e2eaf8', hg: '#908270', hi: 1.65, env: 1, fog: '#c6ced4', fd: .0009, exp: .76, lit: .08, band: 0, star: 0, cl: 1, glow: .6 },
-  { e: 1, sun: 3.1, sc: '#fff1de', moon: 0, hs: '#e2eaf8', hg: '#908270', hi: 1.65, env: 1, fog: '#c6ced4', fd: .0009, exp: .76, lit: .08, band: 0, star: 0, cl: 1, glow: .6 },
+const K = [ // night: moonlight and the warm bounce of the street lamps off the road, so streets and people stay readable
+  { e: -1, sun: 0, sc: '#ffc49a', moon: .9, hs: '#6a7fb8', hg: '#6e5236', hi: 2.1, env: .35, fog: '#1c2438', fd: .001, exp: 1.3, lit: 1.5, band: 0, star: 1, cl: .16, glow: 0, tb: 14 },
+  { e: -.16, sun: 0, sc: '#ffc49a', moon: .9, hs: '#6a7fb8', hg: '#6e5236', hi: 2.1, env: .35, fog: '#1c2438', fd: .001, exp: 1.3, lit: 1.5, band: 0, star: .7, cl: .16, glow: 0, tb: 14 },
+  { e: -.06, sun: 0, sc: '#ff8a5a', moon: .45, hs: '#7a7fae', hg: '#5e4430', hi: 1.7, env: .45, fog: '#3e3a56', fd: .001, exp: 1.08, lit: 1.3, band: .35, star: .08, cl: .35, glow: 0, tb: 14 },
+  { e: .02, sun: 1.3, sc: '#ff9560', moon: 0, hs: '#c4c4e0', hg: '#8a6a58', hi: 1.6, env: .8, fog: '#c99a86', fd: .00105, exp: .86, lit: 1.05, band: .6, star: 0, cl: .8, glow: 1, tb: 14 },
+  { e: .14, sun: 2.5, sc: '#ffc49a', moon: 0, hs: '#dfe4f2', hg: '#9a7c62', hi: 1.75, env: 1, fog: '#d9b596', fd: .00105, exp: .82, lit: 1, band: .45, star: 0, cl: 1, glow: 1, tb: 14 },
+  // day: kept warm and hazy like the evening, not white: a golden sun, the dusty haze, a lower exposure
+  { e: .3, sun: 2.4, sc: '#ffd2a4', moon: 0, hs: '#d9d9e4', hg: '#9a7c62', hi: 1.5, env: .9, fog: '#d6bea2', fd: .001, exp: .72, lit: .2, band: .1, star: 0, cl: 1, glow: .8, tb: 11 },
+  { e: .6, sun: 2.5, sc: '#ffdcb4', moon: 0, hs: '#d4dae8', hg: '#988068', hi: 1.45, env: .85, fog: '#d2c0a8', fd: .00095, exp: .68, lit: .08, band: 0, star: 0, cl: 1, glow: .6, tb: 9 },
+  { e: 1, sun: 2.5, sc: '#ffdcb4', moon: 0, hs: '#d4dae8', hg: '#988068', hi: 1.45, env: .85, fog: '#d2c0a8', fd: .00095, exp: .68, lit: .08, band: 0, star: 0, cl: 1, glow: .6, tb: 9 },
 ];
 const C = new THREE.Color(), C2 = new THREE.Color();
 const lerpCol = (a, b, f, out) => out.set(a).lerp(C2.set(b), f);
@@ -55,7 +56,7 @@ export class DayNight {
   key() { const e = this.dir.y; let i = 0; while (i < K.length - 2 && K[i + 1].e < e) i++; const a = K[i], b = K[i + 1], f = THREE.MathUtils.clamp((e - a.e) / (b.e - a.e), 0, 1); return [a, b, f]; }
   apply() {
     const d = this.sunAt(this.h), [a, b, f] = this.key(), L = k => a[k] + (b[k] - a[k]) * f; this.k = { L, a, b, f };
-    const sky = this.sky.material.uniforms; sky.sunPosition.value.set(d.x, d.y + .07 * THREE.MathUtils.clamp((.12 - d.y) / .12, 0, 1), d.z).normalize(); // the sky keeps its glow a little after sunset (twilight)
+    const sky = this.sky.material.uniforms; sky.turbidity.value = L('tb'); sky.sunPosition.value.set(d.x, d.y + .07 * THREE.MathUtils.clamp((.12 - d.y) / .12, 0, 1), d.z).normalize(); // the sky keeps its glow a little after sunset (twilight)
     const moonI = L('moon'), sunI = L('sun'), night = moonI > sunI;
     this.sun.intensity = sunI + moonI; lerpCol(a.sc, b.sc, f, this.sun.color); if (night) this.sun.color.lerp(C.set('#9fb4ff'), Math.min(1, moonI / .3));
     this.light = night ? this.moonDir : d;
@@ -83,7 +84,7 @@ export class DayNight {
       if (seen.has(m) || m.userData.ownGlow) continue; seen.add(m); let b = this.base.get(m);
       if (b === undefined) { b = m.isMeshStandardMaterial && m.emissiveIntensity > 0 && (m.emissive.r + m.emissive.g + m.emissive.b > 0 || m.emissiveMap) ? { e: m.emissiveIntensity } : m.isMeshBasicMaterial && m.blending === THREE.AdditiveBlending ? { c: m.color.clone() } : null; this.base.set(m, b); }
       else if (onlyNew) continue;
-      if (!b) continue; if (b.e !== undefined) m.emissiveIntensity = b.e * lit; else m.color.copy(b.c).multiplyScalar(Math.min(1, lit));
+      if (!b) continue; if (b.e !== undefined) m.emissiveIntensity = b.e * lit; else m.color.copy(b.c).multiplyScalar(lit); // (above 1 at night: the lamps' pools glow brighter)
     } });
   }
   // per frame: lights follow the player, the discs and band follow the camera
