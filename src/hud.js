@@ -32,12 +32,15 @@ export class Hud {
   toggleHelp(v) { this.help = v ?? !this.help; $('keys').classList.toggle('on', this.help); if (this.help && this.open) this.toggleMap(); if (this.help) this.togglePlaces(false); }
   togglePlaces(v) { // every place, ticked once found, and the count
     this.pl = v ?? !this.pl; const e = $('plist'); e.classList.toggle('on', this.pl); document.body.classList.toggle('plist', this.pl); if (!this.pl) return; if (this.open) this.toggleMap(); if (this.help) this.toggleHelp(false);
-    e.firstElementChild.textContent = `Found ${LM.filter(l => Score.found.has(l.n)).length} / ${LM.length}`;
-    const g = $('places2'); g.innerHTML = LM.map(l => `<span class="${Score.found.has(l.n) ? 'ok' : ''}">${l.n}</span>`).join('');
+    e.firstElementChild.textContent = this.fillPlaces(); const g = $('places2');
     // one page, no scrolling: the text shrinks (and so more columns fit) until the whole list fits the screen
     let f = 15; g.style.fontSize = f + 'px'; while (e.scrollHeight > e.clientHeight + 1 && f > 7) g.style.fontSize = (f -= .5) + 'px';
   }
+  // the list of places, found ones ticked; returns the count line (the phone menu shows it scrolling, at full size)
+  fillPlaces() { const g = $('places2'); g.style.fontSize = ''; g.innerHTML = LM.map(l => `<span class="${Score.found.has(l.n) ? 'ok' : ''}">${l.n}</span>`).join(''); return `Found ${LM.filter(l => Score.found.has(l.n)).length} / ${LM.length}`; }
   toggleMap() { if (!this.open && this.help) this.toggleHelp(false); if (!this.open && this.pl) this.togglePlaces(false); this.open = !this.open; this.big.style.display = this.open ? 'block' : 'none'; this.n = 0; }
+  // the phone menu's map page (menu.js): the big map is drawn into this canvas, sized to its page, while it shows
+  mapTo(c) { this.tgt = c; this.n = 0; }
   update(pl) {
     const p = pl.pos, n = this.n++;
     if (!!pl.zone !== this.dak) this.setZone(!!pl.zone);
@@ -57,8 +60,9 @@ export class Hud {
       g.restore();
       g.fillStyle = '#1b1b1b'; g.beginPath(); g.arc(100 + 86 * Math.sin(pl.yaw), 100 - 86 * Math.cos(pl.yaw), 9, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '700 11px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('N', 100 + 86 * Math.sin(pl.yaw), 100.5 - 86 * Math.cos(pl.yaw));
     }
-    if (this.open && n % 20 === 0) {
-      const c = this.big, s = Math.min(innerHeight * .9 / this.base.height, innerWidth * .9 / this.base.width), g = c.getContext('2d');
+    if ((this.open || this.tgt) && n % 20 === 0) {
+      const c = this.tgt || this.big, box = this.tgt?.parentElement, bw = box ? box.clientWidth - 16 : innerWidth * .9, bh = box ? box.clientHeight - 16 : innerHeight * .9;
+      const s = Math.min(bh / this.base.height, bw / this.base.width), g = c.getContext('2d');
       c.width = this.base.width * s; c.height = this.base.height * s; g.drawImage(this.base, 0, 0, c.width, c.height);
       // places: gold = landmarks, blue square = metro, navy = police; labels skip spots that would overlap
       const kind = l => /Metro$/.test(l.n) ? 1 : /Police/.test(l.n) ? 2 : 0, pts = LM.filter(l => Score.found.has(l.n)).map(l => ({ l, k: kind(l), x: mx(l.x) * s, y: mz(l.z) * s })), boxes = [];

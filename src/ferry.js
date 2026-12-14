@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Kit, M, PI, R } from './kit.js';
+import { Kit, M, PI, R, flag } from './kit.js';
 import { bankX, RIVER_W, WATER_Y, DAK } from './data.js';
 import { GH } from './landmarks.js';
 import { bake, look } from './human.js';
@@ -30,7 +30,7 @@ export class Ferry {
     for (const s of [-1, 1]) { k.cols(M.steel, -9.6, s * 2.3, -2.6, s * 2.3, 5, .06, 2.4, .1); k.box(M.steel, 14.6, .06, .06, -3, 1.05, s * 2.45); k.wins(M.steel, -10.2, s * 2.45, 4.2, s * 2.45, 12, .05, 1, .1, .05);
       k.add(M.orange, new THREE.TorusGeometry(.36, .1, 6, 14), -1, .75, s * 2.5); k.sign('এম. ভি. কেলেঙ্কারি · M.V. KELENKARI', 6.5, .6, -2, -.45, s * 2.62, s > 0 ? 0 : PI, '#f4f1e8', '#12356b'); }
     k.box(M.rosh, 8, .12, 5.4, -6.1, 2.5, 0); k.box(M.blue, 8.1, .2, 5.5, -6.1, 2.3, 0); k.cyl(M.dark, .32, .38, 1.5, -4, 2.6, 0, 10); k.cyl(M.red, .34, .34, .3, -4, 3.6, 0, 10);
-    k.cyl(M.steel, .04, .04, 2.2, 10.4, 0, 0, 5); k.box(M.saffron, .9, .2, .03, 9.9, 1.95, 0); k.box(M.P.white, .9, .2, .03, 9.9, 1.75, 0); k.box(M.green, .9, .2, .03, 9.9, 1.55, 0);
+    k.cyl(M.steel, .04, .04, 2.2, 10.4, 0, 0, 5); flag(k, .9, 9.9, 1.55, 0, 0, 1);
     const pas = []; for (const x of [-9, -7.2, -5.4, -3.6]) { k.box(M.wood, .5, .45, 3.6, x, .1, 0); for (const z of [-1.3, -.4, .5, 1.4]) if (R() < .7) pas.push(bake(look(R, false), 'sit').rotateY(PI / 2).translate(x, .1, z)); }
     for (const [x, z, r] of [[-1.6, 2, 0], [-.6, -2, PI], [-9.8, -1.9, PI]]) pas.push(bake(look(R, true)).rotateY(r).translate(x, .1, z));
     this.boat = k.build(); const pm = new THREE.Mesh(mergeGeometries(pas), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 })); pm.castShadow = true; this.boat.add(pm); scene.add(this.boat);

@@ -9,11 +9,12 @@ export const ICON = {
   jump: sv('<path d="M12 19V5M6 11l6-6 6 6"/>'),
   brake: sv('<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12h7"/>'),
   map: sv('<path d="M9 4L3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4zM9 4v13.5M15 6.5V20"/>'),
+  menu: sv('<rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/>'), // the menu: map, leaderboard, places, controls
   sound: sv('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 010 6M18 6.5a7.5 7.5 0 010 11"/>'),
   mute: sv('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>'),
 };
 export function initTouch(player, dom, act) {
-  for (const [id, k] of [['bRun', 'run'], ['bHit', 'hit'], ['bCar', 'car'], ['bView', 'view'], ['bJump', 'jump'], ['bMap', 'map'], ['bSnd', 'sound']]) { const b = document.getElementById(id); if (b) { b.innerHTML = ICON[k]; b.setAttribute('aria-label', k); } }
+  for (const [id, k] of [['bRun', 'run'], ['bHit', 'hit'], ['bCar', 'car'], ['bView', 'view'], ['bJump', 'jump'], ['bMap', 'menu'], ['bSnd', 'sound']]) { const b = document.getElementById(id); if (b) { b.innerHTML = ICON[k]; b.setAttribute('aria-label', k); } }
   const $ = id => document.getElementById(id), base = $('joy'), knob = $('knob'), RAD = 56;
   document.body.classList.add('touch');
   let jid = null, jx = 0, jy = 0, lid = null, lx = 0, ly = 0, pid = null, px = 0, py = 0, pd = 0; // pid: a second finger on the look side pinches to zoom

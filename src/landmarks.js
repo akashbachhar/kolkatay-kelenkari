@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Kit, M, PI, R, rr, pick } from './kit.js';
+import { Kit, M, PI, R, rr, pick, flag, mast } from './kit.js';
 import { ll, bankX, BRIDGE as B, ROADS, RIVER_W, WATER_Y } from './data.js';
 import { addBox, addCirc, late, ghostBox, ghostCirc } from './collide.js';
 import { buildMore } from './landmarks2.js';
@@ -353,6 +353,7 @@ export function buildLandmarks(scene) {
     }
     c.box(0, -102, 150, 178);
     for (const x of [-58, -50, -42, 42, 50, 58]) stall(k, c, x, 30, 0, pick(['tea', 'fruit', 'bag'])); for (let i = 0; i < 16; i++) c.person(rr(-40, 40), rr(26, 40), rr(0, 6), R() < .4);
+    c.later(k => mast(k, -67, 28)); // a big national flag on a tall mast at the forecourt's west end (no R(); solid after settle)
   });
 
   // ───────── North Kolkata: Marble Palace, Jorasanko
@@ -425,7 +426,7 @@ export function buildLandmarks(scene) {
     for (let i = 0; i < 6; i++) { const a = i * PI / 3 + .4, x = Math.cos(a) * 52, z = Math.sin(a) * 52; k.box(M.cream, 36, 8, 11, x, 0, z, -a + PI / 2); k.add(M.roofR, new THREE.BoxGeometry(36, 7, 7), x, 8, z, -a + PI / 2, PI / 4); }
     }); c.later(k => fortWilliam(k));
     k.sign('FORT WILLIAM · ফোর্ট উইলিয়াম\nEASTERN COMMAND — NO ENTRY', 11, 2.2, 104, 7.4, 0, PI / 2, '#1f3d24', '#f3e9c8');
-    k.cyl(M.steel, .16, .22, 32, 0, 0, 0, 8); k.box(M.saffron, 6, 1.3, .1, 3.1, 30.6, 0); k.box(M.white, 6, 1.3, .1, 3.1, 29.3, 0); k.box(M.green, 6, 1.3, .1, 3.1, 28, 0);
+    k.cyl(M.steel, .16, .22, 32, 0, 0, 0, 8); flag(k, 6, 3.1, 28, 0);
     for (let i = 0; i < 26; i++) { const a = R() * 7, d = rr(14, 88); c.tree(Math.cos(a) * d, Math.sin(a) * d, 1.1); }
   });
   site('Prinsep Ghat', 'প্রিন্সেপ ঘাট', ll(22.5563, 88.3314), PI / 2, 55, (k, c) => {

@@ -297,6 +297,36 @@ export function lean(g) {
   if (/keepgeo/.test(location.search)) return g; // (tests: keep the arrays, to read what is drawn)
   const drop = function () { this.array = null; }; for (const a of Object.values(g.attributes)) a.onUpload(drop); if (g.index) g.index.onUpload(drop); return g;
 }
+// The national flag: saffron, white with the navy Ashoka Chakra (24 spokes), green, 3:2. One canvas for every flag (no R()).
+// flag(k, w, cx, y, z, ry): w wide, centred on cx, its lower edge at y, in the x-y plane (turned by ry about the flag's centre);
+// a gentle wave in the cloth, growing towards the free end (the end away from the pole, given by side: -1 the pole is at
+// cx - w/2, +1 at cx + w/2)
+let TIRANGA = null;
+function tiranga() {
+  if (TIRANGA) return TIRANGA;
+  const W = LITE ? 288 : 576, H = W * 2 / 3, [c, g] = canvas(W, H), b = H / 3;
+  g.fillStyle = '#ff9933'; g.fillRect(0, 0, W, b + 1); g.fillStyle = '#ffffff'; g.fillRect(0, b, W, b + 1); g.fillStyle = '#138808'; g.fillRect(0, b * 2, W, b + 1);
+  const cx = W / 2, cy = H / 2, r = b * .45; g.strokeStyle = g.fillStyle = '#000080';
+  g.lineWidth = r * .09; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
+  for (let i = 0; i < 24; i++) { // the spokes, tapering from the hub, and the little lugs on the rim between them
+    const a = i * Math.PI / 12, ca = Math.cos(a), sa = Math.sin(a), w = r * .07;
+    g.beginPath(); g.moveTo(cx + ca * r * .18 - sa * w, cy + sa * r * .18 + ca * w); g.lineTo(cx + ca * r * .95, cy + sa * r * .95); g.lineTo(cx + ca * r * .18 + sa * w, cy + sa * r * .18 - ca * w); g.fill();
+    const a2 = a + Math.PI / 24; g.beginPath(); g.arc(cx + Math.cos(a2) * r * .93, cy + Math.sin(a2) * r * .93, r * .035, 0, Math.PI * 2); g.fill();
+  }
+  g.beginPath(); g.arc(cx, cy, r * .18, 0, Math.PI * 2); g.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return TIRANGA = new THREE.MeshStandardMaterial({ name: 'tiranga', map: t, side: THREE.DoubleSide, roughness: .85 });
+}
+export function flag(k, w, cx, y, z, ry = 0, side = -1) {
+  const h = w * 2 / 3, g = new THREE.PlaneGeometry(w, h, 12, 1), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const f = (p.getX(i) / w + .5), u = side < 0 ? f : 1 - f; p.setZ(i, Math.sin(u * Math.PI * 2.2) * u * w * .05); }
+  g.computeVertexNormals(); return k.add(tiranga(), g, cx, y + h / 2, z, ry);
+}
+// a big flag on a tall steel mast standing on a stepped stone plinth (Dharmatala, Sealdah): H metres high, the flag w wide
+export function mast(k, x, z, H = 26, w = 7.2, ry = 0) {
+  k.box(M.stone, 3, .25, 3, x, 0, z); k.box(M.stone, 2.2, .25, 2.2, x, .25, z); k.cyl(M.steel, .12, .3, H, x, .5, z, 12); k.add(M.gold, new THREE.SphereGeometry(.24, 10, 8), x, H + .7, z);
+  const c = Math.cos(ry), s = Math.sin(ry), o = w / 2 + .12; return flag(k, w, x + c * o, H + .4 - w * 2 / 3, z - s * o, ry);
+}
 // Painted sign board
 const SIGNS = new Map(); // one texture per distinct sign: number plates, TAXI STAND, POLICE and the like repeat many times
 export function signMesh(text, w, h, bg = '#f4f1e8', fg = '#141414') {

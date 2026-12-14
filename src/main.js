@@ -13,6 +13,7 @@ import { Hud } from './hud.js';
 import { People } from './people.js';
 import { Sound, Music } from './audio.js';
 import { initTouch } from './touch.js';
+import { Menu } from './menu.js';
 import { folk, roams, anims, LM } from './landmarks.js';
 import { Ferry } from './ferry.js';
 import { Drive } from './drive.js';
@@ -133,8 +134,10 @@ async function start() {
   let playing = false; const dom = renderer.domElement, ov = $('overlay');
   const lock = () => { if (!TOUCH) dom.requestPointerLock?.()?.catch?.(() => { }); };
   const go = () => { playing = true; sound.start(); ov.classList.add('hide'); ov.classList.remove('home'); $('hud').classList.add('on'); lock(); };
-  if (TOUCH) initTouch(player, dom, { map: () => hud.toggleMap(), sound: () => sound.cycle() });
-  $('bHelp').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); hud.toggleHelp(); }); $('keys').addEventListener('pointerdown', () => hud.toggleHelp(false)); $('plist').addEventListener('pointerdown', e => { e.stopPropagation(); hud.togglePlaces(false); }); $('points').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); hud.togglePlaces(); });
+  // phones: the grid button opens the menu (menu.js: map, leaderboard, places, controls, swiped between); tapping the points opens it at the places
+  const menu = TOUCH ? new Menu(hud, Account) : null;
+  if (TOUCH) initTouch(player, dom, { map: () => menu.toggle(0), sound: () => sound.cycle() });
+  $('bHelp').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); hud.toggleHelp(); }); $('keys').addEventListener('pointerdown', () => hud.toggleHelp(false)); $('plist').addEventListener('pointerdown', e => { e.stopPropagation(); hud.togglePlaces(false); }); $('points').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); menu ? menu.toggle(2) : hud.togglePlaces(); });
   // before play: what earns points, the places to find, the controls
   Score.load();
   { const pgs = [...document.querySelectorAll('#intro .pg')]; let pi = -1;
@@ -149,7 +152,7 @@ async function start() {
   let paused = false;
   const pause = on => {
     if (on === paused) return; paused = on; player.paused = drive.paused = on; ov.classList.toggle('hide', !on); ov.classList.toggle('paused', on); $('play').textContent = 'CONTINUE';
-    if (on) { hud.toggleHelp(false); hud.togglePlaces(false); Account.toggleBoard(false); if (hud.open) hud.toggleMap(); }
+    if (on) { hud.toggleHelp(false); hud.togglePlaces(false); Account.toggleBoard(false); if (hud.open) hud.toggleMap(); menu?.close(); }
     if (on) { player.keys = {}; player.joy.x = player.joy.y = 0; } if (sound.ctx) on ? sound.ctx.suspend() : sound.ctx.resume(); if (!on) clock.getDelta();
   };
   document.addEventListener('pointerlockchange', () => pause(playing && !TOUCH && !police.busted && document.pointerLockElement !== dom));

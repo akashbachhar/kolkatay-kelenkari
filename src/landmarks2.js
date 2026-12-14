@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Kit, M, PI, R, rr, pick } from './kit.js';
+import { Kit, M, PI, R, rr, pick, flag, mast } from './kit.js';
 import { ll, ROADS, DAK, RIVER_W, COPS, BUS_ROUTES, PARKED, RACE, LOCKED } from './data.js';
 import { addBox, solid } from './collide.js';
 import { bikeKit } from './traffic.js';
@@ -436,7 +436,7 @@ export function buildMore({ site, stall, portico, ringTrees, fence, LM, anims })
     for (const s of [-1, 1]) { k.box(Rb, 9, 19, 24, s * 45, 0, zb); k.box(W, 9.6, .7, 24.6, s * 45, 19, zb); k.pyr(M.roofR, 10, 4, s * 45, 19.7, zb); }
     k.box(Rb, 24, 20, 6, 0, 0, zb + 12); portico(k, W, 0, zb + 15, 20, 6, 12, 1.4, 4); k.gable(W, 25, 4, 6, 0, 20, zb + 12); k.clock(2.6, 0, 21.6, zb + 15.05);
     k.sign('KOLKATA POLICE HEADQUARTERS · LALBAZAR\nকলকাতা পুলিশ সদর দপ্তর · লালবাজার', 19, 2.2, 0, 16.2, zb + 20.3, 0, '#12356b', '#fff');
-    k.cyl(M.steel, .12, .16, 17, 16, 0, z0 - 8, 8); k.box(M.saffron, 3.6, .8, .08, 17.9, 16, z0 - 8); k.box(M.white, 3.6, .8, .08, 17.9, 15.2, z0 - 8); k.box(M.green, 3.6, .8, .08, 17.9, 14.4, z0 - 8);
+    k.cyl(M.steel, .12, .16, 17, 16, 0, z0 - 8, 8); flag(k, 3.6, 17.9, 14.4, z0 - 8);
     fence(k, c, -51, z0, -6.5, z0); fence(k, c, 6.5, z0, 51, z0); fence(k, c, -51, z0, -51, z0 - 31); fence(k, c, 51, z0, 51, z0 - 31);
     for (const s of [-1, 1]) { k.box(W, 2, 5, 2, s * 5.6, 0, z0); c.box(s * 5.6, z0, 2, 2, 6); k.box(M.blue, 1.6, 2.6, 1.6, s * 8.6, 0, z0 + 2.2); k.pyr(M.red, 2, .8, s * 8.6, 2.6, z0 + 2.2); } // gate posts and sentry boxes
     k.box(W, 14, 1, 1, 0, 5, z0); k.sign('কলকাতা পুলিশ · KOLKATA POLICE', 11, 1.3, 0, 6.7, z0 + .1, 0, '#b3261e', '#fff'); k.sign('LALBAZAR', 6, .9, 0, 5.5, z0 + .56, 0, '#12356b', '#fff');
@@ -489,6 +489,7 @@ export function buildMore({ site, stall, portico, ringTrees, fence, LM, anims })
     for (const z of [-29, 29]) { for (const dz of [-4.8, 4.8]) { k.cyl(M.steel, .14, .16, 5.6, 21, 0, z + dz, 8); c.circ(21, z + dz, .22, 6); } k.box(M.steel, .2, .2, 9.8, 21, 5.5, z);
       k.sign(z < 0 ? 'ধর্মতলা বাস স্ট্যান্ড · ENTRY' : 'ধর্মতলা বাস স্ট্যান্ড · EXIT', 8, 1.2, 21.12, 4.7, z, PI / 2, '#12356b', '#fff'); }
     post(c, 14, -24); post(c, 14, 24); post(c, IX + 2.6, -21);
+    c.later(k => mast(k, -16, -28)); // a big national flag over the terminus, by the south gate (no R(); solid after settle)
   });
 
   // ───────── Dharmatala taxi stand: a rank of yellow Ambassadors along the terminus's north edge

@@ -15,7 +15,10 @@ export class StreetSound {
   constructor(snd, lite) {
     this.s = snd; this.lite = lite; this.N = lite ? 3 : 6; this.voices = null; this.pick = 0; this.busy = 0;
     this.conchT = 25 + R() * 30; this.dogT = 8 + R() * 12; this.hawkT = 3; this.tconchT = 6; this.ghantaT = 3; this.calls = new WeakMap();
-    this.bn = null; if (SP) { const find = () => { const V = SP.getVoices().filter(v => /^bn/i.test(v.lang)); this.bn = V.find(v => /IN/i.test(v.lang)) || V[0] || null; }; find(); SP.addEventListener?.('voiceschanged', find); }
+    // a man's voice: the browsers' Bengali voices known to be male (Microsoft Bashkar and Pradeep; any named male), Indian
+    // first; if only a woman's voice is there (Safari's, Google's), it is pitched well down (this.low) to sound like a man
+    this.bn = null; if (SP) { const find = () => { const V = SP.getVoices().filter(v => /^bn/i.test(v.lang)), man = v => /bashkar|pradeep|male|man\b|পুরুষ/i.test(v.name) && !/female/i.test(v.name), ind = v => /IN/i.test(v.lang);
+      this.bn = V.find(v => man(v) && ind(v)) || V.find(man) || V.find(ind) || V[0] || null; this.low = !!this.bn && !man(this.bn); }; find(); SP.addEventListener?.('voiceschanged', find); }
   }
   get ok() { return this.s.ctx && !this.s.muted; }
   // a silent line spoken inside the player's tap (sound.start): iOS Safari refuses speech that never began in one
@@ -25,7 +28,7 @@ export class StreetSound {
   say(text, x, z, vol = .4, reach = 70) {
     const S = this.s; if (!this.ok || !this.bn || SP.speaking || SP.pending) return 0; const a = S.at(x, z, vol, reach); if (!a) return 0;
     const u = new SpeechSynthesisUtterance(text); u.voice = this.bn; u.lang = this.bn.lang;
-    u.volume = Math.min(1, a[0] * 2.4); u.pitch = .8 + R() * .45; u.rate = 1 + R() * .15; // a different voice each time, called briskly
+    u.volume = Math.min(1, a[0] * 2.4); u.pitch = this.low ? .35 + R() * .2 : .75 + R() * .35; u.rate = 1 + R() * .15; // a different man each time, called briskly
     SP.speak(u); return 1.5 + text.length * .08;
   }
   // ── a conch (shankha): a breathy horn, scooping up into the note, three blows; vol at the listener, pan
