@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 
-// Day and night: a virtual clock (one game day in DAY real seconds) moves the sun along Kolkata's own path (latitude 22.6°,
+// Day and night: a virtual clock (one game day in DAY real seconds, 2.4 minutes) moves the sun along Kolkata's own path (latitude 22.6°,
 // the winter sun, declination −15°), and the sky, light, fog, exposure, the sun's glow, the horizon band, the stars and moon,
 // and everything that glows (lamps, lit windows, signs, headlights) follow it. The tuned evening look is the key at the sun's
 // height at 17:00, so that hour looks as the game always did. After sunset a moon lights the city from high in the south-east.
-export const DAY = 24 * 60; // real seconds per game day: one game minute a second
+export const DAY = 144; // real seconds per game day: ten game minutes a second
 const LAT = 22.6 * Math.PI / 180, DEC = -15 * Math.PI / 180;
 export const PRESETS = [['day', 'Day', 12], ['evening', 'Evening', 17], ['night', 'Night', 21.5]];
 
@@ -74,7 +74,7 @@ export class DayNight {
   // everything that glows: base strengths are taken the first time a material is seen (they are the evening's), then scaled.
   // Materials marked userData.ownGlow (the police lights) are left alone; additive glows (the lamps' pools on the road) fade by colour
   scan(force) {
-    this.scanT = 3; const lit = this.lit;
+    this.scanT = 1; const lit = this.lit;
     if (!force && Math.abs(lit - this.litNow) < .01 && this.scene.children.length === this.nKids) { this.walk(lit, true); return; }
     this.nKids = this.scene.children.length; this.walk(lit, false); this.litNow = lit;
   }
