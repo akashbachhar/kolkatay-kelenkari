@@ -21,6 +21,7 @@ import { Puja } from './puja.js';
 import { Police } from './police.js';
 import { Score, PTS } from './score.js';
 import { makeFx } from './fx.js';
+import { DayNight, PRESETS } from './daynight.js';
 import { nearestRoad } from './world.js';
 import * as collide from './collide.js';
 import { RACE, LOCKED, ROADS, BRIDGE, DAK, COPS } from './data.js';
@@ -77,7 +78,7 @@ async function start() {
   const sunDir = new THREE.Vector3(-.92, .13, .37).normalize();
   const mkSky = () => { const s = new Sky(); s.userData.noAO = true; s.scale.setScalar(10000); const u = s.material.uniforms; u.turbidity.value = 14; u.rayleigh.value = 2.8; u.mieCoefficient.value = .018; u.mieDirectionalG.value = .93; u.sunPosition.value.copy(sunDir);
     s.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('gl_FragColor = vec4( retColor, 1.0 );', 'gl_FragColor = vec4( min( retColor, vec3( 1.25 ) ), 1.0 );'); }; return s; }; // the sky's own sun is capped: no blinding flare
-  scene.add(mkSky());
+  const sky = mkSky(); scene.add(sky);
   const pm = new THREE.PMREMGenerator(renderer), hdr = await hdrP;
   if (hdr) { // the photographed sky lights and reflects; our painted sky stays the one you see. Turned so its sun (at u = .6 in the picture) sits where ours is
     scene.environment = pm.fromEquirectangular(hdr).texture; hdr.dispose();
@@ -85,7 +86,7 @@ async function start() {
   } else { const es = new THREE.Scene(); es.add(mkSky()); scene.environment = pm.fromScene(es, 0, .1, 20000).texture; scene.environmentIntensity = 1.05; }
   pm.dispose();
   scene.fog = new THREE.FogExp2(0xd9b596, .00105); // dusty evening haze
-  scene.add(new THREE.HemisphereLight(0xdfe4f2, 0x9a7c62, 1.75));
+  const hemi = new THREE.HemisphereLight(0xdfe4f2, 0x9a7c62, 1.75); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffc49a, 2.5); sun.castShadow = true; sun.shadow.mapSize.set(TOUCH ? 1024 : 2048, TOUCH ? 1024 : 2048);
   Object.assign(sun.shadow.camera, { left: -150, right: 150, top: 150, bottom: -150, near: 1, far: 900 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .4;
   scene.add(sun, sun.target);
@@ -105,9 +106,12 @@ async function start() {
     gr.addColorStop(0, 'rgba(255,125,40,.95)'); gr.addColorStop(.4, 'rgba(255,95,60,.5)'); gr.addColorStop(.75, 'rgba(225,80,105,.16)'); gr.addColorStop(1, 'rgba(200,80,120,0)');
     g.fillStyle = gr; g.fillRect(0, 0, 256, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, fog: false, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); sp.material.opacity = .45; sp.scale.set(9000, 1500, 1); scene.add(sp); return sp; })();
-  const bandDir = new THREE.Vector3(sunDir.x, .015, sunDir.z).normalize();
 
   const world = buildWorld(scene);
+  // the clock: the sun, sky, light and every glow follow the hour (daynight.js); C shows it with the day / evening / night switch, T steps through them
+  const dn = new DayNight({ scene, renderer, sky, sun, hemi, glow, band, clouds: world.clouds, lite: TOUCH, exp0: renderer.toneMappingExposure,
+    envRot: d => { if (hdr) scene.environmentRotation.y = (HDR_SUN_U - .5) * 2 * Math.PI - Math.atan2(d.z, d.x); } });
+  if (Q.has('time')) dn.set(+Q.get('time'));
   const river = Q.get('river') === '0' ? { update() { } } : riverside(scene); // the riverside walk on the east bank: before the couples, props and street life, which use it
   await prog(62, 'Putting taxis on the road…');
   const traffic = new Traffic(scene); await prog(76, 'Filling the streets…');
@@ -156,12 +160,16 @@ async function start() {
     if (on) { player.keys = {}; player.joy.x = player.joy.y = 0; } if (sound.ctx) on ? sound.ctx.suspend() : sound.ctx.resume(); if (!on) clock.getDelta();
   };
   document.addEventListener('pointerlockchange', () => pause(playing && !TOUCH && !police.busted && document.pointerLockElement !== dom));
-  addEventListener('keydown', e => { if (paused) { if (e.code === 'Enter') lock(); return; } if (e.code === 'KeyM' && playing) hud.toggleMap(); if (e.code === 'KeyC' && playing) hud.toggleHelp(); if (e.code === 'KeyP' && playing) { Account.toggleBoard(false); hud.togglePlaces(); } if (e.code === 'KeyL' && playing) { hud.togglePlaces(false); Account.toggleBoard(); } if (e.code === 'KeyN' && playing) note({ on: 'Music & sound on', nomusic: 'Music off', off: 'All sound off' }[sound.cycle()]); if (e.code === 'Enter' && !playing && !ov.classList.contains('acct')) window.kkPage(); });
+  addEventListener('keydown', e => { if (paused) { if (e.code === 'Enter') lock(); return; } if (e.code === 'KeyM' && playing) hud.toggleMap(); if (e.code === 'KeyC' && playing) { showClock(); hud.toggleHelp(); } if (e.code === 'KeyT' && playing) { const i = PRESETS.findIndex(p => p[2] > dn.h + .01); setTime(PRESETS[i < 0 ? 0 : i][2]); } if (e.code === 'KeyP' && playing) { Account.toggleBoard(false); hud.togglePlaces(); } if (e.code === 'KeyL' && playing) { hud.togglePlaces(false); Account.toggleBoard(); } if (e.code === 'KeyN' && playing) note({ on: 'Music & sound on', nomusic: 'Music off', off: 'All sound off' }[sound.cycle()]); if (e.code === 'Enter' && !playing && !ov.classList.contains('acct')) window.kkPage(); });
   const fit = () => { camera.aspect = innerWidth / innerHeight; camera.fov = innerWidth < innerHeight ? 72 : 58; camera.updateProjectionMatrix(); fx.size(); };
   addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250)); fit();
   if (Q.has('auto')) go();
 
-  const clock = new THREE.Clock(); let t = 0, open = false, oc = 0;
+  const clock = new THREE.Clock(); let t = 0, open = false, oc = 0, clk = 0;
+  const showClock = () => { $('clkT').textContent = dn.label; $('clkP').textContent = dn.part; for (const b of document.querySelectorAll('#clock button')) b.classList.toggle('on', Math.abs(+b.dataset.h - dn.h) < .02); };
+  const setTime = h => { dn.set(h); showClock(); note('Time · ' + dn.label + ' · ' + dn.part); };
+  for (const b of document.querySelectorAll('#clock button')) b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); setTime(+b.dataset.h); });
+  showClock();
   // window.kkManual stops the clock so a recorder can step frames itself with kk.step(dt); window.kkCam(camera, t) can take over the camera
   if (/[?&]rec=1/.test(location.search)) window.kkManual = true; // recorder mode: frames only advance on kk.step
   const frame = (dt, skip) => {
@@ -182,7 +190,7 @@ async function start() {
     }
     drive.playing = playing; drive.update(dt); if (playing) police.update(dt);
     if (playing) { player.update(dt, traffic, people); drive.camera(); puja.update(dt, t); Account.tick(dt, Score.pts); } else { player.yaw += dt * .05; player.update(0, traffic); }
-    sun.position.copy(player.pos).addScaledVector(sunDir, 420); sun.target.position.copy(player.pos); glow.position.copy(camera.position).addScaledVector(sunDir, 8000); band.position.copy(camera.position).addScaledVector(bandDir, 8000);
+    if (playing) dn.tick(dt); dn.place(player.pos, camera.position); if (playing && hud.help && (clk -= dt) < 0) { clk = .5; showClock(); }
     world.update(t, camera.position); river.update(camera.position); props.update(camera.position); life.update(camera.position); if (playing) hud.update(player);
     if (window.kkCam) window.kkCam(camera, t, dt);
     if (!skip) fx.render(t);
@@ -191,7 +199,7 @@ async function start() {
   renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); const l = $('load'); ov.classList.remove('hide', 'pages'); $('play').style.display = 'none'; l.style.display = 'block'; l.textContent = 'The graphics ran out of memory. Close other tabs and reload.'; });
   renderer.setAnimationLoop(() => { const raw = clock.getDelta(), dt = Math.min(.05, raw); if (window.kkManual || paused) return; frame(dt);
     if (playing && fx.auto && (TOUCH ? fx.plv > 0 : fx.tier > 0) && document.visibilityState === 'visible' && raw < .5) { if ((warm += raw) > 1.5) { ft += raw; fn++; if (ft > 2.5) { if (fn / ft < (TOUCH ? 28 : 32)) { if (TOUCH) fx.mobile(fx.plv - 1); else { fx.set(fx.tier - 1); gfxNote(); } warm = 0; } ft = fn = 0; } } } });
-  Object.assign(window.kk, { fx, collide, step: (dt, skip) => frame(dt, skip), LM, ROADS, BRIDGE, DAK, COPS, go: () => go() });
+  Object.assign(window.kk, { fx, collide, step: (dt, skip) => frame(dt, skip), LM, ROADS, BRIDGE, DAK, COPS, dn, go: () => go() });
   await prog(84, 'Warming up…');
   try { await renderer.compileAsync(scene, camera); } catch (e) { }
   // send every building, vehicle, person and texture to the graphics card now, behind the loading bar, instead of

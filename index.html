@@ -84,6 +84,10 @@ body.touch #wanted{top:72px;font-size:13px}
 #keys.on{display:block}#keys h4{margin:0 0 12px;font-size:24px;color:var(--taxi);text-align:center}
 #keys .grid{display:grid;grid-template-columns:auto auto;gap:6px 22px;font-size:16px}#keys .grid b{color:var(--taxi);text-align:right}
 #keys small{display:block;text-align:center;margin-top:14px;opacity:.6}
+#clock{text-align:center;margin:0 0 16px;padding-bottom:14px;border-bottom:1px solid rgba(242,193,24,.3)}
+#clock>b{display:block;font-size:44px;line-height:1;color:#fff;letter-spacing:.04em;font-variant-numeric:tabular-nums}#clock>span{display:block;font-size:14px;color:var(--taxi);letter-spacing:.2em;text-transform:uppercase;margin:4px 0 10px}
+#clock .dn{display:inline-flex;border:2px solid var(--taxi);border-radius:999px;overflow:hidden}#clock .dn button{font:inherit;font-size:15px;font-weight:700;padding:7px 14px;border:0;background:transparent;color:#fff;cursor:pointer}
+#clock .dn button+button{border-left:2px solid var(--taxi)}#clock .dn button.on{background:var(--taxi);color:#17130f}
 #keys .tc{display:none}body.touch #keys .tc{display:grid}body.touch #keys .kb{display:none}
 #load{margin-top:8px}
 body.touch #mapbox{left:auto;right:12px;top:12px;bottom:auto}
@@ -181,8 +185,9 @@ body.touch #where{top:44px}body.touch #ptsWhy{top:100px;right:14px;font-size:14p
   <div id="mapbox"><canvas id="mini" width="200" height="200"></canvas></div>
   <div id="where"><div id="road"></div><div id="area"></div></div>
   <button id="bHelp" aria-label="Controls">C</button>
-  <div id="keys"><h4>Controls</h4>
-    <div class="grid kb"><b>W A S D</b><span>walk / drive</span><b>Mouse</b><span>look around</span><b>Shift</b><span>sprint</span><b>Space</b><span>jump · brake</span><b>Left click</b><span>hit</span><b>X</b><span>walk / jog</span><b>E</b><span>get in / out of a taxi or bus</span><b>V</b><span>first / third person</span><b>H</b><span>horn</span><b>Wheel</b><span>zoom</span><b>G</b><span>graphics quality</span><b>M</b><span>city map</span><b>P</b><span>places to find</span><b>L</b><span>leaderboard</span><b>N</b><span>music off · all off · on</span><b>C</b><span>these controls</span><b>Esc</b><span>pause</span></div>
+  <div id="keys"><div id="clock"><b id="clkT">17:00</b><span id="clkP">Evening</span>
+    <div class="dn"><button data-h="12">☀ Day</button><button data-h="17">◐ Evening</button><button data-h="21.5">☾ Night</button></div></div><h4>Controls</h4>
+    <div class="grid kb"><b>W A S D</b><span>walk / drive</span><b>Mouse</b><span>look around</span><b>Shift</b><span>sprint</span><b>Space</b><span>jump · brake</span><b>Left click</b><span>hit</span><b>X</b><span>walk / jog</span><b>E</b><span>get in / out of a taxi or bus</span><b>V</b><span>first / third person</span><b>H</b><span>horn</span><b>Wheel</b><span>zoom</span><b>G</b><span>graphics quality</span><b>M</b><span>city map</span><b>P</b><span>places to find</span><b>L</b><span>leaderboard</span><b>N</b><span>music off · all off · on</span><b>C</b><span>clock &amp; these controls</span><b>T</b><span>day · evening · night</span><b>Esc</b><span>pause</span></div>
     <div class="grid tc"><b>Left thumb</b><span>walk / drive</span><b>Right thumb</b><span>drag to look</span><b>RUN</b><span>sprint on / off</span><b>JUMP</b><span>jump · brake</span><b>HIT</b><span>hit</span><b>CAR</b><span>get in / out</span><b>VIEW</b><span>first / third person</span><b>MENU</b><span>map · leaderboard · places · controls (swipe)</span><b>Points</b><span>tap for places to find</span><b>SOUND</b><span>music off · all off · on</span></div>
     <small>Tap or press C to close</small></div>
   <div id="plist"><h4></h4><div id="places2"></div><small>Tap or press P to close</small></div>

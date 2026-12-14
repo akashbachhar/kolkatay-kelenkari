@@ -41,7 +41,7 @@ export class Menu {
     if ($('board')) pBoard.appendChild($('board')); else pBoard.innerHTML = '<p class="none">The leaderboard is not available here.</p>';
     this.count = document.createElement('div'); this.count.className = 'count'; pPlaces.appendChild(this.count); pPlaces.appendChild($('plist')); pKeys.appendChild($('keys'));
     // the panels' own taps close them on desktop: inside the menu a tap does nothing but scroll (capture, before they see it)
-    m.addEventListener('pointerdown', e => e.stopPropagation(), true);
+    m.addEventListener('pointerdown', e => { if (!e.target.closest('#clock button')) e.stopPropagation(); }, true); // (the clock's day / night switch still answers)
     for (const ev of ['keydown', 'keyup']) m.addEventListener(ev, e => e.stopPropagation());
     this.tabs.forEach((b, i) => b.addEventListener('click', () => this.go(i)));
     m.querySelector('.x').addEventListener('click', () => this.close());

@@ -259,7 +259,7 @@ export function bikeKit(police, col = M.dark) {
 
 // the flashing bar on the police cars: 0 off, 1 red, 2 blue
 export const BEACON = { red: new THREE.MeshStandardMaterial({ color: '#7a1512', emissive: '#ff2a1a', emissiveIntensity: 0 }), blue: new THREE.MeshStandardMaterial({ color: '#12205a', emissive: '#2a5cff', emissiveIntensity: 0 }),
-  set(m) { this.red.emissiveIntensity = m === 1 ? 7 : 0; this.blue.emissiveIntensity = m === 2 ? 7 : 0; } };
+  set(m) { this.red.userData.ownGlow = this.blue.userData.ownGlow = true; this.red.emissiveIntensity = m === 1 ? 7 : 0; this.blue.emissiveIntensity = m === 2 ? 7 : 0; } };
 function policeKit() { // Kolkata Police patrol car: an upright white SUV with the blue band, light bar, bull bar and a spare wheel on the tailgate
   const k = new Kit(), W = M.tram, CH = M.chrome, D = M.dark, G = M.glass, hw = .88;
   // body: sills to waistline, the bonnet falling gently to the nose; then the cabin with a raked windscreen
