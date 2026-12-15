@@ -137,7 +137,7 @@ async function start() {
 
   let playing = false; const dom = renderer.domElement, ov = $('overlay');
   const lock = () => { if (!TOUCH) dom.requestPointerLock?.()?.catch?.(() => { }); };
-  const go = () => { playing = true; sound.start(); ov.classList.add('hide'); ov.classList.remove('home'); $('hud').classList.add('on'); lock(); };
+  const go = () => { playing = true; dn.set(Q.has('time') ? +Q.get('time') : PRESETS[1][2]); sound.start(); ov.classList.add('hide'); ov.classList.remove('home'); $('hud').classList.add('on'); lock(); }; // every game starts in the evening (17:00), whatever the loading and the intro took
   // phones: the grid button opens the menu (menu.js: map, leaderboard, places, controls, swiped between); tapping the points opens it at the places
   const menu = TOUCH ? new Menu(hud, Account) : null;
   if (TOUCH) initTouch(player, dom, { map: () => menu.toggle(0), sound: () => sound.cycle() });
@@ -190,7 +190,7 @@ async function start() {
     }
     drive.playing = playing; drive.update(dt); if (playing) police.update(dt);
     if (playing) { player.update(dt, traffic, people); drive.camera(); puja.update(dt, t); Account.tick(dt, Score.pts); } else { player.yaw += dt * .05; player.update(0, traffic); }
-    if (playing) dn.tick(dt); dn.place(player.pos, camera.position); if (playing && hud.help && (clk -= dt) < 0) { clk = .5; showClock(); }
+    if (playing && !menu?.on) dn.tick(dt); dn.place(player.pos, camera.position); if (playing && hud.help && (clk -= dt) < 0) { clk = .5; showClock(); } // (the clock stands still while the phone's menu is open)
     world.update(t, camera.position); river.update(camera.position); props.update(camera.position); life.update(camera.position); if (playing) hud.update(player);
     if (window.kkCam) window.kkCam(camera, t, dt);
     if (!skip) fx.render(t);
